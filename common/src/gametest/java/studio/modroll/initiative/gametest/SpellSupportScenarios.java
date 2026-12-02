@@ -164,6 +164,30 @@ public final class SpellSupportScenarios {
         helper.succeed();
     }
 
+    /** Spending a creature's reaction takes it until its next turn, and only once. */
+    public static void spendReactionTakesItsReaction(GameTestHelper helper) {
+        prepare(helper);
+        Player player = ScenarioSupport.spawnPlayer(helper, 1.5, 1.5);
+        Husk husk = ScenarioSupport.spawnHusk(helper, 6, 6);
+        if (Encounters.spendReaction(husk)) {
+            helper.fail("a creature in no fight has no reaction to spend");
+        }
+        ScenarioSupport.formEncounter(helper, player, List.of(20, 1), husk);
+        Encounter encounter = encounter(helper, player);
+        if (!Encounters.spendReaction(husk) || encounter.flags().hasReaction(husk.getUUID())) {
+            helper.fail("the husk's reaction must be spent");
+        }
+        if (Encounters.spendReaction(husk)) {
+            helper.fail("a spent reaction can't be spent again");
+        }
+        encounter.flags().beginTurn(husk.getUUID());
+        if (!encounter.flags().hasReaction(husk.getUUID())) {
+            helper.fail("the husk's reaction must come back as its turn starts");
+        }
+        cleanUp(player, husk);
+        helper.succeed();
+    }
+
     /** A prepared attack carries the fight's rules: against a dodging creature it rolls with disadvantage. */
     public static void aPreparedAttackCarriesTheFightsRules(GameTestHelper helper) {
         prepare(helper);

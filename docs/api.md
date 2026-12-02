@@ -234,6 +234,16 @@ Encounters.engage(attacker, target);
   never starts a fight: call it before the hurt, while both are alive, and a fight starts or takes them in by
   the rules a vanilla hit follows.
 
+Since 0.3.4:
+
+```java
+Encounters.spendReaction(entity);
+```
+
+- **`spendReaction`** takes a participant's reaction until its next turn starts, as Shocking Grasp does: it
+  makes no opportunity attack, and another mod's reaction checks see it spent. False when it is in no fight or
+  has spent it already.
+
 ## Mob turns
 
 Initiative's own mob turn is simple: the mob walks at the nearest enemy it can see and attacks it, or
