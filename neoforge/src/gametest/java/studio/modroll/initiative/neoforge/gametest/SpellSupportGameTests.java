@@ -29,6 +29,11 @@ public class SpellSupportGameTests {
         SpellSupportScenarios.engageStartsAFight(helper);
     }
 
+    @GameTest(template = TEMPLATE, batch = "spellSupport_spendReactionTakesItsReaction")
+    public void spendReactionTakesItsReaction(GameTestHelper helper) {
+        SpellSupportScenarios.spendReactionTakesItsReaction(helper);
+    }
+
     @GameTest(template = TEMPLATE, batch = "spellSupport_aPreparedAttackCarriesTheFightsRules")
     public void aPreparedAttackCarriesTheFightsRules(GameTestHelper helper) {
         SpellSupportScenarios.aPreparedAttackCarriesTheFightsRules(helper);

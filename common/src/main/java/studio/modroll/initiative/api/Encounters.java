@@ -23,4 +23,22 @@ public final class Encounters {
     public static void engage(LivingEntity attacker, LivingEntity target) {
         EncounterManager.onCombat(attacker, target, AttackDelivery.SPELL);
     }
+
+    /**
+     * Spends {@code entity}'s reaction in its fight until its next turn starts, as a spell that takes it away does: no
+     * opportunity attack, and no reaction of another mod's. False when it is in no fight or has already spent it.
+     * Since 0.3.4.
+     */
+    public static boolean spendReaction(LivingEntity entity) {
+        if (!(entity.level() instanceof ServerLevel level)) {
+            return false;
+        }
+        return EncounterManager.encounterContaining(level, entity.getUUID())
+                .filter(encounter -> encounter.flags().hasReaction(entity.getUUID()))
+                .map(encounter -> {
+                    encounter.flags().useReaction(entity.getUUID());
+                    return true;
+                })
+                .orElse(false);
+    }
 }

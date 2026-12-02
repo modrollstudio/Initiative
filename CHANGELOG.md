@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.4] - 2026-12-02
+
+- `Encounters.spendReaction(entity)` spends a participant's reaction until its next turn starts: no
+  opportunity attack from it. For Critfall: Spells' Shocking Grasp and Dissonant Whispers. See
+  `docs/api.md`.
+
 ## [0.3.3] - 2026-11-27
 
 - For mods that run actions of their own, such as Critfall: Spells. See `docs/api.md`.

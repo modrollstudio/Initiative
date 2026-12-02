@@ -23,6 +23,11 @@ public class SpellSupportGameTests implements FabricGameTest {
         SpellSupportScenarios.engageStartsAFight(helper);
     }
 
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "spellSupport_spendReactionTakesItsReaction")
+    public void spendReactionTakesItsReaction(GameTestHelper helper) {
+        SpellSupportScenarios.spendReactionTakesItsReaction(helper);
+    }
+
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "spellSupport_aPreparedAttackCarriesTheFightsRules")
     public void aPreparedAttackCarriesTheFightsRules(GameTestHelper helper) {
         SpellSupportScenarios.aPreparedAttackCarriesTheFightsRules(helper);
