@@ -38,6 +38,7 @@ public final class TurnOrderScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk1 = ScenarioSupport.spawnHusk(helper, 2, 2);
         Husk husk2 = ScenarioSupport.spawnHusk(helper, 4, 4);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk1, husk2));
         formEncounter(helper, player, List.of(1, 20, 10), husk1, husk2);
         TurnOrder order = turnOrder(helper, player);
         requireOrder(helper, order, husk1, husk2, player);
@@ -50,7 +51,6 @@ public final class TurnOrderScenarios {
         if (!order.currentTurn().orElseThrow().equals(husk1.getUUID())) {
             helper.fail("the highest initiative must act first");
         }
-        cleanUp(player, husk1, husk2);
         helper.succeed();
     }
 
@@ -59,6 +59,7 @@ public final class TurnOrderScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk1 = ScenarioSupport.spawnHusk(helper, 2, 2);
         Husk husk2 = ScenarioSupport.spawnHusk(helper, 4, 4);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk1, husk2));
         formEncounter(helper, player, List.of(1, 20, 10), husk1, husk2);
         TurnOrder order = turnOrder(helper, player);
         requireCurrent(helper, order, husk1, "the first turn");
@@ -74,7 +75,6 @@ public final class TurnOrderScenarios {
         if (order.round() != 2) {
             helper.fail("a full pass over the order must start round 2 but round was " + order.round());
         }
-        cleanUp(player, husk1, husk2);
         helper.succeed();
     }
 
@@ -82,6 +82,7 @@ public final class TurnOrderScenarios {
         prepare(helper, new TurnConfig(true, 2, 2, 20.0, 12, false, false, false, Set.of(), true, true));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         formEncounter(helper, player, List.of(1, 20), husk);
         TurnOrder order = turnOrder(helper, player);
         requireCurrent(helper, order, husk, "the first turn");
@@ -90,7 +91,6 @@ public final class TurnOrderScenarios {
                     if (order.round() < 2) {
                         helper.fail("the per-turn timeout must advance turns through round 2 on its own");
                     }
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -103,6 +103,7 @@ public final class TurnOrderScenarios {
         prepare(helper, new TurnConfig(true, 200, 20, 20.0, 12, false, false, false, Set.of(), true, true));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         formEncounter(helper, player, List.of(20, 1), husk);
         TurnOrder order = turnOrder(helper, player);
         requireCurrent(helper, order, player, "the first turn");
@@ -117,7 +118,6 @@ public final class TurnOrderScenarios {
                         helper.fail("a mob that cannot act must give the turn up on the short timeout");
                     }
                     requireCurrent(helper, order, player, "the turn after the mob timed out");
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -128,6 +128,7 @@ public final class TurnOrderScenarios {
         Husk husk1 = ScenarioSupport.spawnHusk(helper, 2, 2);
         Husk husk2 = ScenarioSupport.spawnHusk(helper, 4, 4);
         Husk late = ScenarioSupport.spawnHusk(helper, 6, 6);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk1, husk2, late));
         formEncounter(helper, player, List.of(1, 20, 10), husk1, husk2);
         TurnOrder order = turnOrder(helper, player);
         order.endTurn();
@@ -139,7 +140,6 @@ public final class TurnOrderScenarios {
         requireOrder(helper, order, husk1, late, husk2, player);
         requireCurrent(helper, order, husk2, "the turn after the late join");
         requireEntry(helper, order, late, 16);
-        cleanUp(player, husk1, husk2, late);
         helper.succeed();
     }
 
@@ -149,6 +149,7 @@ public final class TurnOrderScenarios {
         Husk husk1 = ScenarioSupport.spawnHusk(helper, 2, 2);
         Husk husk2 = ScenarioSupport.spawnHusk(helper, 4, 4);
         Husk husk3 = ScenarioSupport.spawnHusk(helper, 6, 6);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk1, husk2, husk3));
         formEncounter(helper, player, List.of(1, 20, 15, 10), husk1, husk2, husk3);
         TurnOrder order = turnOrder(helper, player);
         order.endTurn();
@@ -166,7 +167,6 @@ public final class TurnOrderScenarios {
                     if (order.round() != 1) {
                         helper.fail("removals inside the round must not change the round number");
                     }
-                    cleanUp(player, husk3);
                 })
                 .thenSucceed();
     }
@@ -176,10 +176,10 @@ public final class TurnOrderScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk1 = ScenarioSupport.spawnHusk(helper, 2, 2);
         Husk husk2 = ScenarioSupport.spawnHusk(helper, 4, 4);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk1, husk2));
         formEncounter(helper, player, List.of(1, 15, 15), husk1, husk2);
         TurnOrder order = turnOrder(helper, player);
         requireOrder(helper, order, husk1, husk2, player);
-        cleanUp(player, husk1, husk2);
         helper.succeed();
     }
 

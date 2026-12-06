@@ -79,13 +79,13 @@ public final class ExternalActionScenarios {
         prepare(helper);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 5, 5);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, HUSK_FIRST, husk);
         int before = marks;
         require(helper, invoke(helper, player, husk), ActionStatus.NOT_YOUR_TURN, "an out-of-turn external action");
         if (marks != before) {
             helper.fail("a rejected external action must not run its effect");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -93,6 +93,7 @@ public final class ExternalActionScenarios {
         prepare(helper);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         int before = marks;
         ScenarioSupport.forceD20Faces(15, 5);
@@ -107,7 +108,6 @@ public final class ExternalActionScenarios {
         if (ActionEconomy.dodge(helper.getLevel(), player) != ActionEconomy.ActionOutcome.NO_ACTION) {
             helper.fail("the external action must spend the turn's action like any built-in");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -116,6 +116,7 @@ public final class ExternalActionScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Player ally = ScenarioSupport.spawnPlayer(helper, 1, 2);
         Husk husk = ScenarioSupport.spawnHusk(helper, 5, 5);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, ally, husk));
         ScenarioSupport.formFocusFire(helper, ALLY_LAST, player, ally, husk);
         int before = marks;
         require(
@@ -126,7 +127,6 @@ public final class ExternalActionScenarios {
         if (marks != before) {
             helper.fail("a bad target must be refused before the effect runs");
         }
-        cleanUp(player, ally, husk);
         helper.succeed();
     }
 
@@ -135,6 +135,7 @@ public final class ExternalActionScenarios {
         prepare(helper);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         JsonObject off = new JsonObject();
         off.addProperty("enabled", false);
@@ -151,7 +152,6 @@ public final class ExternalActionScenarios {
         if (ActionEconomy.dodge(helper.getLevel(), player) != ActionEconomy.ActionOutcome.PERFORMED) {
             helper.fail("disabling one action must leave the others working");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -161,6 +161,10 @@ public final class ExternalActionScenarios {
         RollAnimationSync.overrideSenderForTesting(sender);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> {
+            RollAnimationSync.clearSenderOverrideForTesting();
+            cleanUp(player, husk);
+        });
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         ScenarioSupport.forceD20Faces(15, 5);
         try {
@@ -171,8 +175,6 @@ public final class ExternalActionScenarios {
         if (sender.lastFor(helper, player).kind() != Kind.CONTEST) {
             helper.fail("an external action's roll must animate like a built-in's");
         }
-        RollAnimationSync.clearSenderOverrideForTesting();
-        cleanUp(player, husk);
         helper.succeed();
     }
 

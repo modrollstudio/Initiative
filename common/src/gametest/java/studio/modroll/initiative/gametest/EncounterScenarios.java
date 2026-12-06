@@ -63,6 +63,7 @@ public final class EncounterScenarios {
         prepare(helper, TEST_CONFIG);
         Player player = spawnPlayer(helper, 1, 1);
         Husk husk = spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> discardAll(player, husk));
         husk.hurt(helper.getLevel().damageSources().playerAttack(player), 1.0f);
         Encounter encounter = EncounterManager.encounterContaining(helper.getLevel(), player.getUUID())
                 .orElse(null);
@@ -78,8 +79,6 @@ public final class EncounterScenarios {
         if (!RollService.isSuppressed(husk)) {
             helper.fail("the hostile must have the suppression flag inside the bubble");
         }
-        player.discard();
-        husk.discard();
         helper.succeed();
     }
 
@@ -88,6 +87,7 @@ public final class EncounterScenarios {
         Player player = spawnPlayer(helper, 1, 1);
         Husk dies = spawnHusk(helper, 1, 2);
         Husk flees = spawnHusk(helper, 2, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> discardAll(player, dies, flees));
         dies.hurt(helper.getLevel().damageSources().playerAttack(player), 1.0f);
         if (!RollService.isSuppressed(flees)) {
             helper.fail("a hostile inside the trigger radius must be pulled into the encounter");
@@ -126,6 +126,7 @@ public final class EncounterScenarios {
         Player player = spawnPlayer(helper, 1, 1);
         Husk target = spawnHusk(helper, 2, 2);
         Husk outsider = spawnHusk(helper, 2, 10);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> discardAll(player, target, outsider));
         target.hurt(helper.getLevel().damageSources().playerAttack(player), 1.0f);
         if (RollService.isSuppressed(outsider)) {
             helper.fail("an entity outside the trigger radius must keep Critfall's real-time combat");
@@ -139,9 +140,6 @@ public final class EncounterScenarios {
                             .isPresent()) {
                         helper.fail("an entity outside the radius must not be an encounter member");
                     }
-                    player.discard();
-                    target.discard();
-                    outsider.discard();
                 })
                 .thenSucceed();
     }
@@ -155,6 +153,7 @@ public final class EncounterScenarios {
         prepare(helper, TEST_CONFIG);
         Player player = spawnPlayer(helper, 1, 1);
         Husk husk = spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> discardAll(player, husk));
         RollService.setRoller(new DiceRoller(minimumDice()));
         try {
             husk.hurt(helper.getLevel().damageSources().playerAttack(player), 1.0f);
@@ -168,8 +167,6 @@ public final class EncounterScenarios {
         if (!RollService.isSuppressed(player) || !RollService.isSuppressed(husk)) {
             helper.fail("both participants must be suppressed even when the triggering hit whiffs");
         }
-        player.discard();
-        husk.discard();
         helper.succeed();
     }
 
@@ -177,6 +174,7 @@ public final class EncounterScenarios {
         prepare(helper, new EncounterConfig(false, true, true, false, true, true, true, true, 3.0, 5.0, true));
         Player player = spawnPlayer(helper, 1, 1);
         Husk husk = spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> discardAll(player, husk));
         husk.hurt(helper.getLevel().damageSources().playerAttack(player), 1.0f);
         if (EncounterManager.encounterContaining(helper.getLevel(), player.getUUID())
                 .isPresent()) {
@@ -185,8 +183,6 @@ public final class EncounterScenarios {
         if (RollService.isSuppressed(player) || RollService.isSuppressed(husk)) {
             helper.fail("nothing may be suppressed while the feature flag is off");
         }
-        player.discard();
-        husk.discard();
         helper.succeed();
     }
 
@@ -197,6 +193,10 @@ public final class EncounterScenarios {
         Husk target = spawnHusk(helper, 2, 2);
         Husk inView = spawnHusk(helper, 0, 2);
         Husk behindWall = spawnHusk(helper, 2, BACK_ROW_Z);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> {
+            discardAll(player, target, inView, behindWall);
+            clearWall(helper);
+        });
         target.hurt(helper.getLevel().damageSources().playerAttack(player), 1.0f);
         if (!RollService.isSuppressed(inView)) {
             helper.fail("a hostile in plain view of the fight must be pulled in");
@@ -206,8 +206,6 @@ public final class EncounterScenarios {
                     if (isInAnEncounter(helper, behindWall)) {
                         helper.fail("a hostile behind a solid wall must not join the fight");
                     }
-                    discardAll(player, target, inView, behindWall);
-                    clearWall(helper);
                 })
                 .thenSucceed();
     }
@@ -218,13 +216,15 @@ public final class EncounterScenarios {
         Player player = spawnPlayer(helper, 1, 1);
         Husk target = spawnHusk(helper, 2, 2);
         Husk behindWall = spawnHusk(helper, 2, BACK_ROW_Z);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> {
+            discardAll(player, target, behindWall);
+            clearWall(helper);
+        });
         target.hurt(helper.getLevel().damageSources().playerAttack(player), 1.0f);
         player.hurt(helper.getLevel().damageSources().mobAttack(behindWall), 1.0f);
         if (!isInAnEncounter(helper, behindWall)) {
             helper.fail("a mob that attacks a participant must join even without line of sight");
         }
-        discardAll(player, target, behindWall);
-        clearWall(helper);
         helper.succeed();
     }
 
@@ -241,6 +241,11 @@ public final class EncounterScenarios {
         Husk target = spawnHusk(helper, 2, 2);
         Husk revealed = spawnHusk(helper, 0, BACK_ROW_Z);
         Husk hidden = spawnHusk(helper, 4, BACK_ROW_Z);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> {
+            discardAll(player, target, revealed, hidden);
+            placeColumn(helper, 2, WALL_Z + 1, Blocks.AIR);
+            clearWall(helper);
+        });
         target.hurt(helper.getLevel().damageSources().playerAttack(player), 1.0f);
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
@@ -257,9 +262,6 @@ public final class EncounterScenarios {
                     if (isInAnEncounter(helper, hidden)) {
                         helper.fail("a hostile that stays hidden must not join");
                     }
-                    discardAll(player, target, revealed, hidden);
-                    placeColumn(helper, 2, WALL_Z + 1, Blocks.AIR);
-                    clearWall(helper);
                 })
                 .thenSucceed();
     }
@@ -274,6 +276,10 @@ public final class EncounterScenarios {
         Player striker = spawnPlayer(helper, 1, 1);
         Husk target = spawnHusk(helper, 2, 2);
         Player behindWall = spawnPlayer(helper, 2.5, BACK_ROW_Z + 0.5);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> {
+            discardAll(striker, target, behindWall);
+            clearWall(helper);
+        });
         target.hurt(helper.getLevel().damageSources().playerAttack(striker), 1.0f);
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
@@ -286,8 +292,6 @@ public final class EncounterScenarios {
                     if (!isInAnEncounter(helper, behindWall)) {
                         helper.fail("a player who gains sight of a participant mid-fight must join");
                     }
-                    discardAll(striker, target, behindWall);
-                    clearWall(helper);
                 })
                 .thenSucceed();
     }
@@ -295,7 +299,7 @@ public final class EncounterScenarios {
     /**
      * The shipped tag is empty, so the illusioner — a hostile no other scenario spawns — is bound
      * into it for this test alone. It stands in plain view and attacks a participant, so every join
-     * path is offered to it; the bindings are restored before the verdict so a failure cannot leak.
+     * path is offered to it; the cleanup restores the bindings whether the test passes or fails.
      */
     public static void taggedMobNeverJoins(GameTestHelper helper) {
         prepare(helper, TEST_CONFIG);
@@ -305,14 +309,15 @@ public final class EncounterScenarios {
         Husk target = spawnHusk(helper, 2, 2);
         Illusioner tagged = helper.spawn(EntityType.ILLUSIONER, new BlockPos(0, 1, 2));
         tagged.setNoAi(true);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> {
+            BuiltInRegistries.ENTITY_TYPE.bindTags(original);
+            discardAll(player, target, tagged);
+        });
         target.hurt(helper.getLevel().damageSources().playerAttack(player), 1.0f);
         player.hurt(helper.getLevel().damageSources().mobAttack(tagged), 1.0f);
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
-                    boolean joined = isInAnEncounter(helper, tagged);
-                    BuiltInRegistries.ENTITY_TYPE.bindTags(original);
-                    discardAll(player, target, tagged);
-                    if (joined) {
+                    if (isInAnEncounter(helper, tagged)) {
                         helper.fail("an entity in #initiative:never_joins must never join an encounter");
                     }
                 })
@@ -325,12 +330,14 @@ public final class EncounterScenarios {
         Player player = spawnPlayer(helper, 1, 1);
         Husk target = spawnHusk(helper, 2, 2);
         Husk behindWall = spawnHusk(helper, 2, BACK_ROW_Z);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> {
+            discardAll(player, target, behindWall);
+            clearWall(helper);
+        });
         target.hurt(helper.getLevel().damageSources().playerAttack(player), 1.0f);
         if (!isInAnEncounter(helper, behindWall)) {
             helper.fail("with require_line_of_sight off a hostile behind a wall must join as before");
         }
-        discardAll(player, target, behindWall);
-        clearWall(helper);
         helper.succeed();
     }
 

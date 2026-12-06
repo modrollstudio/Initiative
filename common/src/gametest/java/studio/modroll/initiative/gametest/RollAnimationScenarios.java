@@ -90,6 +90,7 @@ public final class RollAnimationScenarios {
         CapturingSender sender = prepare(helper, ACTIONS, ANIMATION_ON);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         encounterOf(helper, player).flags().grantHelpAdvantage(player.getUUID(), husk.getUUID());
         attackWithFaces(helper, player, husk, 17, 4);
@@ -99,7 +100,6 @@ public final class RollAnimationScenarios {
         if (animation.opponent().isPresent()) {
             helper.fail("an attack animation has no opposing side");
         }
-        cleanUp(sender, player, husk);
         helper.succeed();
     }
 
@@ -107,11 +107,11 @@ public final class RollAnimationScenarios {
         CapturingSender sender = prepare(helper, ACTIONS, ANIMATION_ON);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         encounterOf(helper, player).flags().setDodging(husk.getUUID());
         attackWithFaces(helper, player, husk, 17, 4);
         requireDice(helper, sender.lastFor(helper, player).actor(), RollMode.DISADVANTAGE, 4, OptionalInt.of(17));
-        cleanUp(sender, player, husk);
         helper.succeed();
     }
 
@@ -119,10 +119,10 @@ public final class RollAnimationScenarios {
         CapturingSender sender = prepare(helper, ACTIONS, ANIMATION_ON);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         attackWithFaces(helper, player, husk, 15);
         requireDice(helper, sender.lastFor(helper, player).actor(), RollMode.NORMAL, 15, OptionalInt.empty());
-        cleanUp(sender, player, husk);
         helper.succeed();
     }
 
@@ -130,6 +130,7 @@ public final class RollAnimationScenarios {
         CapturingSender sender = prepare(helper, ACTIONS, ANIMATION_ON);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         ScenarioSupport.forceD20Faces(15, 5);
         try {
@@ -147,7 +148,6 @@ public final class RollAnimationScenarios {
             helper.fail("a contest animation must carry the opposing side");
         }
         requireDice(helper, animation.opponent().orElseThrow(), RollMode.NORMAL, 5, OptionalInt.empty());
-        cleanUp(sender, player, husk);
         helper.succeed();
     }
 
@@ -155,13 +155,13 @@ public final class RollAnimationScenarios {
         CapturingSender sender = prepare(helper, ACTIONS_MULTI, ANIMATION_ON);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         // Critfall's crit and fumble consequences draw their own d20, so each attack scripts a spare face.
         attackWithFaces(helper, player, husk, 20, 20);
         requireEmphasis(helper, sender.lastFor(helper, player), Emphasis.CRIT);
         attackWithFaces(helper, player, husk, 1, 1);
         requireEmphasis(helper, sender.lastFor(helper, player), Emphasis.FUMBLE);
-        cleanUp(sender, player, husk);
         helper.succeed();
     }
 
@@ -170,6 +170,7 @@ public final class RollAnimationScenarios {
         CapturingSender sender = prepare(helper, ACTIONS, ANIMATION_ON);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         Vec3 from = player.position();
@@ -182,7 +183,6 @@ public final class RollAnimationScenarios {
         RollAnimation animation = sender.lastFor(helper, player);
         requireKind(helper, animation, Kind.ATTACK);
         requireDice(helper, animation.actor(), RollMode.NORMAL, 15, OptionalInt.empty());
-        cleanUp(sender, player, husk);
         helper.succeed();
     }
 
@@ -191,12 +191,12 @@ public final class RollAnimationScenarios {
         CapturingSender sender = prepare(helper, ACTIONS, ANIMATION_ON);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         RollAnimation animation = sender.firstFor(helper, player);
         requireKind(helper, animation, Kind.INITIATIVE);
         requireDice(helper, animation.actor(), RollMode.NORMAL, 20, OptionalInt.empty());
         requireEmphasis(helper, animation, Emphasis.CRIT);
-        cleanUp(sender, player, husk);
         helper.succeed();
     }
 
@@ -206,6 +206,7 @@ public final class RollAnimationScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk animated = ScenarioSupport.spawnHusk(helper, 3, 3);
         Husk silent = ScenarioSupport.spawnHusk(helper, 2, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, animated, silent));
         ScenarioSupport.formEncounter(helper, player, List.of(20, 1, 1), animated, silent);
         Encounter encounter = encounterOf(helper, player);
         int round = encounter.turnOrder().round();
@@ -233,7 +234,6 @@ public final class RollAnimationScenarios {
                 || !encounter.turnOrder().currentTurn().orElse(null).equals(actor)) {
             helper.fail("the animation must not touch the turn state");
         }
-        cleanUp(sender, player, animated, silent);
         helper.succeed();
     }
 

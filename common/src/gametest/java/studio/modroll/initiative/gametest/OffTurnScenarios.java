@@ -80,6 +80,7 @@ public final class OffTurnScenarios {
         prepare(helper, RESTRICT_ON);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 4, 4);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, List.of(20, 1), husk);
         Vec3[] anchor = new Vec3[1];
         helper.startSequence()
@@ -91,7 +92,6 @@ public final class OffTurnScenarios {
                 })
                 .thenExecuteAfter(2, () -> {
                     requireNear(helper, player, anchor[0], "a held player that walked anyway");
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -103,6 +103,10 @@ public final class OffTurnScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1.5, 1.5);
         standInThePool(helper, player);
         Husk husk = ScenarioSupport.spawnHusk(helper, 4, 4);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> {
+            cleanUp(player, husk);
+            drainPool(helper);
+        });
         ScenarioSupport.formEncounter(helper, player, List.of(20, 1), husk);
         Vec3[] anchor = new Vec3[1];
         helper.startSequence()
@@ -114,8 +118,6 @@ public final class OffTurnScenarios {
                 })
                 .thenExecuteAfter(2, () -> {
                     requireHeight(helper, player, anchor[0].y, "a held player sinking in water");
-                    cleanUp(player, husk);
-                    drainPool(helper);
                 })
                 .thenSucceed();
     }
@@ -126,6 +128,7 @@ public final class OffTurnScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1.5, 1.5);
         standInThePool(helper, player);
         Husk husk = ScenarioSupport.spawnHusk(helper, 4, 4);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, List.of(20, 1), husk);
         Vec3[] anchor = new Vec3[1];
         helper.startSequence()
@@ -137,7 +140,6 @@ public final class OffTurnScenarios {
                 })
                 .thenExecuteAfter(2, () -> {
                     requireNoHigherThan(helper, player, anchor[0].y - SINK, "a held player falling in open air");
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -146,6 +148,7 @@ public final class OffTurnScenarios {
         prepare(helper, RESTRICT_ON);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 4, 4);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, List.of(20, 1), husk);
         Vec3[] origin = new Vec3[1];
         helper.startSequence()
@@ -157,7 +160,6 @@ public final class OffTurnScenarios {
                 })
                 .thenExecuteAfter(2, () -> {
                     requireAwayFrom(helper, player, origin[0], "a step inside the acting player's budget");
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -169,6 +171,7 @@ public final class OffTurnScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Player bystander = ScenarioSupport.spawnPlayer(helper, 2, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 4, 4);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, bystander, husk));
         ScenarioSupport.formEncounter(helper, player, List.of(20, 1), husk);
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
@@ -182,7 +185,6 @@ public final class OffTurnScenarios {
                 .thenExecuteAfter(2, () -> {
                     requireInteraction(helper, player, false, "a participant player off its turn");
                     requireInteraction(helper, bystander, true, "a player who is in no encounter");
-                    cleanUp(player, bystander, husk);
                 })
                 .thenSucceed();
     }
@@ -203,6 +205,10 @@ public final class OffTurnScenarios {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CROSSBOW));
         player.getInventory().add(new ItemStack(Items.ARROW, 4));
         Husk husk = ScenarioSupport.spawnHusk(helper, 4, 4);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> {
+            helper.getLevel().getServer().getPlayerList().remove(player);
+            cleanUp(husk);
+        });
         ScenarioSupport.formEncounter(helper, player, List.of(20, 1), husk);
         helper.startSequence()
                 .thenExecuteAfter(2, () -> passTurnToTheHusk(helper, player, husk))
@@ -236,8 +242,6 @@ public final class OffTurnScenarios {
                             .isEmpty()) {
                         helper.fail("firing must loose the bolt the crossbow was loaded with");
                     }
-                    helper.getLevel().getServer().getPlayerList().remove(player);
-                    cleanUp(husk);
                 })
                 .thenSucceed();
     }
@@ -246,6 +250,7 @@ public final class OffTurnScenarios {
         prepare(helper, RESTRICT_ON);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 4, 4);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, List.of(20, 1), husk);
         helper.startSequence()
                 .thenExecuteAfter(2, () -> passTurnToTheHusk(helper, player, husk))
@@ -256,7 +261,6 @@ public final class OffTurnScenarios {
                 .thenExecuteAfter(2, () -> {
                     requireCurrent(helper, player, player);
                     requireReleased(helper, player, "the turn coming back around");
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -265,6 +269,7 @@ public final class OffTurnScenarios {
         prepare(helper, RESTRICT_ON);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 4, 4);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, List.of(20, 1), husk);
         helper.startSequence()
                 .thenExecuteAfter(2, () -> passTurnToTheHusk(helper, player, husk))
@@ -274,7 +279,6 @@ public final class OffTurnScenarios {
                 })
                 .thenExecuteAfter(2, () -> {
                     requireReleased(helper, player, "death");
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -284,6 +288,7 @@ public final class OffTurnScenarios {
         prepare(helper, RESTRICT_ON);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 4, 4);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, List.of(20, 1), husk);
         Vec3 outside = helper.absoluteVec(new Vec3(1, 1, 14));
         helper.startSequence()
@@ -295,7 +300,6 @@ public final class OffTurnScenarios {
                 .thenExecuteAfter(2, () -> {
                     requireReleased(helper, player, "leaving the encounter bubble");
                     requireNear(helper, player, outside, "a player who left the bubble");
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -304,6 +308,7 @@ public final class OffTurnScenarios {
         prepare(helper, RESTRICT_ON);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 4, 4);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, List.of(20, 1), husk);
         helper.startSequence()
                 .thenExecuteAfter(2, () -> passTurnToTheHusk(helper, player, husk))
@@ -313,7 +318,6 @@ public final class OffTurnScenarios {
                 })
                 .thenExecute(() -> {
                     requireReleased(helper, player, "a disconnect");
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -322,6 +326,7 @@ public final class OffTurnScenarios {
         prepare(helper, RESTRICT_ON);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 4, 4);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, List.of(20, 1), husk);
         helper.startSequence()
                 .thenExecuteAfter(2, () -> passTurnToTheHusk(helper, player, husk))
@@ -335,7 +340,6 @@ public final class OffTurnScenarios {
                         helper.fail("the encounter must end once no hostile remains");
                     }
                     requireReleased(helper, player, "the encounter ending");
-                    cleanUp(player);
                 })
                 .thenSucceed();
     }
@@ -345,6 +349,7 @@ public final class OffTurnScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Player bystander = ScenarioSupport.spawnPlayer(helper, 2, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 4, 4);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, bystander, husk));
         ScenarioSupport.formEncounter(helper, player, List.of(20, 1), husk);
         Vec3[] origin = new Vec3[1];
         helper.startSequence()
@@ -357,7 +362,6 @@ public final class OffTurnScenarios {
                 })
                 .thenExecuteAfter(2, () -> {
                     requireAwayFrom(helper, bystander, origin[0], "a bystander walking past the fight");
-                    cleanUp(player, bystander, husk);
                 })
                 .thenSucceed();
     }
@@ -366,6 +370,7 @@ public final class OffTurnScenarios {
         prepare(helper, RESTRICT_ON);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 4, 4);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, List.of(20, 1), husk);
         Vec3[] origin = new Vec3[1];
         helper.startSequence()
@@ -382,7 +387,6 @@ public final class OffTurnScenarios {
                 })
                 .thenExecuteAfter(2, () -> {
                     requireAwayFrom(helper, player, origin[0], "a player walking with the toggle off");
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }

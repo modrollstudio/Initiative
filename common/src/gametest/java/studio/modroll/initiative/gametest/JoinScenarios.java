@@ -100,9 +100,11 @@ public final class JoinScenarios {
         prepare(helper, BUBBLE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         Zombie zombie = spawnHostile(helper, EntityType.ZOMBIE, 0, 1, player);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(zombie));
         helper.startSequence()
                 .thenExecuteAfter(1, () -> {
                     opening(MISS, () -> melee(helper, zombie, player));
@@ -120,7 +122,6 @@ public final class JoinScenarios {
                 .thenExecuteAfter(1, () -> requireNoticeNaming(helper, player, zombie))
                 .thenExecute(() -> startJoinersNextTurn(helper, encounter, player, husk, zombie))
                 .thenExecuteAfter(TURN_TICKS, () -> requireMobActedOnItsTurn(helper, encounter, husk))
-                .thenExecute(() -> cleanUp(player, husk, zombie))
                 .thenSucceed();
     }
 
@@ -128,9 +129,11 @@ public final class JoinScenarios {
         prepare(helper, BUBBLE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         Player outsider = ScenarioSupport.spawnPlayer(helper, 0, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(outsider));
         ServerLevel level = helper.getLevel();
         helper.startSequence()
                 .thenExecuteAfter(1, () -> {
@@ -164,7 +167,6 @@ public final class JoinScenarios {
                     } finally {
                         RollService.resetRoller();
                     }
-                    cleanUp(player, husk, outsider);
                 })
                 .thenSucceed();
     }
@@ -173,9 +175,11 @@ public final class JoinScenarios {
         prepare(helper, BUBBLE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         Skeleton skeleton = spawnHostile(helper, EntityType.SKELETON, 4, 4, player);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(skeleton));
         skeleton.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
         helper.startSequence()
                 .thenExecuteAfter(1, () -> {
@@ -194,7 +198,6 @@ public final class JoinScenarios {
                 .thenExecuteAfter(1, () -> requireNoticeNaming(helper, player, skeleton))
                 .thenExecute(() -> startJoinersNextTurn(helper, encounter, player, husk, skeleton))
                 .thenExecuteAfter(TURN_TICKS, () -> requireMobActedOnItsTurn(helper, encounter, husk))
-                .thenExecute(() -> cleanUp(player, husk, skeleton))
                 .thenSucceed();
     }
 
@@ -206,10 +209,12 @@ public final class JoinScenarios {
         prepare(helper, NEAR_EDGE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         Zombie zombie = spawnHostile(helper, EntityType.ZOMBIE, 1, 5, player);
         Player outsider = ScenarioSupport.spawnPlayer(helper, 1, 6);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(zombie, outsider));
         if (encounter.isWithin(zombie.position(), 3.0) || encounter.isWithin(outsider.position(), 3.0)) {
             helper.fail("the scenario needs both attackers past the leave radius");
         }
@@ -225,7 +230,6 @@ public final class JoinScenarios {
                     if (!encounter.contains(outsider.getUUID())) {
                         helper.fail("a player who attacked their way in must not be swept out for where they stand");
                     }
-                    cleanUp(player, husk, zombie, outsider);
                 })
                 .thenSucceed();
     }
@@ -235,13 +239,14 @@ public final class JoinScenarios {
         prepare(helper, BUBBLE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         Zombie zombie = spawnHostile(helper, EntityType.ZOMBIE, 0, 1, player);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(zombie));
         helper.startSequence()
                 .thenExecuteAfter(1, () -> {
                     requireRolledMiss(helper, encounter, zombie, player, () -> melee(helper, zombie, player));
-                    cleanUp(player, husk, zombie);
                 })
                 .thenSucceed();
     }
@@ -250,13 +255,14 @@ public final class JoinScenarios {
         prepare(helper, BUBBLE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         Skeleton skeleton = spawnHostile(helper, EntityType.SKELETON, 4, 4, player);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(skeleton));
         helper.startSequence()
                 .thenExecuteAfter(1, () -> {
                     requireRolledMiss(helper, encounter, skeleton, player, () -> shoot(helper, skeleton, player));
-                    cleanUp(player, husk, skeleton);
                 })
                 .thenSucceed();
     }
@@ -265,13 +271,14 @@ public final class JoinScenarios {
         prepare(helper, BUBBLE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         Player outsider = ScenarioSupport.spawnPlayer(helper, 0, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(outsider));
         helper.startSequence()
                 .thenExecuteAfter(1, () -> {
                     requireRolledMiss(helper, encounter, outsider, husk, () -> swing(helper, outsider, husk));
-                    cleanUp(player, husk, outsider);
                 })
                 .thenSucceed();
     }
@@ -280,14 +287,15 @@ public final class JoinScenarios {
         prepare(helper, BUBBLE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         // Past the husk's melee reach: a ranged attack with a hostile in reach rolls with disadvantage.
         Player outsider = ScenarioSupport.spawnPlayer(helper, 0, 8);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(outsider));
         helper.startSequence()
                 .thenExecuteAfter(1, () -> {
                     requireRolledMiss(helper, encounter, outsider, husk, () -> shoot(helper, outsider, husk));
-                    cleanUp(player, husk, outsider);
                 })
                 .thenSucceed();
     }
@@ -301,9 +309,11 @@ public final class JoinScenarios {
         prepare(helper, BUBBLE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         Zombie zombie = spawnHostile(helper, EntityType.ZOMBIE, 0, 1, player);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(zombie));
         helper.startSequence()
                 .thenExecuteAfter(1, () -> {
                     boolean[] canceled = new boolean[1];
@@ -317,7 +327,6 @@ public final class JoinScenarios {
                     if (!canceled[0]) {
                         helper.fail("the vanilla hit must be canceled once it has been rolled");
                     }
-                    cleanUp(player, husk, zombie);
                 })
                 .thenSucceed();
     }
@@ -327,9 +336,11 @@ public final class JoinScenarios {
         prepare(helper, BUBBLE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         Zombie zombie = spawnHostile(helper, EntityType.ZOMBIE, 0, 1, player);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(zombie));
         helper.startSequence()
                 .thenExecuteAfter(1, () -> {
                     float before = player.getHealth();
@@ -345,7 +356,6 @@ public final class JoinScenarios {
                         helper.fail("a critical opening hit must deal Critfall's rolled damage, but dealt "
                                 + (before - player.getHealth()));
                     }
-                    cleanUp(player, husk, zombie);
                 })
                 .thenSucceed();
     }
@@ -360,6 +370,11 @@ public final class JoinScenarios {
         ServerPlayer traveller = spawnServerPlayer(helper, 1, 1);
         Player stays = ScenarioSupport.spawnPlayer(helper, 1, 2);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> {
+            clearSenders();
+            helper.getLevel().getServer().getPlayerList().remove(traveller);
+            cleanUp(stays, husk);
+        });
         ScenarioSupport.formFocusFire(helper, ALLY_LAST, traveller, stays, husk);
         Encounter encounter = encounterOf(helper, traveller);
         helper.startSequence()
@@ -379,9 +394,6 @@ public final class JoinScenarios {
                             || !encounter.contains(husk.getUUID())) {
                         helper.fail("the fight must carry on for whoever is left");
                     }
-                    clearSenders();
-                    helper.getLevel().getServer().getPlayerList().remove(traveller);
-                    cleanUp(stays, husk);
                 })
                 .thenSucceed();
     }
@@ -394,6 +406,11 @@ public final class JoinScenarios {
         ActionUiSync.overrideSenderForTesting(ui);
         ServerPlayer traveller = spawnServerPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> {
+            clearSenders();
+            helper.getLevel().getServer().getPlayerList().remove(traveller);
+            cleanUp(husk);
+        });
         ScenarioSupport.formEncounter(helper, traveller, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, traveller);
         helper.startSequence()
@@ -409,9 +426,6 @@ public final class JoinScenarios {
                     if (RollService.isSuppressed(husk) || AiFreeze.isFrozen(husk.getUUID())) {
                         helper.fail("the ended fight must release its mob");
                     }
-                    clearSenders();
-                    helper.getLevel().getServer().getPlayerList().remove(traveller);
-                    cleanUp(husk);
                 })
                 .thenSucceed();
     }

@@ -56,6 +56,7 @@ public final class NativeActionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 1); // ~2 blocks: within the 3-block reach
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         husk.setDeltaMovement(0.0, 0.0, 0.0); // clear the knockback the encounter-forming hit imparted
@@ -79,7 +80,6 @@ public final class NativeActionScenarios {
         if (encounter.budget().actionAvailable()) {
             helper.fail("a shove must consume the action");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -87,6 +87,7 @@ public final class NativeActionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         husk.setDeltaMovement(0.0, 0.0, 0.0); // clear the knockback the encounter-forming hit imparted
@@ -106,7 +107,6 @@ public final class NativeActionScenarios {
         if (encounter.budget().actionAvailable()) {
             helper.fail("a lost shove must still spend the action");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -114,6 +114,7 @@ public final class NativeActionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 10, 1); // 9 blocks: beyond the 3-block reach
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         // No dice scripted: an out-of-reach shove must reject before any contest roll.
@@ -124,7 +125,6 @@ public final class NativeActionScenarios {
         if (!encounter.budget().actionAvailable()) {
             helper.fail("a rejected shove must not spend the action");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -132,6 +132,7 @@ public final class NativeActionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, HUSK_FIRST, husk); // husk leads: not the player's turn
         encounterOf(helper, player);
         husk.setDeltaMovement(0.0, 0.0, 0.0); // clear the knockback the encounter-forming hit imparted
@@ -142,7 +143,6 @@ public final class NativeActionScenarios {
         if (husk.getDeltaMovement().horizontalDistanceSqr() >= STILL) {
             helper.fail("a rejected shove must not move the target");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -150,6 +150,7 @@ public final class NativeActionScenarios {
         prepare(helper, SHOVE_OFF);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         encounterOf(helper, player);
         NativeActions.ShoveAttempt attempt = NativeActions.shove(helper.getLevel(), player, husk);
@@ -160,7 +161,6 @@ public final class NativeActionScenarios {
         if (ActionEconomy.dodge(helper.getLevel(), player) != ActionOutcome.PERFORMED) {
             helper.fail("a disabled shove must leave the turn's action intact");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -168,6 +168,7 @@ public final class NativeActionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         encounterOf(helper, player);
         if (ActionEconomy.dash(helper.getLevel(), player) != ActionOutcome.PERFORMED) {
@@ -177,7 +178,6 @@ public final class NativeActionScenarios {
         if (attempt.status() != ActionOutcome.NO_ACTION) {
             helper.fail("a shove with no action left must be NO_ACTION but was " + attempt.status());
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -185,6 +185,7 @@ public final class NativeActionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1); // spawnPlayer faces yaw 0 -> look +Z
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         player.getInventory().add(new ItemStack(Items.ENDER_PEARL));
@@ -207,7 +208,6 @@ public final class NativeActionScenarios {
         if (encounter.budget().actionAvailable()) {
             helper.fail("blink must consume the action");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -215,6 +215,7 @@ public final class NativeActionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         encounterOf(helper, player);
         double startZ = player.getZ();
@@ -229,7 +230,6 @@ public final class NativeActionScenarios {
         if (ActionEconomy.dodge(helper.getLevel(), player) != ActionOutcome.PERFORMED) {
             helper.fail("a rejected blink must leave the turn's action intact");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -237,6 +237,7 @@ public final class NativeActionScenarios {
         prepare(helper, BLINK_OFF);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         encounterOf(helper, player);
         player.getInventory().add(new ItemStack(Items.ENDER_PEARL));
@@ -247,7 +248,6 @@ public final class NativeActionScenarios {
         if (countPearls(player) != 1) {
             helper.fail("a disabled blink must not consume the pearl");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -255,6 +255,7 @@ public final class NativeActionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         husk.setDeltaMovement(0.0, 0.0, 0.0); // clear the knockback the encounter-forming hit imparted
@@ -282,7 +283,6 @@ public final class NativeActionScenarios {
         if (encounter.budget().actionAvailable()) {
             helper.fail("reel must consume the action");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -290,6 +290,7 @@ public final class NativeActionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         husk.setDeltaMovement(0.0, 0.0, 0.0); // clear the knockback the encounter-forming hit imparted
@@ -312,7 +313,6 @@ public final class NativeActionScenarios {
         if (encounter.budget().actionAvailable()) {
             helper.fail("a lost reel still spends the action");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -320,6 +320,7 @@ public final class NativeActionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         encounterOf(helper, player);
         // No rod in hand, no dice scripted: the reel must reject before any contest roll.
@@ -331,7 +332,6 @@ public final class NativeActionScenarios {
         if (ActionEconomy.dodge(helper.getLevel(), player) != ActionOutcome.PERFORMED) {
             helper.fail("a rejected reel must leave the turn's action intact");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -339,6 +339,7 @@ public final class NativeActionScenarios {
         prepare(helper, REEL_OFF);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         encounterOf(helper, player);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.FISHING_ROD));
@@ -349,7 +350,6 @@ public final class NativeActionScenarios {
         if (player.getItemInHand(InteractionHand.MAIN_HAND).getDamageValue() != 0) {
             helper.fail("a disabled reel must not use the rod");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 

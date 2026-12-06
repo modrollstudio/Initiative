@@ -52,9 +52,9 @@ public final class ExtraAttackScenarios {
         ServerPlayer player = player(helper);
         ChecksCharacters.make(player, "fighter", 5);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> finish(helper, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         requireAttacks(helper, player, husk, 2, "a level 5 Fighter");
-        finish(helper, player, husk);
         helper.succeed();
     }
 
@@ -65,12 +65,12 @@ public final class ExtraAttackScenarios {
         ServerPlayer player = player(helper);
         ChecksCharacters.make(player, "fighter", 4);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> finish(helper, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         requireAttacks(helper, player, husk, 1, "a level 4 Fighter");
         ChecksCharacters.make(player, "wizard", 5);
         nextTurnOf(helper, player);
         requireAttacks(helper, player, husk, 1, "a level 5 Wizard");
-        finish(helper, player, husk);
         helper.succeed();
     }
 
@@ -81,9 +81,9 @@ public final class ExtraAttackScenarios {
         ServerPlayer player = player(helper);
         ChecksCharacters.make(player, "fighter", 5);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> finish(helper, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         requireAttacks(helper, player, husk, 1, "a level 5 Fighter with extra_attack off");
-        finish(helper, player, husk);
         helper.succeed();
     }
 
@@ -97,6 +97,7 @@ public final class ExtraAttackScenarios {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BOW));
         player.getInventory().add(new ItemStack(Items.ARROW, 4));
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> finish(helper, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounter(helper, player);
         ScenarioSupport.forceCountedDice(false);
@@ -117,7 +118,6 @@ public final class ExtraAttackScenarios {
         } finally {
             RollService.resetRoller();
         }
-        finish(helper, player, husk);
         helper.succeed();
     }
 
@@ -126,9 +126,9 @@ public final class ExtraAttackScenarios {
         prepare(helper, CHECKS_ON);
         ServerPlayer player = player(helper);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> finish(helper, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         requireAttacks(helper, player, husk, 1, "a player with no class");
-        finish(helper, player, husk);
         helper.succeed();
     }
 

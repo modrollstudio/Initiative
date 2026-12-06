@@ -54,6 +54,7 @@ public final class StandardActionScenarios {
         prepare(helper, DASH_ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         requireAction(
@@ -83,7 +84,6 @@ public final class StandardActionScenarios {
                     if (!encounter.budget().movementExhausted()) {
                         helper.fail("the over-budget attempt must burn the remaining movement");
                     }
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -92,6 +92,7 @@ public final class StandardActionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         encounter.flags().setDodging(husk.getUUID());
@@ -110,7 +111,6 @@ public final class StandardActionScenarios {
         } finally {
             RollService.resetRoller();
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -118,6 +118,7 @@ public final class StandardActionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, HUSK_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         if (!husk.getUUID().equals(encounter.turnOrder().currentTurn().orElse(null))) {
@@ -139,7 +140,6 @@ public final class StandardActionScenarios {
         } finally {
             RollService.resetRoller();
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -148,6 +148,7 @@ public final class StandardActionScenarios {
         Player helper1 = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Player ally = ScenarioSupport.spawnPlayer(helper, 1, 2);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(helper1, ally, husk));
         ScenarioSupport.formFocusFire(helper, HELPER_ALLY_HUSK, helper1, ally, husk);
         Encounter encounter = encounterOf(helper, helper1);
         if (!helper1.getUUID().equals(encounter.turnOrder().currentTurn().orElse(null))) {
@@ -181,7 +182,6 @@ public final class StandardActionScenarios {
         } finally {
             RollService.resetRoller();
         }
-        cleanUp(helper1, ally, husk);
         helper.succeed();
     }
 
@@ -189,6 +189,7 @@ public final class StandardActionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         requireAction(
@@ -202,7 +203,6 @@ public final class StandardActionScenarios {
         AttackAttempt second = ActionEconomy.attack(helper.getLevel(), player, husk);
         ScenarioSupport.requireAttack(
                 helper, second.status(), AttackStatus.NO_ACTION, "an attack after the action is spent");
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -210,6 +210,7 @@ public final class StandardActionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         requireAction(helper, ActionEconomy.dodge(helper.getLevel(), player), ActionOutcome.PERFORMED, "a dodge");
@@ -222,7 +223,6 @@ public final class StandardActionScenarios {
         AttackAttempt second = ActionEconomy.attack(helper.getLevel(), player, husk);
         ScenarioSupport.requireAttack(
                 helper, second.status(), AttackStatus.NO_ACTION, "an attack after the action is spent");
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -230,6 +230,7 @@ public final class StandardActionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 5, 5);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, HUSK_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         requireAction(
@@ -255,7 +256,6 @@ public final class StandardActionScenarios {
         if (encounter.flags().isDodging(player.getUUID()) || encounter.flags().isDisengaged(player.getUUID())) {
             helper.fail("a rejected out-of-turn action must not raise any flag");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -263,6 +263,7 @@ public final class StandardActionScenarios {
         prepare(helper, DASH_DISABLED);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         requireAction(helper, ActionEconomy.dash(helper.getLevel(), player), ActionOutcome.DISABLED, "a disabled dash");
@@ -276,7 +277,6 @@ public final class StandardActionScenarios {
         if (!encounter.flags().isDodging(player.getUUID()) || encounter.budget().actionAvailable()) {
             helper.fail("disabling one action must leave the others working");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -284,6 +284,7 @@ public final class StandardActionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 5, 5);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         requireAction(helper, ActionEconomy.dodge(helper.getLevel(), player), ActionOutcome.PERFORMED, "a dodge");
@@ -300,7 +301,6 @@ public final class StandardActionScenarios {
         if (encounter.flags().isDodging(player.getUUID())) {
             helper.fail("dodging must clear at the dodger's next turn start");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 

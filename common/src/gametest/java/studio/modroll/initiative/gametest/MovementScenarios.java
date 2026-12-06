@@ -64,13 +64,13 @@ public final class MovementScenarios {
         prepare(helper);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 4, 4);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, HUSK_FIRST, husk);
         helper.startSequence()
                 .thenExecuteAfter(
                         2, () -> encounterOf(helper, player).turnOrder().endTurn())
                 .thenExecuteAfter(1, () -> {
                     requireBudget(helper, player, DEFAULT_BUDGET, "a player released from the off-turn hold");
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -80,15 +80,13 @@ public final class MovementScenarios {
         prepare(helper);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 4, 4);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         if (effect != null) {
             player.addEffect(effect);
         }
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         helper.startSequence()
-                .thenExecuteAfter(1, () -> {
-                    requireBudget(helper, player, expected, who);
-                    cleanUp(player, husk);
-                })
+                .thenExecuteAfter(1, () -> requireBudget(helper, player, expected, who))
                 .thenSucceed();
     }
 

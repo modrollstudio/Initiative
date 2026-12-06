@@ -109,6 +109,7 @@ public final class MobTurnScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 2.0, 2.5);
         player.setNoGravity(true);
         Husk husk = standingHusk(helper);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         TWO_ATTACKS.add(husk.getUUID());
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         List<Long> attacks = attacksBy(helper, husk);
@@ -126,7 +127,6 @@ public final class MobTurnScenarios {
                         helper.fail("a mob's attacks must be " + ACTIONS.mobAttackSpacingTicks()
                                 + " ticks apart but were " + gap);
                     }
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -135,6 +135,7 @@ public final class MobTurnScenarios {
         prepare(helper, TURNS);
         Player player = ScenarioSupport.spawnPlayer(helper, 2.0, 2.5);
         Husk husk = standingHusk(helper);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         List<Long> attacks = attacksBy(helper, husk);
         Encounter encounter = encounter(helper, player);
@@ -146,7 +147,6 @@ public final class MobTurnScenarios {
                     if (attacks.size() != 1) {
                         helper.fail("a mob with one attack must make one on its turn but made " + attacks.size());
                     }
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -159,6 +159,7 @@ public final class MobTurnScenarios {
         prepare(helper, TURNS);
         Player player = ScenarioSupport.spawnPlayer(helper, 2.0, 2.5);
         Husk husk = standingHusk(helper);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         TEST_MOBS.add(husk.getUUID());
         List<ActionStatus> statuses = new ArrayList<>();
         Vec3 start = husk.position();
@@ -203,7 +204,6 @@ public final class MobTurnScenarios {
                     if (!encounter.flags().hasReaction(player.getUUID())) {
                         helper.fail("a mob that disengaged must provoke no opportunity attack as it walks off");
                     }
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -212,6 +212,7 @@ public final class MobTurnScenarios {
         prepare(helper, SHORT_MOB_TURNS);
         Player player = ScenarioSupport.spawnPlayer(helper, 2.0, 2.5);
         Husk husk = standingHusk(helper);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         int[] calls = new int[1];
         HANDLERS.put(husk.getUUID(), (mob, turn) -> {
             calls[0]++;
@@ -227,7 +228,6 @@ public final class MobTurnScenarios {
                         helper.fail("a handler that never finishes must hold the turn to the timeout, but ran "
                                 + calls[0] + " ticks");
                     }
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -236,6 +236,7 @@ public final class MobTurnScenarios {
         prepare(helper, TURNS);
         Player player = ScenarioSupport.spawnPlayer(helper, 2.0, 2.5);
         Husk husk = standingHusk(helper);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         int[] calls = new int[1];
         HANDLERS.put(husk.getUUID(), (mob, turn) -> {
             calls[0]++;
@@ -250,7 +251,6 @@ public final class MobTurnScenarios {
                     if (calls[0] != 1) {
                         helper.fail("a handler that throws must end the turn at once but ran " + calls[0] + " times");
                     }
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -259,6 +259,7 @@ public final class MobTurnScenarios {
         prepare(helper, HANDLERS_OFF);
         Player player = ScenarioSupport.spawnPlayer(helper, 2.0, 2.5);
         Husk husk = standingHusk(helper);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         int[] calls = new int[1];
         HANDLERS.put(husk.getUUID(), (mob, turn) -> {
             calls[0]++;
@@ -282,7 +283,6 @@ public final class MobTurnScenarios {
                     if (MobTurns.enabled()) {
                         helper.fail("MobTurns.enabled() must be false with custom_mob_turns off");
                     }
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -292,6 +292,7 @@ public final class MobTurnScenarios {
         prepare(helper, TURNS);
         Player player = ScenarioSupport.spawnPlayer(helper, 2.0, 2.5);
         Husk husk = standingHusk(helper);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         TEST_MOBS.add(husk.getUUID());
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounter(helper, player);
@@ -307,7 +308,6 @@ public final class MobTurnScenarios {
                 || !ActionEconomy.budgetOf(encounter, player).actionAvailable()) {
             helper.fail("a mob's reaction must leave the player's turn alone");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -322,6 +322,7 @@ public final class MobTurnScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 2.0, 2.5);
         player.setPos(player.getX(), player.getY() + 1.0, player.getZ());
         Husk husk = standingHusk(helper);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         TEST_MOBS.add(husk.getUUID());
         List<ActionStatus> flung = new ArrayList<>();
         Vec3[] start = new Vec3[1];
@@ -376,7 +377,6 @@ public final class MobTurnScenarios {
                     if (horizontal(landed[0], player.position()) > 0.05) {
                         helper.fail("a thrown player must be held where it landed, not pulled back");
                     }
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }

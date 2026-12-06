@@ -108,6 +108,7 @@ public final class MultiplayerScenarios {
         Player ally = ScenarioSupport.spawnPlayer(helper, 1, 2);
         Player bystander = ScenarioSupport.spawnPlayer(helper, 5, 5);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUpRolls(sender, actor, ally, bystander, husk));
         ScenarioSupport.formFocusFire(helper, ALLY_LAST, actor, ally, husk);
         int mark = sender.sent.size();
         attackWithFaces(helper, actor, husk, 15);
@@ -116,7 +117,6 @@ public final class MultiplayerScenarios {
         if (broadcast.get(0).animation().actor().detail().kept() != 15) {
             helper.fail("every watcher must be sent the one die that was rolled");
         }
-        cleanUpRolls(sender, actor, ally, bystander, husk);
         helper.succeed();
     }
 
@@ -126,6 +126,7 @@ public final class MultiplayerScenarios {
         Player actor = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Player ally = ScenarioSupport.spawnPlayer(helper, 1, 2);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUpRolls(sender, actor, ally, husk));
         ScenarioSupport.formFocusFire(helper, ALLY_LAST, actor, ally, husk);
         Encounter encounter = encounterOf(helper, actor);
         int mark = sender.sent.size();
@@ -147,7 +148,6 @@ public final class MultiplayerScenarios {
             helper.fail("both players must watch the reaction, but it reached "
                     + sender.since(mark).size());
         }
-        cleanUpRolls(sender, actor, ally, husk);
         helper.succeed();
     }
 
@@ -157,6 +157,7 @@ public final class MultiplayerScenarios {
         Player actor = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Player ally = ScenarioSupport.spawnPlayer(helper, 1, 2);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUpRolls(sender, actor, ally, husk));
         ScenarioSupport.formFocusFire(helper, ALLY_LAST, actor, ally, husk);
         int mark = sender.sent.size();
         attackWithFaces(helper, actor, husk, 15);
@@ -165,7 +166,6 @@ public final class MultiplayerScenarios {
             helper.fail("with shared visibility off only the roller may watch, but it reached " + broadcast.size()
                     + " players");
         }
-        cleanUpRolls(sender, actor, ally, husk);
         helper.succeed();
     }
 
@@ -175,6 +175,7 @@ public final class MultiplayerScenarios {
         Player first = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Player second = ScenarioSupport.spawnPlayer(helper, 1, 2);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> discard(first, second, husk));
         ScenarioSupport.formFocusFire(helper, ALLY_LAST, first, second, husk);
         Encounter encounter = encounterOf(helper, first);
         if (!encounter.contains(second.getUUID())) {
@@ -193,7 +194,6 @@ public final class MultiplayerScenarios {
         if (ActionUiSnapshots.build(helper.getLevel(), encounter, second).yourTurn()) {
             helper.fail("a late joiner behind the current actor must wait its slot");
         }
-        discard(first, second, husk);
         helper.succeed();
     }
 
@@ -203,6 +203,7 @@ public final class MultiplayerScenarios {
         Player first = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Player second = ScenarioSupport.spawnPlayer(helper, 1, 2);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> discard(first, second, husk));
         ScenarioSupport.formFocusFire(helper, ALLY_LAST, first, second, husk);
         Encounter encounter = encounterOf(helper, first);
         if (ActionEconomy.dodge(helper.getLevel(), first) != ActionEconomy.ActionOutcome.PERFORMED) {
@@ -221,7 +222,6 @@ public final class MultiplayerScenarios {
         if (!theirs.yourTurn() || !theirs.budget().action() || theirs.budget().movementRemaining() != 6.0) {
             helper.fail("the next player's turn must start on a whole budget of its own");
         }
-        discard(first, second, husk);
         helper.succeed();
     }
 
@@ -231,6 +231,7 @@ public final class MultiplayerScenarios {
         Player first = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Player second = ScenarioSupport.spawnPlayer(helper, 1, 2);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> discard(first, second, husk));
         ScenarioSupport.formFocusFire(helper, ALLY_LAST, first, second, husk);
         Encounter encounter = encounterOf(helper, first);
         if (encounter.side(first.getUUID()) != encounter.side(second.getUUID())) {
@@ -251,7 +252,6 @@ public final class MultiplayerScenarios {
         if (!encounter.flags().hasHelpAdvantage(second.getUUID())) {
             helper.fail("the helped player must carry the advantage");
         }
-        discard(first, second, husk);
         helper.succeed();
     }
 
@@ -261,6 +261,10 @@ public final class MultiplayerScenarios {
         Player leaves = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Player stays = ScenarioSupport.spawnPlayer(helper, 1, 2);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> {
+            AiFreeze.thaw(leaves.getUUID());
+            discard(leaves, stays, husk);
+        });
         ScenarioSupport.formFocusFire(helper, ALLY_LAST, leaves, stays, husk);
         Encounter encounter = encounterOf(helper, leaves);
         ScenarioSupport.forceD20Faces(20, 1);
@@ -294,7 +298,6 @@ public final class MultiplayerScenarios {
         if (!encounter.contains(stays.getUUID()) || !encounter.contains(husk.getUUID())) {
             helper.fail("the encounter must carry on for whoever is left");
         }
-        discard(stays, husk);
         helper.succeed();
     }
 
@@ -304,6 +307,7 @@ public final class MultiplayerScenarios {
         Player first = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Player second = ScenarioSupport.spawnPlayer(helper, 1, 2);
         Husk husk = ScenarioSupport.spawnHusk(helper, 5, 5);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> discard(first, second, husk));
         ScenarioSupport.formFocusFire(helper, ALLY_LAST, first, second, husk);
         Encounter encounter = encounterOf(helper, first);
         helper.startSequence()
@@ -327,7 +331,6 @@ public final class MultiplayerScenarios {
                     if (encounter.turnOrder().order().size() != 3) {
                         helper.fail("a timeout must not drop anyone from the order");
                     }
-                    discard(first, second, husk);
                 })
                 .thenSucceed();
     }
@@ -340,6 +343,10 @@ public final class MultiplayerScenarios {
         Player first = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Player second = ScenarioSupport.spawnPlayer(helper, 1, 2);
         Husk husk = ScenarioSupport.spawnHusk(helper, 5, 5);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> {
+            TurnOrderSync.clearSenderOverrideForTesting();
+            discard(first, second, husk);
+        });
         ScenarioSupport.formFocusFire(helper, ALLY_LAST, first, second, husk);
         int[] opening = new int[1];
         helper.startSequence()
@@ -361,8 +368,6 @@ public final class MultiplayerScenarios {
                             != sender.lastFor(helper, second).secondsRemaining()) {
                         helper.fail("every player must read the same clock");
                     }
-                    TurnOrderSync.clearSenderOverrideForTesting();
-                    discard(first, second, husk);
                 })
                 .thenSucceed();
     }
@@ -374,6 +379,7 @@ public final class MultiplayerScenarios {
         Player second = ScenarioSupport.spawnPlayer(helper, 8, 8);
         Husk engaged = ScenarioSupport.spawnHusk(helper, 2, 1);
         Husk other = ScenarioSupport.spawnHusk(helper, 9, 8);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> discard(first, second, engaged, other));
         ScenarioSupport.formEncounter(helper, first, List.of(20, 1), engaged);
         ScenarioSupport.formEncounter(helper, second, List.of(20, 1), other);
         Encounter theirs = encounterOf(helper, second);
@@ -385,7 +391,6 @@ public final class MultiplayerScenarios {
         if (!encounterOf(helper, first).contains(engaged.getUUID())) {
             helper.fail("it must stay in the encounter it was already fighting");
         }
-        discard(first, second, engaged, other);
         helper.succeed();
     }
 
@@ -400,6 +405,7 @@ public final class MultiplayerScenarios {
         Husk freed = ScenarioSupport.spawnHusk(helper, 2, 1);
         Player elsewhere = ScenarioSupport.spawnPlayer(helper, 5, 5);
         Husk theirs = ScenarioSupport.spawnHusk(helper, 6, 5);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> discard(leaves, freed, elsewhere, theirs));
         ScenarioSupport.formEncounter(helper, leaves, List.of(20, 1), freed);
         ScenarioSupport.formEncounter(helper, elsewhere, List.of(20, 1), theirs);
         Encounter surviving = encounterOf(helper, elsewhere);
@@ -431,7 +437,6 @@ public final class MultiplayerScenarios {
                     if (!RollService.isSuppressed(freed)) {
                         helper.fail("joining an encounter must suppress the mob again");
                     }
-                    discard(elsewhere, freed, theirs);
                 })
                 .thenSucceed();
     }
@@ -449,6 +454,7 @@ public final class MultiplayerScenarios {
         Player creative = ScenarioSupport.spawnPlayer(helper, 2, 2, GameType.CREATIVE);
         Player spectator = ScenarioSupport.spawnPlayer(helper, 3, 1, GameType.SPECTATOR);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> discard(striker, beside, creative, spectator, husk));
         // Join order: the striker, the husk it hit, then the sweep — which only the bystander passes.
         ScenarioSupport.formEncounter(helper, striker, List.of(20, 1, 10), husk);
         Encounter encounter = encounterOf(helper, striker);
@@ -463,7 +469,6 @@ public final class MultiplayerScenarios {
                 .thenExecuteAfter(2, () -> {
                     requireOutOfEveryEncounter(helper, creative, "a creative player");
                     requireOutOfEveryEncounter(helper, spectator, "a spectator");
-                    discard(striker, beside, creative, spectator, husk);
                 })
                 .thenSucceed();
     }
@@ -479,6 +484,7 @@ public final class MultiplayerScenarios {
         Player striker = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1);
         Player latecomer = ScenarioSupport.spawnPlayer(helper, 9, 9);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> discard(striker, husk, latecomer));
         ScenarioSupport.formEncounter(helper, striker, List.of(20, 1), husk);
         Encounter encounter = encounterOf(helper, striker);
         helper.startSequence()
@@ -495,7 +501,6 @@ public final class MultiplayerScenarios {
                     if (!encounter.turnOrder().currentTurn().orElseThrow().equals(striker.getUUID())) {
                         helper.fail("a mid-fight join must not move the turn that is running");
                     }
-                    discard(striker, husk, latecomer);
                 })
                 .thenSucceed();
     }
@@ -507,12 +512,12 @@ public final class MultiplayerScenarios {
         Player striker = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Player beside = ScenarioSupport.spawnPlayer(helper, 1, 3);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> discard(striker, beside, husk));
         ScenarioSupport.formEncounter(helper, striker, List.of(20, 1), husk);
         requireOrder(helper, encounterOf(helper, striker), List.of(striker.getUUID(), husk.getUUID()));
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
                     requireOutOfEveryEncounter(helper, beside, "a bystander with pull_nearby_players off");
-                    discard(striker, beside, husk);
                 })
                 .thenSucceed();
     }

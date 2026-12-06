@@ -86,6 +86,7 @@ public final class SpellSupportScenarios {
         prepare(helper);
         Player player = ScenarioSupport.spawnPlayer(helper, 1.5, 1.5);
         Husk husk = ScenarioSupport.spawnHusk(helper, 6, 6);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, List.of(20, 1), husk);
         Encounter encounter = encounter(helper, player);
         if (ActionUiSnapshots.build(helper.getLevel(), encounter, player).entries().stream()
@@ -120,7 +121,6 @@ public final class SpellSupportScenarios {
                     if (check(helper, player).orElse(null) != ActionStatus.NO_BONUS_ACTION) {
                         helper.fail("once the bonus action is spent the check must say so");
                     }
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -130,6 +130,7 @@ public final class SpellSupportScenarios {
         prepare(helper);
         Player player = ScenarioSupport.spawnPlayer(helper, 1.5, 1.5);
         Husk husk = ScenarioSupport.spawnHusk(helper, 6, 6);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, List.of(20, 1), husk);
         Encounter encounter = encounter(helper, player);
         helper.startSequence()
@@ -143,7 +144,6 @@ public final class SpellSupportScenarios {
                     if (!heard.equals(expected)) {
                         helper.fail("expected " + expected + ", heard " + heard);
                     }
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -153,6 +153,7 @@ public final class SpellSupportScenarios {
         prepare(helper);
         Player player = ScenarioSupport.spawnPlayer(helper, 1.5, 1.5);
         Husk husk = ScenarioSupport.spawnHusk(helper, 6, 6);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         if (Encounters.inFight(player) || Encounters.inFight(husk)) {
             helper.fail("nobody is in a fight yet");
         }
@@ -160,7 +161,6 @@ public final class SpellSupportScenarios {
         if (!Encounters.inFight(player) || !Encounters.inFight(husk)) {
             helper.fail("engaging must start a fight with both in it");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -169,6 +169,7 @@ public final class SpellSupportScenarios {
         prepare(helper);
         Player player = ScenarioSupport.spawnPlayer(helper, 1.5, 1.5);
         Husk husk = ScenarioSupport.spawnHusk(helper, 6, 6);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         if (Encounters.spendReaction(husk)) {
             helper.fail("a creature in no fight has no reaction to spend");
         }
@@ -184,7 +185,6 @@ public final class SpellSupportScenarios {
         if (!encounter.flags().hasReaction(husk.getUUID())) {
             helper.fail("the husk's reaction must come back as its turn starts");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -193,6 +193,7 @@ public final class SpellSupportScenarios {
         prepare(helper);
         Player player = ScenarioSupport.spawnPlayer(helper, 1.5, 1.5);
         Husk husk = ScenarioSupport.spawnHusk(helper, 6, 6);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, List.of(1, 20), husk);
         Encounter encounter = encounter(helper, player);
         ActionEconomy.dodge(helper.getLevel(), husk);
@@ -203,7 +204,6 @@ public final class SpellSupportScenarios {
         if (mode != RollMode.DISADVANTAGE) {
             helper.fail("an attack on a dodging husk must roll with disadvantage, was " + mode);
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
