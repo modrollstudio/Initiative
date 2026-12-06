@@ -11,11 +11,14 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import studio.modroll.initiative.action.EncounterFlags;
 import studio.modroll.initiative.action.RangedShot;
 import studio.modroll.initiative.action.TurnBudget;
+import studio.modroll.initiative.action.TurnRules;
 import studio.modroll.initiative.hud.TurnOrderSnapshot;
 import studio.modroll.initiative.turn.TurnOrder;
 import studio.modroll.initiative.ui.ActionUiSnapshot;
@@ -177,6 +180,17 @@ public final class Encounter {
      * any Help it granted expires.
      */
     public TurnBudget budgetFor(UUID actor, double movementBudget) {
+        return budgetFor(actor, budget -> budget.reset(movementBudget));
+    }
+
+    /** As {@link #budgetFor(UUID, double)}, with the turn rules other mods give {@code actor}. */
+    public TurnBudget budgetFor(LivingEntity actor, double movementBudget) {
+        return budgetFor(
+                actor.getUUID(),
+                budget -> budget.reset(movementBudget, TurnRules.extraAction(actor), TurnRules.slowed(actor)));
+    }
+
+    private TurnBudget budgetFor(UUID actor, Consumer<TurnBudget> reset) {
         int round = turnOrder.round();
         UUID turn = turnOrder.currentTurn().orElse(null);
         if (round != budgetRound || !Objects.equals(turn, budgetTurn)) {
@@ -188,7 +202,7 @@ public final class Encounter {
         }
         return budgets.computeIfAbsent(actor, participant -> {
             TurnBudget budget = new TurnBudget();
-            budget.reset(movementBudget);
+            reset.accept(budget);
             flags.beginTurn(participant);
             return budget;
         });

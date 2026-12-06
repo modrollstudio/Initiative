@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.5] - 2026-12-04
+
+- Conditions from other mods: a mob effect in the new tag `#initiative:incapacitating` takes its holder's
+  actions and reactions and passes its turns; one in `#initiative:immobilizing` leaves it no movement. Both end
+  a Dodge. For Critfall: Spells' Hold Person and Sleep. See `docs/api.md`.
+- Dodge gives advantage on DEX saves, as in 5e.
+- `Turns.extraAction` and `Turns.slowed`: another mod can give a turn one extra action for some actions only,
+  or slow it to an action or a bonus action, one attack and no reaction. For Critfall: Spells' Haste and Slow.
+
 ## [0.3.4] - 2026-12-02
 
 - `Encounters.spendReaction(entity)` spends a participant's reaction until its next turn starts: no
