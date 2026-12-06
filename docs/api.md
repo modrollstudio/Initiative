@@ -244,6 +244,28 @@ Encounters.spendReaction(entity);
   makes no opportunity attack, and another mod's reaction checks see it spent. False when it is in no fight or
   has spent it already.
 
+Since 0.3.5:
+
+```java
+Turns.extraAction(participant -> hasted(participant)
+        ? Set.of(BuiltinActions.ATTACK, BuiltinActions.DASH, BuiltinActions.DISENGAGE, BuiltinActions.HIDE)
+        : Set.of());
+Turns.slowed(participant -> slowed(participant));
+```
+
+- **`extraAction`** is asked as each of a participant's turns starts: the actions it may take with one extra
+  action that turn, as Haste grants. The extra action is taken once its own action is spent, and only for an
+  action listed; an Attack with it makes one attack, whatever Extra Attack gives. Empty for none.
+- **`slowed`** makes a turn an action or a bonus action, not both, with one attack for the Attack action, and
+  takes the participant's reaction while it answers true, as Slow does. It is asked as each turn starts and
+  whenever a reaction comes up.
+- **Conditions.** A mob effect in the mob effect tag `#initiative:incapacitating` takes its holder's actions and
+  reactions, and its turns pass as they start, after the turn listeners hear them. One in
+  `#initiative:immobilizing` starts its turns with no movement. Either ends a Dodge. Both tags are empty: a mod
+  adds its own effects with a `data/initiative/tags/mob_effect/<tag>.json` of its own, as Critfall: Spells does
+  for its incapacitated, paralyzed, restrained and unconscious.
+- **Dodge** also gives advantage on DEX saves, through Critfall's `HazardRollEvent`.
+
 ## Mob turns
 
 Initiative's own mob turn is simple: the mob walks at the nearest enemy it can see and attacks it, or

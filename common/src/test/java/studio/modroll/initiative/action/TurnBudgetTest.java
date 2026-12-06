@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class TurnBudgetTest {
@@ -34,6 +35,32 @@ class TurnBudgetTest {
         budget.consumeMovement(10.0);
         assertEquals(0.0, budget.movementRemaining());
         assertTrue(budget.movementExhausted());
+    }
+
+    @Test
+    void anExtraActionTakesOnlyItsActionsAndOneAttack() {
+        TurnBudget budget = new TurnBudget();
+        budget.reset(6.0, Set.of(BuiltinActions.DASH, BuiltinActions.ATTACK), false);
+        budget.useAttack(2);
+        budget.useAttack(2);
+        assertFalse(budget.actionAvailable(BuiltinActions.HELP));
+        assertTrue(budget.actionAvailable(BuiltinActions.DASH));
+        assertTrue(budget.attackAvailable());
+        budget.useAttack(2);
+        assertFalse(budget.attackAvailable());
+        assertFalse(budget.actionAvailable(BuiltinActions.DASH));
+    }
+
+    @Test
+    void slowedTakesAnActionOrABonusActionAndOneAttack() {
+        TurnBudget budget = new TurnBudget();
+        budget.reset(6.0, Set.of(), true);
+        budget.useAttack(2);
+        assertFalse(budget.attackAvailable());
+        assertFalse(budget.bonusActionAvailable());
+        budget.reset(6.0, Set.of(), true);
+        budget.useBonusAction();
+        assertFalse(budget.actionAvailable());
     }
 
     @Test

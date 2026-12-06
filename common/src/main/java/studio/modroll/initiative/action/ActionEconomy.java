@@ -13,11 +13,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import studio.modroll.critfall.api.AttackContext;
 import studio.modroll.critfall.api.ContestContext;
+import studio.modroll.critfall.api.ModifierProvider;
 import studio.modroll.critfall.api.RollService;
 import studio.modroll.critfall.api.combat.AttackOutcome;
 import studio.modroll.critfall.api.combat.AttackResult;
 import studio.modroll.critfall.api.combat.ContestResult;
 import studio.modroll.critfall.api.dice.RollMode;
+import studio.modroll.critfall.api.event.HazardRollEvent;
 import studio.modroll.initiative.Initiative;
 import studio.modroll.initiative.api.ActionContext;
 import studio.modroll.initiative.api.ActionCost;
@@ -92,7 +94,7 @@ public final class ActionEconomy {
      * fixed as the turn starts; a grappled participant's turn starts with none.
      */
     public static TurnBudget budgetOf(Encounter encounter, LivingEntity participant) {
-        return encounter.budgetFor(participant.getUUID(), Grapples.movementBudgetFor(encounter, participant));
+        return encounter.budgetFor(participant, Grapples.movementBudgetFor(encounter, participant));
     }
 
     public static boolean active() {
@@ -366,9 +368,33 @@ public final class ActionEconomy {
 
     /** The target's own disadvantage sources, Dodge and hiding, which are only read. */
     static boolean targetImposesDisadvantage(Encounter encounter, ActionConfig actions, LivingEntity target) {
-        boolean targetDodging = actions.dodge() && encounter.flags().isDodging(target.getUUID());
+        boolean targetDodging = actions.dodge() && dodging(encounter, target);
         boolean targetHidden = actions.hide() && encounter.flags().isHidden(target.getUUID());
         return targetDodging || targetHidden;
+    }
+
+    /** A Dodge lasts while its dodger can act and move. */
+    static boolean dodging(Encounter encounter, LivingEntity entity) {
+        return encounter.flags().isDodging(entity.getUUID())
+                && !Conditions.incapacitated(entity)
+                && !Conditions.immobilized(entity);
+    }
+
+    /** Dodge gives advantage on DEX saves too. */
+    public static void dodgeSave(HazardRollEvent event) {
+        LivingEntity target = event.target();
+        if (!active()
+                || !InitiativeConfig.actions().dodge()
+                || target == null
+                || !(target.level() instanceof ServerLevel level)
+                || event.save()
+                        .filter(save -> save.saveKey().equals(ModifierProvider.DEXTERITY_SAVE))
+                        .isEmpty()) {
+            return;
+        }
+        EncounterManager.encounterContaining(level, target.getUUID())
+                .filter(encounter -> dodging(encounter, target))
+                .ifPresent(encounter -> event.grantAdvantage());
     }
 
     static RollMode resolveMode(boolean advantage, boolean disadvantage) {
@@ -462,6 +488,9 @@ public final class ActionEconomy {
     private static boolean takeTurn(
             ServerLevel level, Encounter encounter, LivingEntity participant, boolean riderDone) {
         TurnBudget budget = budgetOf(encounter, participant);
+        if (Conditions.incapacitated(participant)) {
+            return true;
+        }
         int tick = budget.nextTick();
         MobTurn handler = participant instanceof Mob mob ? CustomMobTurns.handlerFor(mob) : null;
         if (handler != null) {

@@ -142,7 +142,7 @@ out-of-turn, action-less, disabled or (for Help) bad-target attempts are rejecte
 |---|---|
 | **Dash** | Grants extra movement equal to your full movement budget on top of what is left (a full 10-block turn effectively becomes 20). The movement clamp still enforces the extended total — a move past it is reverted at the edge. |
 | **Disengage** | Raises a per-turn `disengaged` flag meaning "does not provoke opportunity attacks this turn." **Inert in M4a** — nothing reads it yet; the opportunity-attack system that consumes it is M4b. |
-| **Dodge** | Raises a per-turn `dodging` flag: attacks against this participant roll with **disadvantage**. The disadvantage is applied through Critfall's roll mode (`AttackContext.withMode(DISADVANTAGE)`), not a reimplemented roll. The 5e Dodge also grants advantage on DEX-style saves — a hook for when saves are wired into Initiative; not implemented in M4a. |
+| **Dodge** | Raises a per-turn `dodging` flag: attacks against this participant roll with **disadvantage**. The disadvantage is applied through Critfall's roll mode (`AttackContext.withMode(DISADVANTAGE)`), not a reimplemented roll. Since 0.3.5 it also gives advantage on DEX saves, through Critfall's `HazardRollEvent`. An incapacitated or immobilized participant (see `docs/api.md`) loses its Dodge. |
 | **Help** | Targets a living ally in the encounter and grants that ally **advantage on its next attack** (applied via `AttackContext.withMode(ADVANTAGE)`). The grant is consumed by the ally's next driven attack, or expires at the helper's next turn. |
 
 **Advantage and disadvantage together cancel** to a normal roll (5e rule): a Helped attacker

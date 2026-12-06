@@ -43,9 +43,11 @@ public final class Grapples {
                 .ifPresent(encounter -> encounter.flags().releaseGrapple(target.getUUID()));
     }
 
-    /** A held participant has no speed of its own, so its turn starts with no movement budget. */
+    /** A held or immobilized participant has no speed of its own, so its turn starts with no movement budget. */
     static double movementBudgetFor(Encounter encounter, LivingEntity participant) {
-        return encounter.flags().isGrappled(participant.getUUID()) ? 0.0 : MovementSpeed.fullBudget(participant);
+        return encounter.flags().isGrappled(participant.getUUID()) || Conditions.immobilized(participant)
+                ? 0.0
+                : MovementSpeed.fullBudget(participant);
     }
 
     /**

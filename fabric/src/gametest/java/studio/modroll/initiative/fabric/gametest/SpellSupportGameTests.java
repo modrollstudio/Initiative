@@ -32,4 +32,26 @@ public class SpellSupportGameTests implements FabricGameTest {
     public void aPreparedAttackCarriesTheFightsRules(GameTestHelper helper) {
         SpellSupportScenarios.aPreparedAttackCarriesTheFightsRules(helper);
     }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "spellSupport_anIncapacitatedCreaturePassesItsTurn")
+    public void anIncapacitatedCreaturePassesItsTurn(GameTestHelper helper) {
+        SpellSupportScenarios.anIncapacitatedCreaturePassesItsTurn(helper);
+    }
+
+    @GameTest(
+            template = FabricGameTest.EMPTY_STRUCTURE,
+            batch = "spellSupport_anImmobilizedCreatureHasNoMovementOrDodge")
+    public void anImmobilizedCreatureHasNoMovementOrDodge(GameTestHelper helper) {
+        SpellSupportScenarios.anImmobilizedCreatureHasNoMovementOrDodge(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "spellSupport_anExtraActionTakesOnlyItsActions")
+    public void anExtraActionTakesOnlyItsActions(GameTestHelper helper) {
+        SpellSupportScenarios.anExtraActionTakesOnlyItsActions(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "spellSupport_aSlowedTurnTakesAnActionOrABonusAction")
+    public void aSlowedTurnTakesAnActionOrABonusAction(GameTestHelper helper) {
+        SpellSupportScenarios.aSlowedTurnTakesAnActionOrABonusAction(helper);
+    }
 }
