@@ -47,6 +47,7 @@ public final class FreezeScenarios {
         prepare(helper, FREEZE_ON);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHuskWithAi(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, List.of(20, 1), husk);
         requireCurrent(helper, player, player);
         Vec3[] baseline = new Vec3[1];
@@ -92,7 +93,6 @@ public final class FreezeScenarios {
                         helper.fail(
                                 "a thawed mob must act on its turn but its head only turned " + turned + " degrees");
                     }
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -112,6 +112,7 @@ public final class FreezeScenarios {
         Husk flees = ScenarioSupport.spawnHuskWithAi(helper, 4, 2);
         Husk vanishes = ScenarioSupport.spawnHuskWithAi(helper, 2, 4);
         Husk survivor = ScenarioSupport.spawnHuskWithAi(helper, 4, 4);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, dies, flees, vanishes, survivor));
         ScenarioSupport.formEncounter(helper, player, List.of(20, 1, 1, 1, 1), dies, flees, vanishes, survivor);
         Vec3 outside = helper.absoluteVec(new Vec3(1, 1, 12));
         helper.startSequence()
@@ -145,7 +146,6 @@ public final class FreezeScenarios {
                     if (!leaked.isEmpty()) {
                         helper.fail("no frozen UUID may remain after all encounters end, but found " + leaked);
                     }
-                    cleanUp(flees, survivor);
                 })
                 .thenSucceed();
     }
@@ -154,6 +154,7 @@ public final class FreezeScenarios {
         prepare(helper, FREEZE_ON);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHuskWithAi(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, List.of(20, 1), husk);
         float[] before = new float[1];
         helper.startSequence()
@@ -171,7 +172,6 @@ public final class FreezeScenarios {
                             .isEmpty()) {
                         helper.fail("being hit must not remove the frozen mob from the encounter");
                     }
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -182,6 +182,7 @@ public final class FreezeScenarios {
                 new TurnConfig(true, 1000, 1000, 20.0, 12, true, false, false, Set.of("minecraft:husk"), true, true));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHuskWithAi(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, List.of(20, 1), husk);
         helper.startSequence()
                 .thenExecuteAfter(5, () -> {
@@ -195,7 +196,6 @@ public final class FreezeScenarios {
                     if (!inOrder) {
                         helper.fail("an excluded entity must still hold its slot in the turn order");
                     }
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -204,6 +204,7 @@ public final class FreezeScenarios {
         prepare(helper, FREEZE_ON);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHuskWithAi(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, List.of(20, 1), husk);
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
@@ -221,7 +222,6 @@ public final class FreezeScenarios {
                                 + "is not skipped) but duration was " + effect.getDuration());
                     }
                     requireFrozen(helper, husk, "the husk through the whole observation");
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -230,6 +230,7 @@ public final class FreezeScenarios {
         prepare(helper, FREEZE_ON);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHuskWithAi(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, List.of(20, 1), husk);
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
@@ -245,7 +246,6 @@ public final class FreezeScenarios {
                         helper.fail("no frozen state may linger once the freeze flag is off");
                     }
                     requireCurrent(helper, player, player);
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }

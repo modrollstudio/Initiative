@@ -54,6 +54,7 @@ public final class ActionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         float before = husk.getHealth();
         ScenarioSupport.ScriptedDice dice = ScenarioSupport.forceCountedDice(true);
@@ -87,7 +88,6 @@ public final class ActionScenarios {
         if (!player.getUUID().equals(encounter.turnOrder().currentTurn().orElse(null))) {
             helper.fail("the player must keep the turn while movement remains");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -103,6 +103,7 @@ public final class ActionScenarios {
         Player first = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Player second = ScenarioSupport.spawnPlayer(helper, 1, 2);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(first, second, husk));
         ScenarioSupport.formFocusFire(helper, FOCUS_FIRE_ORDER, first, second, husk);
         Encounter encounter = encounterOf(helper, first);
         if (!first.getUUID().equals(encounter.turnOrder().currentTurn().orElse(null))) {
@@ -133,7 +134,6 @@ public final class ActionScenarios {
         } finally {
             RollService.resetRoller();
         }
-        cleanUp(first, second, husk);
         helper.succeed();
     }
 
@@ -147,6 +147,7 @@ public final class ActionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         float before = husk.getHealth();
         ScenarioSupport.ScriptedDice dice = ScenarioSupport.forceCountedDice(false);
@@ -175,7 +176,6 @@ public final class ActionScenarios {
         if (encounterOf(helper, player).budget().actionAvailable()) {
             helper.fail("a missed attack must still consume the action");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -184,6 +184,7 @@ public final class ActionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 6, 6);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         float before = husk.getHealth();
         ScenarioSupport.ScriptedDice dice = ScenarioSupport.forceCountedDice(true);
@@ -205,7 +206,6 @@ public final class ActionScenarios {
         if (!encounterOf(helper, player).budget().actionAvailable()) {
             helper.fail("a rejected attack must leave the turn's action intact");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -213,6 +213,7 @@ public final class ActionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 5, 5);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, HUSK_FIRST, husk);
         float before = husk.getHealth();
         ScenarioSupport.ScriptedDice dice = ScenarioSupport.forceCountedDice(true);
@@ -228,7 +229,6 @@ public final class ActionScenarios {
         } finally {
             RollService.resetRoller();
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -236,6 +236,7 @@ public final class ActionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         ScenarioSupport.ScriptedDice dice = ScenarioSupport.forceCountedDice(true);
         try {
@@ -249,7 +250,6 @@ public final class ActionScenarios {
         } finally {
             RollService.resetRoller();
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -257,6 +257,7 @@ public final class ActionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 5, 5);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         if (!ActionEconomy.endTurn(helper.getLevel(), player)) {
@@ -268,7 +269,6 @@ public final class ActionScenarios {
         if (ActionEconomy.endTurn(helper.getLevel(), player)) {
             helper.fail("a participant must not end someone else's turn");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -276,6 +276,7 @@ public final class ActionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         Vec3 start = player.position();
@@ -295,7 +296,6 @@ public final class ActionScenarios {
                     if (!encounter.budget().movementExhausted()) {
                         helper.fail("the over-budget attempt must burn the remaining movement");
                     }
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -304,6 +304,7 @@ public final class ActionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 2.0, 2.5);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, HUSK_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         ScenarioSupport.forceCountedDice(true);
@@ -335,7 +336,6 @@ public final class ActionScenarios {
         if (Math.abs(encounter.budget().movementRemaining() - 5.0) > 1.0e-6) {
             helper.fail("walking after knockback must spend only the distance since the last hurt tick");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -343,6 +343,7 @@ public final class ActionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         ActionEconomy.tick(helper.getLevel(), encounter);
@@ -360,7 +361,6 @@ public final class ActionScenarios {
         if (!displaced.equals(player.position()) || !encounter.budget().movementExhausted()) {
             helper.fail("ordinary movement must still be clamped after knockback ends");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -369,6 +369,7 @@ public final class ActionScenarios {
         // Inside the husk's melee reach: it spawns at the block center (2.5, 1.5).
         Player player = ScenarioSupport.spawnPlayer(helper, 2.0, 2.5);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, HUSK_FIRST, husk);
         float before = player.getHealth();
         ScenarioSupport.ScriptedDice dice = ScenarioSupport.forceCountedDice(true);
@@ -386,7 +387,6 @@ public final class ActionScenarios {
                             .equals(encounter.turnOrder().currentTurn().orElse(null))) {
                         helper.fail("the spent mob turn must auto-end and pass to the player");
                     }
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -396,6 +396,7 @@ public final class ActionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
@@ -410,7 +411,6 @@ public final class ActionScenarios {
                     if (husk.getHealth() >= before) {
                         helper.fail("damage without an attacking participant must still apply");
                     }
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -423,6 +423,7 @@ public final class ActionScenarios {
                         true, true, 3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         ActionEconomy.AttackAttempt attempt = ActionEconomy.attack(helper.getLevel(), player, husk);
         requireStatus(helper, attempt.status(), AttackStatus.INACTIVE, "an attack with the economy disabled");
@@ -431,7 +432,6 @@ public final class ActionScenarios {
         if (husk.getHealth() >= before) {
             helper.fail("disabling the economy must restore vanilla real-time damage");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 

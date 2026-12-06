@@ -111,6 +111,7 @@ public final class ChecksScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Mob spider = spawnStill(helper, EntityType.SPIDER, 3, 1);
         Mob vindicator = spawnStill(helper, EntityType.VINDICATOR, 1, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, spider, vindicator));
         requireTotals(
                 helper,
                 rolled(helper, 12, 10, () -> ChecksBridge.athleticsContest(player, spider)),
@@ -135,7 +136,6 @@ public final class ChecksScenarios {
                 10 + PLAYER_ATHLETICS,
                 10 + VINDICATOR_ATHLETICS,
                 "a strong escaper: its Athletics against the grappler's Athletics");
-        cleanUp(player, spider, vindicator);
         helper.succeed();
     }
 
@@ -147,6 +147,7 @@ public final class ChecksScenarios {
         CapturingSender sender = captureAnimations();
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Mob spider = spawnStill(helper, EntityType.SPIDER, 3, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, spider));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, spider);
         withFaces(
                 () -> {
@@ -160,7 +161,6 @@ public final class ChecksScenarios {
         if (sender.lastFor(helper, player).kind() != RollAnimation.Kind.CONTEST) {
             helper.fail("a Checks shove must still play the contest animation");
         }
-        cleanUp(player, spider);
         helper.succeed();
     }
 
@@ -171,6 +171,7 @@ public final class ChecksScenarios {
         }
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Mob vindicator = spawnStill(helper, EntityType.VINDICATOR, 3, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, vindicator));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, vindicator);
         withFaces(
                 () -> {
@@ -181,7 +182,6 @@ public final class ChecksScenarios {
                 },
                 10,
                 10);
-        cleanUp(player, vindicator);
         helper.succeed();
     }
 
@@ -192,6 +192,7 @@ public final class ChecksScenarios {
         }
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Mob spider = spawnStill(helper, EntityType.SPIDER, 3, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, spider));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, spider);
         encounter(helper, player).flags().setGrappled(player.getUUID(), spider.getUUID());
         withFaces(
@@ -203,7 +204,6 @@ public final class ChecksScenarios {
                 },
                 8,
                 11);
-        cleanUp(player, spider);
         helper.succeed();
     }
 
@@ -214,6 +214,7 @@ public final class ChecksScenarios {
         CapturingSender sender = captureAnimations();
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Mob spider = spawnStill(helper, EntityType.SPIDER, 6, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, spider));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, spider);
         Encounter encounter = encounter(helper, player);
         hide(helper, player, 12);
@@ -228,7 +229,6 @@ public final class ChecksScenarios {
         if (shown.kind() != RollAnimation.Kind.CHECK || shown.actor().detail().kept() != 12) {
             helper.fail("the Stealth roll must play as a check animation but was " + shown);
         }
-        cleanUp(player, spider);
         helper.succeed();
     }
 
@@ -240,6 +240,7 @@ public final class ChecksScenarios {
         CapturingSender sender = captureAnimations();
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Mob spider = spawnStill(helper, EntityType.SPIDER, 6, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, spider));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, spider);
         Encounter encounter = encounter(helper, player);
         CheckEventScript.withAdvantage(() -> hide(helper, player, 5, 12));
@@ -254,7 +255,6 @@ public final class ChecksScenarios {
                 || !shown.dropped().equals(OptionalInt.of(5))) {
             helper.fail("the Stealth roll must show advantage keeping 12 over 5 but was " + shown);
         }
-        cleanUp(player, spider);
         helper.succeed();
     }
 
@@ -265,6 +265,7 @@ public final class ChecksScenarios {
         }
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Mob spider = spawnStill(helper, EntityType.SPIDER, 6, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, spider));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, spider);
         // Only once the encounter has formed: its initiative rolls play their own animations.
         CapturingSender sender = captureAnimations();
@@ -285,7 +286,6 @@ public final class ChecksScenarios {
             helper.fail("a canceled Stealth check must neither hide nor keep a total");
         }
         requireNoDice(helper, sender, player, dice);
-        cleanUp(player, spider);
         helper.succeed();
     }
 
@@ -296,6 +296,7 @@ public final class ChecksScenarios {
         }
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Mob spider = spawnStill(helper, EntityType.SPIDER, 3, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, spider));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, spider);
         // Only once the encounter has formed: its initiative rolls play their own animations.
         CapturingSender sender = captureAnimations();
@@ -311,7 +312,6 @@ public final class ChecksScenarios {
             RollService.resetRoller();
         }
         requireNoDice(helper, sender, player, dice);
-        cleanUp(player, spider);
         helper.succeed();
     }
 
@@ -322,11 +322,11 @@ public final class ChecksScenarios {
         }
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Mob vindicator = spawnStill(helper, EntityType.VINDICATOR, 3, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, vindicator));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, vindicator);
         Encounter encounter = encounter(helper, player);
         requireInitiative(helper, encounter, player, 20, PLAYER_DEXTERITY);
         requireInitiative(helper, encounter, vindicator, 1, VINDICATOR_DEXTERITY);
-        cleanUp(player, vindicator);
         helper.succeed();
     }
 
@@ -354,13 +354,13 @@ public final class ChecksScenarios {
         Rester rester = rester(helper);
         Player friend = ScenarioSupport.spawnPlayer(helper, 4, 4);
         Slime slime = spawnSlime(helper);
-        Runnable cleanUp = () -> {
+        ScenarioSupport.cleanUpWhenDone(helper, () -> {
             logout(helper, rester.player());
             helper.setBlock(FIRE, Blocks.AIR.defaultBlockState());
             cleanUp(friend, slime);
-        };
+        });
         helper.startSequence()
-                .thenExecute(cleaningUp(cleanUp, () -> {
+                .thenExecute(() -> {
                     useFire(helper, rester.player());
                     expectRestLine(helper, rester.sent(), "checks.rest.short.started");
                     ScenarioSupport.formEncounter(helper, friend, List.of(20, 1, 10), slime);
@@ -369,14 +369,14 @@ public final class ChecksScenarios {
                             .isEmpty()) {
                         helper.fail("the resting player must be pulled into the fight beside them");
                     }
-                }))
-                .thenExecuteAfter(2, cleaningUp(cleanUp, () -> {
+                })
+                .thenExecuteAfter(2, () -> {
                     expectRestLine(helper, rester.sent(), "checks.rest.short.broken", REST_BLOCKED);
                     useFire(helper, rester.player());
                     expectRestLine(helper, rester.sent(), "checks.rest.short.cannot", REST_BLOCKED);
                     slime.discard();
-                }))
-                .thenExecuteAfter(5, cleaningUp(cleanUp, () -> {
+                })
+                .thenExecuteAfter(5, () -> {
                     if (EncounterManager.encounterContaining(
                                     helper.getLevel(), rester.player().getUUID())
                             .isPresent()) {
@@ -384,8 +384,7 @@ public final class ChecksScenarios {
                     }
                     useFire(helper, rester.player());
                     expectRestLine(helper, rester.sent(), "checks.rest.short.started");
-                    cleanUp.run();
-                }))
+                })
                 .thenSucceed();
     }
 
@@ -399,23 +398,19 @@ public final class ChecksScenarios {
         Rester rester = rester(helper);
         Player friend = ScenarioSupport.spawnPlayer(helper, 4, 4);
         Slime slime = spawnSlime(helper);
-        Runnable cleanUp = () -> {
+        ScenarioSupport.cleanUpWhenDone(helper, () -> {
             logout(helper, rester.player());
             helper.setBlock(FIRE, Blocks.AIR.defaultBlockState());
             cleanUp(friend, slime);
-        };
-        cleaningUp(cleanUp, () -> {
-                    ScenarioSupport.formEncounter(helper, friend, List.of(20, 1, 10), slime);
-                    if (EncounterManager.encounterContaining(
-                                    helper.getLevel(), rester.player().getUUID())
-                            .isEmpty()) {
-                        helper.fail("the player by the fire must be pulled into the fight beside them");
-                    }
-                    useFire(helper, rester.player());
-                    expectRestLine(helper, rester.sent(), "checks.rest.short.started");
-                    cleanUp.run();
-                })
-                .run();
+        });
+        ScenarioSupport.formEncounter(helper, friend, List.of(20, 1, 10), slime);
+        if (EncounterManager.encounterContaining(
+                        helper.getLevel(), rester.player().getUUID())
+                .isEmpty()) {
+            helper.fail("the player by the fire must be pulled into the fight beside them");
+        }
+        useFire(helper, rester.player());
+        expectRestLine(helper, rester.sent(), "checks.rest.short.started");
         helper.succeed();
     }
 
@@ -447,6 +442,7 @@ public final class ChecksScenarios {
         }
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Mob watcher = spawnStill(helper, watcherType, 6, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, watcher));
         if (ChecksBridge.passivePerception(watcher) != passivePerception) {
             helper.fail("the GameTest profile must give the watcher passive Perception " + passivePerception);
         }
@@ -465,7 +461,6 @@ public final class ChecksScenarios {
                                 + (12 + PLAYER_STEALTH) + " must " + (staysHidden ? "not " : "")
                                 + "reveal the hider");
                     }
-                    cleanUp(player, watcher);
                 })
                 .thenSucceed();
     }
@@ -477,6 +472,7 @@ public final class ChecksScenarios {
     private static void requireFlatRolls(GameTestHelper helper) {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Mob spider = spawnStill(helper, EntityType.SPIDER, 3, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, spider));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, spider);
         Encounter encounter = encounter(helper, player);
         requireInitiative(helper, encounter, player, 20, speedBonus(player));
@@ -502,7 +498,6 @@ public final class ChecksScenarios {
         if (!encounter.flags().hiddenStealth().isEmpty()) {
             helper.fail("a flat Hide must keep no Stealth total");
         }
-        cleanUp(player, spider);
         helper.succeed();
     }
 
@@ -706,18 +701,6 @@ public final class ChecksScenarios {
         if (!matches) {
             helper.fail(key + " must give the reason " + reason[0] + " but gave " + List.of(args));
         }
-    }
-
-    /** Runs {@code body}; if it fails, runs {@code cleanUp} before passing the failure on. */
-    private static Runnable cleaningUp(Runnable cleanUp, Runnable body) {
-        return () -> {
-            try {
-                body.run();
-            } catch (RuntimeException | AssertionError failure) {
-                cleanUp.run();
-                throw failure;
-            }
-        };
     }
 
     private static void cleanUp(LivingEntity... entities) {

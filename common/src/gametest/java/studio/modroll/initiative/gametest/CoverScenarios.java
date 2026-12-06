@@ -61,6 +61,7 @@ public final class CoverScenarios {
         prepare(helper, ACTIONS, COVER_DEFAULT);
         Player player = spawnAttacker(helper, 1);
         Husk husk = spawnTarget(helper, 6);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         AttackResult result = driveAttack(helper, player, husk, 15);
         if (result.defenderAcBonus() != 0) {
@@ -69,7 +70,6 @@ public final class CoverScenarios {
         if (result.armorClass() != result.baseArmorClass()) {
             helper.fail("no cover must leave the effective AC equal to the base AC");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -77,6 +77,7 @@ public final class CoverScenarios {
         prepare(helper, ACTIONS_MULTI, COVER_DEFAULT);
         Player player = spawnAttacker(helper, 1);
         Husk husk = spawnTarget(helper, 6);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         // Probe with an open line to learn the husk's base AC and the attacker's flat bonus.
         AttackResult open = driveAttack(helper, player, husk, 10);
@@ -103,7 +104,6 @@ public final class CoverScenarios {
         if (covered.outcome() != AttackOutcome.MISS) {
             helper.fail("the roll that clears base AC must miss once cover raises it but was " + covered.outcome());
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -111,6 +111,7 @@ public final class CoverScenarios {
         prepare(helper, ACTIONS, COVER_TQ_AT_HALF);
         Player player = spawnAttacker(helper, 1);
         Husk husk = spawnTarget(helper, 6);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         placeWall(helper, 5, 2, 4, 1); // same half-blocked geometry as the +2 case
         AttackResult result = driveAttack(helper, player, husk, 15);
@@ -121,7 +122,6 @@ public final class CoverScenarios {
         if (result.armorClass() != result.baseArmorClass() + 5) {
             helper.fail("three-quarter cover must raise the effective AC by 5");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -129,6 +129,7 @@ public final class CoverScenarios {
         prepare(helper, ACTIONS, COVER_DEFAULT);
         Player player = spawnAttacker(helper, 1);
         Husk husk = spawnTarget(helper, 6);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         placeWall(helper, 5, 2, 4, 2); // two blocks tall: occludes every hitbox corner
         float before = husk.getHealth();
@@ -151,7 +152,6 @@ public final class CoverScenarios {
         if (ActionEconomy.dodge(helper.getLevel(), player) != ActionEconomy.ActionOutcome.PERFORMED) {
             helper.fail("total cover must leave the turn's action intact");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -159,6 +159,7 @@ public final class CoverScenarios {
         prepare(helper, ACTIONS_MULTI, COVER_DEFAULT);
         Player player = spawnAttacker(helper, 1);
         Husk husk = spawnTarget(helper, 6);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         placeWall(helper, 5, 2, 4, 1);
         AttackResult behindWall = driveAttack(helper, player, husk, 2); // misses; leaves the husk alive
@@ -171,7 +172,6 @@ public final class CoverScenarios {
             helper.fail("cover must recompute from live geometry, not cache: without the wall it must be +0 but was +"
                     + clearShot.defenderAcBonus());
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -179,6 +179,7 @@ public final class CoverScenarios {
         prepare(helper, ACTIONS, COVER_DEFAULT);
         Player player = spawnAttacker(helper, 4);
         Husk husk = spawnTarget(helper, 6); // reactor ~2.5 blocks away: within reach
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         placeWall(helper, 5, 2, 4, 2); // total cover between the reactor and the mover
@@ -192,7 +193,6 @@ public final class CoverScenarios {
         if (player.getHealth() != before) {
             helper.fail("a suppressed opportunity attack must not damage the mover");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -200,6 +200,7 @@ public final class CoverScenarios {
         prepare(helper, ACTIONS, COVER_DISABLED);
         Player player = spawnAttacker(helper, 1);
         Husk husk = spawnTarget(helper, 6);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         placeWall(helper, 5, 2, 4, 2); // a full wall that would be total cover if the feature were on
         AttackResult result = driveAttack(helper, player, husk, 15);
@@ -209,7 +210,6 @@ public final class CoverScenarios {
         if (result.armorClass() != result.baseArmorClass()) {
             helper.fail("cover disabled must leave the effective AC at the base AC");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -217,6 +217,7 @@ public final class CoverScenarios {
         prepare(helper, ACTIONS, COVER_DEFAULT);
         Player player = spawnAttacker(helper, 1);
         Husk husk = spawnTarget(helper, 6);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         if (!BlockPlacement.onPlaceAttempt(helper.getLevel(), player)) {
@@ -235,7 +236,6 @@ public final class CoverScenarios {
         if (BlockPlacement.onPlaceAttempt(helper.getLevel(), player)) {
             helper.fail("placement with no movement left must be prevented");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -243,6 +243,7 @@ public final class CoverScenarios {
         prepare(helper, ACTIONS, COVER_DEFAULT);
         Player participant = spawnAttacker(helper, 1);
         Husk husk = spawnTarget(helper, 6);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(participant, husk));
         ScenarioSupport.formEncounter(helper, participant, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, participant);
         // One charged placement establishes the budget (5 of 6 left) to measure the untouched cases against.
@@ -267,10 +268,10 @@ public final class CoverScenarios {
         }
 
         Player outsider = ScenarioSupport.spawnPlayer(helper, 20, 20);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(outsider));
         if (!BlockPlacement.onPlaceAttempt(helper.getLevel(), outsider)) {
             helper.fail("a non-participant's placement must be left untouched (allowed)");
         }
-        cleanUp(participant, husk, outsider);
         helper.succeed();
     }
 

@@ -62,6 +62,7 @@ public final class RangedScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
         Skeleton shooter = spawnShooter(helper, player);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk, shooter));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter running = encounterOf(helper, player);
         float[] health = new float[1];
@@ -87,7 +88,6 @@ public final class RangedScenarios {
                     if (player.getHealth() < health[0]) {
                         helper.fail("a participant's arrow must not land in real time off its turn");
                     }
-                    cleanUp(player, husk, shooter);
                 })
                 .thenSucceed();
     }
@@ -98,6 +98,7 @@ public final class RangedScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
         Skeleton shooter = spawnShooter(helper, player);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk, shooter));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter running = encounterOf(helper, player);
         shoot(helper, shooter, player);
@@ -107,7 +108,6 @@ public final class RangedScenarios {
                         helper.fail("the shooter must join the running fight, not open a second one");
                     }
                     requireEncounterCount(helper, 1);
-                    cleanUp(player, husk, shooter);
                 })
                 .thenSucceed();
     }
@@ -119,6 +119,7 @@ public final class RangedScenarios {
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
         Player busy = ScenarioSupport.spawnPlayer(helper, 1, 9);
         Skeleton shooter = spawnShooter(helper, sniped);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sniped, husk, busy, shooter));
         ScenarioSupport.formEncounter(helper, sniped, PLAYER_FIRST, husk);
         ScenarioSupport.formEncounter(helper, busy, PLAYER_FIRST, shooter);
         Encounter here = encounterOf(helper, sniped);
@@ -133,7 +134,6 @@ public final class RangedScenarios {
                         helper.fail("neither fight may end up holding the other's participants");
                     }
                     requireEncounterCount(helper, 2);
-                    cleanUp(sniped, husk, busy, shooter);
                 })
                 .thenSucceed();
     }
@@ -144,6 +144,7 @@ public final class RangedScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
         Skeleton shooter = spawnShooter(helper, player);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk, shooter));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter running = encounterOf(helper, player);
         hurtWithArrow(helper, player, arrow(helper, shooter), null);
@@ -158,7 +159,6 @@ public final class RangedScenarios {
                         helper.fail("a dead shooter must not become a participant");
                     }
                     requireEncounterCount(helper, 1);
-                    cleanUp(player, husk, shooter);
                 })
                 .thenSucceed();
     }
@@ -169,6 +169,7 @@ public final class RangedScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
         Player rival = ScenarioSupport.spawnPlayer(helper, 2, 9);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk, rival));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter running = encounterOf(helper, player);
         hurtWithArrow(helper, player, arrow(helper, rival), rival);
@@ -182,7 +183,6 @@ public final class RangedScenarios {
                         helper.fail("PvP must not put the shooting player in any fight");
                     }
                     requireEncounterCount(helper, 1);
-                    cleanUp(player, husk, rival);
                 })
                 .thenSucceed();
     }
@@ -193,6 +193,7 @@ public final class RangedScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
         Skeleton shooter = spawnShooter(helper, player);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk, shooter));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         shoot(helper, shooter, player);
         helper.startSequence()
@@ -208,7 +209,6 @@ public final class RangedScenarios {
                     if (RollService.isSuppressed(shooter) || AiFreeze.isFrozen(shooter.getUUID())) {
                         helper.fail("leaving must release the suppression flag and thaw the AI");
                     }
-                    cleanUp(player, husk, shooter);
                 })
                 .thenSucceed();
     }
@@ -219,6 +219,7 @@ public final class RangedScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
         Skeleton shooter = spawnShooter(helper, player);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk, shooter));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         shoot(helper, shooter, player);
         helper.startSequence()
@@ -230,7 +231,6 @@ public final class RangedScenarios {
                     if (RollService.isSuppressed(shooter) || AiFreeze.isFrozen(shooter.getUUID())) {
                         helper.fail("nothing of the shooter may outlive the flag being off");
                     }
-                    cleanUp(player, husk, shooter);
                 })
                 .thenSucceed();
     }

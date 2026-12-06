@@ -54,6 +54,7 @@ public final class TeleportScenarios {
         prepare(helper, ACTIONS);
         ServerPlayer player = spawnServerPlayer(helper);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(helper, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Vec3 start = player.position();
         dropPearl(helper, player, FAR);
@@ -62,7 +63,6 @@ public final class TeleportScenarios {
                     requireHorizontallyAt(helper, player, start, "a pearl past the movement left must not move you");
                     Encounter encounter = encounterOf(helper, player);
                     requireMovementLeft(helper, encounter, player, BUDGET, "a refused pearl must cost nothing");
-                    cleanUp(helper, player, husk);
                 })
                 .thenSucceed();
     }
@@ -72,6 +72,7 @@ public final class TeleportScenarios {
         prepare(helper, ACTIONS);
         ServerPlayer player = spawnServerPlayer(helper);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(helper, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Vec3 landing = player.position().add(0, 0, NEAR);
         dropPearl(helper, player, NEAR);
@@ -81,7 +82,6 @@ public final class TeleportScenarios {
                     Encounter encounter = encounterOf(helper, player);
                     requireMovementLeft(
                             helper, encounter, player, BUDGET - NEAR, "the pearl must cost the distance it covered");
-                    cleanUp(helper, player, husk);
                 })
                 .thenSucceed();
     }
@@ -91,13 +91,13 @@ public final class TeleportScenarios {
         prepare(helper, ACTIONS);
         ServerPlayer player = spawnServerPlayer(helper);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(helper, player, husk));
         ScenarioSupport.formEncounter(helper, player, HUSK_FIRST, husk);
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
                     Vec3 start = player.position();
                     player.teleportTo(start.x, start.y, start.z + 1.0);
                     requireHorizontallyAt(helper, player, start, "a teleport off your turn must be refused");
-                    cleanUp(helper, player, husk);
                 })
                 .thenSucceed();
     }
@@ -107,13 +107,13 @@ public final class TeleportScenarios {
         prepare(helper, TELEPORTS_FREE);
         ServerPlayer player = spawnServerPlayer(helper);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(helper, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
                     Vec3 landing = player.position().add(0, 0, FAR);
                     player.teleportTo(landing.x, landing.y, landing.z);
                     requireHorizontallyAt(helper, player, landing, "with the toggle off a teleport must go through");
-                    cleanUp(helper, player, husk);
                 })
                 .thenSucceed();
     }

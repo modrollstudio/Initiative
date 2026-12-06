@@ -94,13 +94,15 @@ public final class ActionGate {
         if (turnGated && encounter.held()) {
             return ActionStatus.WAITING;
         }
-        TurnBudget budget = turnGated ? actingBudget(encounter, actor) : null;
+        TurnBudget budget = turnGated && !Conditions.incapacitated(actor) ? actingBudget(encounter, actor) : null;
         return resourceRejection(
                 cost,
-                budget != null && budget.actionAvailable(),
+                budget != null && budget.actionAvailable(action.id()),
                 budget != null && budget.attackAvailable(),
                 budget != null && budget.bonusActionAvailable(),
-                encounter.flags().hasReaction(actor.getUUID()),
+                encounter.flags().hasReaction(actor.getUUID())
+                        && !Conditions.incapacitated(actor)
+                        && !TurnRules.slowed(actor),
                 budget == null ? 0.0 : budget.movementRemaining(),
                 action.movementCost());
     }

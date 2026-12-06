@@ -65,6 +65,7 @@ public final class ConcealmentScenarios {
         prepare(helper, TIGHT_BUBBLE, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         encounterOf(helper, player).flags().setHidden(player.getUUID());
         helper.startSequence()
@@ -72,7 +73,6 @@ public final class ConcealmentScenarios {
                     requireConcealed(helper, player);
                     husk.setTarget(player);
                     requireNoTarget(helper, husk, "a mob must not acquire a hidden participant");
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -85,6 +85,7 @@ public final class ConcealmentScenarios {
         prepare(helper, TIGHT_BUBBLE, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         husk.setTarget(player);
@@ -95,7 +96,6 @@ public final class ConcealmentScenarios {
         helper.startSequence()
                 .thenExecuteAfter(RECONCILE_TICKS, () -> {
                     requireNoTarget(helper, husk, "hiding must take away a target the mob already held");
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -104,6 +104,7 @@ public final class ConcealmentScenarios {
         prepare(helper, TIGHT_BUBBLE, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         encounter.flags().setHidden(player.getUUID());
@@ -131,7 +132,6 @@ public final class ConcealmentScenarios {
                     if (!player.equals(husk.getTarget())) {
                         helper.fail("a revealed participant must be targetable again");
                     }
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -142,6 +142,7 @@ public final class ConcealmentScenarios {
         Player hider = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Player ally = ScenarioSupport.spawnPlayer(helper, 1, 2);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(hider, ally, husk));
         ScenarioSupport.formFocusFire(helper, HIDER_ALLY_HUSK, hider, ally, husk);
         Encounter encounter = encounterOf(helper, hider);
         encounter.flags().setHidden(hider.getUUID());
@@ -172,7 +173,6 @@ public final class ConcealmentScenarios {
                     if (!leaked.isEmpty()) {
                         helper.fail("no concealed UUID may remain once all encounters end, but found " + leaked);
                     }
-                    cleanUp(hider, husk);
                 })
                 .thenSucceed();
     }
@@ -182,6 +182,7 @@ public final class ConcealmentScenarios {
         prepare(helper, TIGHT_BUBBLE, SUPPRESSION_OFF);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, HUSK_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         encounter.flags().setHidden(player.getUUID());
@@ -208,7 +209,6 @@ public final class ConcealmentScenarios {
                     } finally {
                         RollService.resetRoller();
                     }
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -222,6 +222,7 @@ public final class ConcealmentScenarios {
         prepare(helper, PROVOKED, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Panda panda = helper.spawn(EntityType.PANDA, new BlockPos(3, 1, 3));
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, panda));
         panda.setNoAi(true);
         ScenarioSupport.forceD20Faces(20, 1);
         panda.setTarget(player);
@@ -246,7 +247,6 @@ public final class ConcealmentScenarios {
                     if (Concealment.isConcealed(player.getUUID())) {
                         helper.fail("the hider must be revealed once its hidden state broke");
                     }
-                    cleanUp(player, panda);
                 })
                 .thenSucceed();
     }
@@ -261,6 +261,7 @@ public final class ConcealmentScenarios {
         // Inside the husk's melee reach: it spawns at the block center (2.5, 1.5).
         Player player = ScenarioSupport.spawnPlayer(helper, 2.0, 2.5);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, HUSK_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         encounter.flags().setHidden(player.getUUID());
@@ -281,7 +282,6 @@ public final class ConcealmentScenarios {
                             .equals(encounter.turnOrder().currentTurn().orElse(null))) {
                         helper.fail("seen again, the hider must draw the husk's attack, which spends its turn");
                     }
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -291,6 +291,7 @@ public final class ConcealmentScenarios {
         prepare(helper, ALL_HIDDEN_ENDS, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         husk.setTarget(player);
         encounterOf(helper, player).flags().setHidden(player.getUUID());
@@ -313,7 +314,6 @@ public final class ConcealmentScenarios {
                     if (!player.equals(husk.getTarget())) {
                         helper.fail("attacking must give the hider away again");
                     }
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }
@@ -323,6 +323,7 @@ public final class ConcealmentScenarios {
         prepare(helper, ALL_HIDDEN_ENDS, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         encounterOf(helper, player).flags().setHidden(player.getUUID());
         Vec3 away = helper.absoluteVec(new Vec3(1, 1, 12));
@@ -335,7 +336,6 @@ public final class ConcealmentScenarios {
                     if (Concealment.isConcealed(player.getUUID())) {
                         helper.fail("past the leave radius the hider must be targetable again");
                     }
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }

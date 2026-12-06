@@ -123,6 +123,7 @@ public final class RangedAttackScenarios {
         prepare(helper, RANGED, COVER_OFF, TURNS);
         ServerPlayer player = spawnArcher(helper, Items.BOW);
         Husk husk = spawnTarget(helper, LANE_X, IN_RANGE_Z);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> finish(helper, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         float before = husk.getHealth();
         ScenarioSupport.ScriptedDice dice = ScenarioSupport.forceD20Faces(NATURAL_HIT, NATURAL_HIT);
@@ -148,7 +149,6 @@ public final class RangedAttackScenarios {
                     if (!arrowsAround(helper).isEmpty()) {
                         helper.fail("an arrow that hit must be spent in its target");
                     }
-                    finish(helper, player, husk);
                 })
                 .thenSucceed();
     }
@@ -158,6 +158,7 @@ public final class RangedAttackScenarios {
         prepare(helper, RANGED, COVER_OFF, TURNS);
         ServerPlayer player = spawnArcher(helper, Items.BOW);
         Husk husk = spawnTarget(helper, LANE_X, IN_RANGE_Z);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> finish(helper, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         float before = husk.getHealth();
         ScenarioSupport.forceD20Faces(NATURAL_MISS, NATURAL_MISS);
@@ -178,7 +179,6 @@ public final class RangedAttackScenarios {
                     if (arrows.size() != 1 || arrows.get(0).getZ() <= husk.getZ()) {
                         helper.fail("a missed arrow must fly on past its target, not bounce back toward the shooter");
                     }
-                    finish(helper, player, husk);
                 })
                 .thenSucceed();
     }
@@ -197,6 +197,7 @@ public final class RangedAttackScenarios {
         ServerPlayer player = spawnArcher(helper, Items.BOW);
         enchantWithFlame(helper, player.getMainHandItem());
         Husk husk = spawnTarget(helper, LANE_X, IN_RANGE_Z);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> finish(helper, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         float[] afterHit = new float[1];
         ScenarioSupport.ScriptedDice dice =
@@ -221,7 +222,6 @@ public final class RangedAttackScenarios {
                         helper.fail("the hit must roll once, however long the target burns, but rolled " + ROLLED.size()
                                 + " attack(s) and " + dice.d20Draws + " d20(s)");
                     }
-                    finish(helper, player, husk);
                 })
                 .thenSucceed();
     }
@@ -232,6 +232,7 @@ public final class RangedAttackScenarios {
         ServerPlayer player = spawnArcher(helper, Items.BOW);
         enchantWithFlame(helper, player.getMainHandItem());
         Husk husk = spawnTarget(helper, LANE_X, IN_RANGE_Z);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> finish(helper, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         ScenarioSupport.forceD20Faces(NATURAL_MISS, NATURAL_MISS);
         loose(helper, player, husk);
@@ -244,7 +245,6 @@ public final class RangedAttackScenarios {
                     if (husk.isOnFire()) {
                         helper.fail("a burning arrow that missed must not set its target alight");
                     }
-                    finish(helper, player, husk);
                 })
                 .thenSucceed();
     }
@@ -258,6 +258,7 @@ public final class RangedAttackScenarios {
         prepare(helper, RANGED, COVER_OFF, TURNS);
         ServerPlayer player = spawnArcher(helper, Items.BOW);
         Husk husk = spawnTarget(helper, LANE_X, PAST_LONG_Z);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> finish(helper, player, husk));
         ScenarioSupport.formEncounter(helper, player, MOB_FIRST, husk);
         ItemStack bow = player.getMainHandItem();
         aimAt(player, husk);
@@ -287,7 +288,6 @@ public final class RangedAttackScenarios {
         if (!ROLLED.isEmpty()) {
             helper.fail("nothing fired off turn may roll");
         }
-        finish(helper, player, husk);
         helper.succeed();
     }
 
@@ -296,6 +296,7 @@ public final class RangedAttackScenarios {
         prepare(helper, RANGED, COVER_OFF, TURNS);
         ServerPlayer player = spawnArcher(helper, Items.BOW);
         Husk husk = spawnTarget(helper, LANE_X, IN_RANGE_Z);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> finish(helper, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         ActionEconomy.budgetOf(encounterOf(helper, player), player).useAction();
         aimAt(player, husk);
@@ -303,7 +304,6 @@ public final class RangedAttackScenarios {
         if (player.isUsingItem()) {
             helper.fail("drawing with the action already spent must be refused");
         }
-        finish(helper, player, husk);
         helper.succeed();
     }
 
@@ -312,6 +312,7 @@ public final class RangedAttackScenarios {
         prepare(helper, RANGED, COVER_OFF, TURNS_HOLDING_PLAYERS);
         ServerPlayer player = spawnArcher(helper, Items.BOW);
         Husk husk = spawnTarget(helper, LANE_X, PAST_LONG_Z);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> finish(helper, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         aimAt(player, husk);
         useMainHand(helper, player);
@@ -324,7 +325,6 @@ public final class RangedAttackScenarios {
                     if (player.isUsingItem()) {
                         helper.fail("a draw held past the turn must be lowered");
                     }
-                    finish(helper, player, husk);
                 })
                 .thenSucceed();
     }
@@ -335,6 +335,7 @@ public final class RangedAttackScenarios {
         ServerPlayer player = spawnArcher(helper, Items.BOW);
         Husk husk = spawnTarget(helper, LANE_X, IN_RANGE_Z);
         Husk atTheElbow = spawnTarget(helper, LANE_X + 1, 0);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> finish(helper, player, husk, atTheElbow));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST_OF_THREE, husk, atTheElbow);
         ScenarioSupport.ScriptedDice dice = ScenarioSupport.forceD20Faces(NATURAL_HIT, NATURAL_HIT);
         loose(helper, player, husk);
@@ -345,7 +346,6 @@ public final class RangedAttackScenarios {
                     if (dice.d20Draws != 2) {
                         helper.fail("disadvantage must roll two d20s but rolled " + dice.d20Draws);
                     }
-                    finish(helper, player, husk, atTheElbow);
                 })
                 .thenSucceed();
     }
@@ -354,6 +354,7 @@ public final class RangedAttackScenarios {
         prepare(helper, RANGED, COVER_OFF, TURNS);
         ServerPlayer player = spawnArcher(helper, Items.BOW);
         Husk husk = spawnTarget(helper, LANE_X, PAST_NORMAL_Z);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> finish(helper, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         ScenarioSupport.forceD20Faces(NATURAL_HIT, NATURAL_HIT);
         loose(helper, player, husk);
@@ -362,7 +363,6 @@ public final class RangedAttackScenarios {
                 .thenExecuteAfter(1, () -> {
                     requireProjectileRoll(helper, ROLLED.get(0), player, husk);
                     requireMode(helper, ROLLED.get(0), RollMode.DISADVANTAGE, "a target past normal range");
-                    finish(helper, player, husk);
                 })
                 .thenSucceed();
     }
@@ -372,6 +372,7 @@ public final class RangedAttackScenarios {
         prepare(helper, RANGED, COVER_OFF, TURNS);
         ServerPlayer player = spawnArcher(helper, Items.BOW);
         Husk husk = spawnTarget(helper, LANE_X, PAST_LONG_Z);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> finish(helper, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         float before = husk.getHealth();
         ScenarioSupport.ScriptedDice dice = ScenarioSupport.forceD20Faces(NATURAL_HIT, NATURAL_HIT);
@@ -390,7 +391,6 @@ public final class RangedAttackScenarios {
                     if (husk.getHealth() < before) {
                         helper.fail("a shot past long range must deal no damage");
                     }
-                    finish(helper, player, husk);
                 })
                 .thenSucceed();
     }
@@ -406,6 +406,7 @@ public final class RangedAttackScenarios {
         }
         ServerPlayer player = spawnArcher(helper, Items.BOW);
         Husk husk = spawnTarget(helper, LANE_X, PAST_NORMAL_Z);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> finish(helper, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         ScenarioSupport.forceD20Faces(NATURAL_HIT, NATURAL_HIT);
         loose(helper, player, husk);
@@ -419,7 +420,6 @@ public final class RangedAttackScenarios {
                     if (result.armorClass() != result.baseArmorClass() + 2) {
                         helper.fail("half cover must raise the target's AC by 2");
                     }
-                    finish(helper, player, husk);
                 })
                 .thenSucceed();
     }
@@ -429,6 +429,7 @@ public final class RangedAttackScenarios {
         prepare(helper, RANGED_OFF, COVER_OFF, TURNS);
         ServerPlayer player = spawnArcher(helper, Items.BOW);
         Husk husk = spawnTarget(helper, LANE_X, IN_RANGE_Z);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> finish(helper, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         float before = husk.getHealth();
         ScenarioSupport.ScriptedDice dice = ScenarioSupport.forceD20Faces(NATURAL_HIT);
@@ -445,7 +446,6 @@ public final class RangedAttackScenarios {
                             .actionAvailable()) {
                         helper.fail("with ranged attacks off firing must not spend the action");
                     }
-                    finish(helper, player, husk);
                 })
                 .thenSucceed();
     }
@@ -471,6 +471,7 @@ public final class RangedAttackScenarios {
         standOnTheFloor(helper, player);
         player.setNoGravity(true);
         Mob shooter = helper.spawn(type, new BlockPos(LANE_X, 1, IN_RANGE_Z));
+        ScenarioSupport.cleanUpWhenDone(helper, () -> finish(helper, null, shooter, player));
         standOnTheFloor(helper, shooter);
         shooter.setNoAi(true);
         shooter.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(weapon));
@@ -493,7 +494,6 @@ public final class RangedAttackScenarios {
                     if (rolled.result().isHit() && player.getHealth() >= before) {
                         helper.fail("the mob's hit must land Critfall's damage");
                     }
-                    finish(helper, null, shooter, player);
                 })
                 .thenSucceed();
     }
@@ -517,6 +517,7 @@ public final class RangedAttackScenarios {
         prepare(helper, RANGED, COVER_OFF, TURNS);
         ServerPlayer player = spawnShotAtPlayer(helper);
         Mob shooter = spawnRangedMob(helper, type, weapon);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> finish(helper, player, shooter));
         helper.startSequence()
                 .thenExecuteAfter(SPAWN_PROTECTION_TICKS, () -> {
                     ScenarioSupport.formEncounter(helper, player, MOB_FIRST, shooter);
@@ -531,7 +532,6 @@ public final class RangedAttackScenarios {
                                 + rolled.result().outcome());
                     }
                     requireFlewPast(helper, player);
-                    finish(helper, player, shooter);
                 })
                 .thenSucceed();
     }
@@ -555,6 +555,7 @@ public final class RangedAttackScenarios {
         prepare(helper, RANGED, COVER_OFF, TURNS);
         ServerPlayer player = spawnShotAtPlayer(helper);
         Mob shooter = spawnRangedMob(helper, type, weapon);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> finish(helper, player, shooter));
         float[] before = new float[1];
         helper.startSequence()
                 .thenExecuteAfter(SPAWN_PROTECTION_TICKS, () -> {
@@ -576,7 +577,6 @@ public final class RangedAttackScenarios {
                         helper.fail("an arrow fired before the fight must be canceled between participants");
                     }
                     requireFlewPast(helper, player);
-                    finish(helper, player, shooter);
                 })
                 .thenSucceed();
     }
@@ -600,6 +600,7 @@ public final class RangedAttackScenarios {
         InitiativeConfig.overrideEncountersForTesting(NO_ENCOUNTERS);
         ServerPlayer player = spawnShotAtPlayer(helper);
         Mob shooter = spawnRangedMob(helper, type, weapon);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> finish(helper, player, shooter));
         helper.startSequence()
                 .thenExecuteAfter(SPAWN_PROTECTION_TICKS, () -> {
                     ScenarioSupport.forceD20Faces(NATURAL_MISS, NATURAL_MISS);
@@ -618,7 +619,6 @@ public final class RangedAttackScenarios {
                         helper.fail("with encounters off the shot must stay Critfall's own");
                     }
                     requireFlewPast(helper, player);
-                    finish(helper, player, shooter);
                 })
                 .thenSucceed();
     }

@@ -101,6 +101,7 @@ public final class ActionUiScenarios {
         CapturingSender sender = prepare(helper, ACTIONS, new ActionUiConfig(true));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
@@ -115,7 +116,6 @@ public final class ActionUiScenarios {
                     if (snapshot.entry(PROBE).isEmpty()) {
                         helper.fail("a mod-registered action must reach the bar with no UI code of its own");
                     }
-                    cleanUp(sender, player, husk);
                 })
                 .thenSucceed();
     }
@@ -125,6 +125,7 @@ public final class ActionUiScenarios {
         CapturingSender sender = prepare(helper, ACTIONS, new ActionUiConfig(true));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         requireAvailable(helper, snapshot(helper, player), BuiltinActions.DODGE, true);
         if (ActionEconomy.dodge(helper.getLevel(), player) != ActionEconomy.ActionOutcome.PERFORMED) {
@@ -138,7 +139,6 @@ public final class ActionUiScenarios {
         if (spent.budget().action() || !spent.budget().bonusAction()) {
             helper.fail("spending the action must spend only the action");
         }
-        cleanUp(sender, player, husk);
         helper.succeed();
     }
 
@@ -147,13 +147,13 @@ public final class ActionUiScenarios {
         CapturingSender sender = prepare(helper, DASH_OFF, new ActionUiConfig(true));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         ActionUiSnapshot snapshot = snapshot(helper, player);
         if (snapshot.entry(BuiltinActions.DASH).isPresent()) {
             helper.fail("a config-disabled action must not be offered");
         }
         requireAvailable(helper, snapshot, BuiltinActions.DODGE, true);
-        cleanUp(sender, player, husk);
         helper.succeed();
     }
 
@@ -163,12 +163,12 @@ public final class ActionUiScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk near = ScenarioSupport.spawnHusk(helper, 2, 2);
         Husk far = ScenarioSupport.spawnHusk(helper, 5, 5);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, near, far));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST_TWO_HOSTILES, near, far);
         ActionUiSnapshot snapshot = snapshot(helper, player);
         requireTargets(helper, snapshot, BuiltinActions.SHOVE, List.of(near.getId()));
         requireTargets(helper, snapshot, BuiltinActions.ATTACK, List.of(near.getId()));
         requireTargets(helper, snapshot, PROBE, List.of(near.getId(), far.getId()));
-        cleanUp(sender, player, near, far);
         helper.succeed();
     }
 
@@ -177,13 +177,13 @@ public final class ActionUiScenarios {
         CapturingSender sender = prepare(helper, ACTIONS, new ActionUiConfig(true));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk far = ScenarioSupport.spawnHusk(helper, 5, 5);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, far));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, far);
         ActionUiSnapshot snapshot = snapshot(helper, player);
         requireUnavailable(helper, snapshot, BuiltinActions.SHOVE, ActionStatus.INVALID_TARGET);
         requireTargets(helper, snapshot, BuiltinActions.SHOVE, List.of());
         requireUnavailable(helper, snapshot, BuiltinActions.ATTACK, ActionStatus.INVALID_TARGET);
         requireAvailable(helper, snapshot, PROBE, true);
-        cleanUp(sender, player, far);
         helper.succeed();
     }
 
@@ -192,6 +192,7 @@ public final class ActionUiScenarios {
         CapturingSender sender = prepare(helper, ACTIONS, new ActionUiConfig(true));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         int before = probes;
         require(helper, click(helper, player, PROBE, husk), ActionStatus.PERFORMED, "a clicked external action");
@@ -203,7 +204,6 @@ public final class ActionUiScenarios {
                 click(helper, player, PROBE, husk),
                 ActionStatus.NO_BONUS_ACTION,
                 "a second click on a spent bonus action");
-        cleanUp(sender, player, husk);
         helper.succeed();
     }
 
@@ -212,6 +212,7 @@ public final class ActionUiScenarios {
         CapturingSender sender = prepare(helper, ACTIONS, new ActionUiConfig(true));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         require(helper, click(helper, player, BuiltinActions.DODGE, null), ActionStatus.PERFORMED, "a clicked dodge");
         ActionStatus command = ActionRegistry.invoke(
@@ -222,7 +223,6 @@ public final class ActionUiScenarios {
             helper.fail(
                     "the click must answer exactly what the command does but was " + clicked + " against " + command);
         }
-        cleanUp(sender, player, husk);
         helper.succeed();
     }
 
@@ -231,13 +231,13 @@ public final class ActionUiScenarios {
         CapturingSender sender = prepare(helper, ACTIONS, new ActionUiConfig(true));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         require(helper, click(helper, player, BuiltinActions.END_TURN, null), ActionStatus.PERFORMED, "End Turn");
         UUID current = encounter(helper, player).turnOrder().currentTurn().orElse(null);
         if (!husk.getUUID().equals(current)) {
             helper.fail("End Turn must pass the turn on");
         }
-        cleanUp(sender, player, husk);
         helper.succeed();
     }
 
@@ -246,6 +246,7 @@ public final class ActionUiScenarios {
         CapturingSender sender = prepare(helper, ACTIONS, new ActionUiConfig(true));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         ScenarioSupport.forceD20Faces(20, 1);
         try {
@@ -263,7 +264,6 @@ public final class ActionUiScenarios {
                         helper.fail("with end_turn_when_spent off the turn must wait for the player");
                     }
                     requireAvailable(helper, snapshot(helper, player), BuiltinActions.END_TURN, true);
-                    cleanUp(sender, player, husk);
                 })
                 .thenSucceed();
     }
@@ -273,6 +273,7 @@ public final class ActionUiScenarios {
         CapturingSender sender = prepare(helper, ACTIONS, new ActionUiConfig(true));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         int[] seconds = new int[1];
         helper.startSequence()
@@ -298,7 +299,6 @@ public final class ActionUiScenarios {
                     if (snapshot.turnSecondsRemaining() >= seconds[0]) {
                         helper.fail("the turn clock must count down");
                     }
-                    cleanUp(sender, player, husk);
                 })
                 .thenSucceed();
     }
@@ -309,6 +309,7 @@ public final class ActionUiScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Player ally = ScenarioSupport.spawnPlayer(helper, 1, 2);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, ally, husk));
         ScenarioSupport.formFocusFire(helper, ALLY_LAST, player, ally, husk);
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
@@ -321,7 +322,6 @@ public final class ActionUiScenarios {
                     if (click(helper, ally, BuiltinActions.DODGE, null).status() != ActionStatus.NOT_YOUR_TURN) {
                         helper.fail("a waiting player's click must be refused server-side");
                     }
-                    cleanUp(sender, player, ally, husk);
                 })
                 .thenSucceed();
     }
@@ -331,6 +331,7 @@ public final class ActionUiScenarios {
         CapturingSender sender = prepare(helper, ACTIONS, new ActionUiConfig(false));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         helper.startSequence()
                 .thenExecuteAfter(10, () -> {
@@ -345,7 +346,6 @@ public final class ActionUiScenarios {
                     if (ActionEconomy.dodge(helper.getLevel(), player) != ActionEconomy.ActionOutcome.PERFORMED) {
                         helper.fail("the commands must keep working with the UI off");
                     }
-                    cleanUp(sender, player, husk);
                 })
                 .thenSucceed();
     }

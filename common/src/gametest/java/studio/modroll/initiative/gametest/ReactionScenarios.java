@@ -59,6 +59,7 @@ public final class ReactionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1); // ~1 block away: in reach
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         Vec3 from = player.position();
@@ -75,7 +76,6 @@ public final class ReactionScenarios {
         } finally {
             RollService.resetRoller();
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -83,6 +83,7 @@ public final class ReactionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         UUID currentBefore = encounter.turnOrder().currentTurn().orElseThrow();
@@ -105,7 +106,6 @@ public final class ReactionScenarios {
         if (!orderBefore.equals(encounter.turnOrder().order())) {
             helper.fail("the turn order must be unchanged after a reaction");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -113,6 +113,7 @@ public final class ReactionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         encounter.flags().setDisengaged(player.getUUID());
@@ -123,7 +124,6 @@ public final class ReactionScenarios {
         if (!encounter.flags().hasReaction(husk.getUUID())) {
             helper.fail("a disengaged mover must not provoke, so the reaction must be intact");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -132,6 +132,7 @@ public final class ReactionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         encounter.flags().setHidden(player.getUUID());
@@ -144,7 +145,6 @@ public final class ReactionScenarios {
         if (!encounter.flags().isHidden(player.getUUID())) {
             helper.fail("moving must not break the hidden state");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -152,6 +152,7 @@ public final class ReactionScenarios {
         prepare(helper, OA_OFF);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         Vec3 from = player.position();
@@ -160,7 +161,6 @@ public final class ReactionScenarios {
         if (!encounter.flags().hasReaction(husk.getUUID())) {
             helper.fail("opportunity attacks off must leave the husk's reaction intact");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -168,6 +168,7 @@ public final class ReactionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         Vec3 from = player.position();
@@ -190,7 +191,6 @@ public final class ReactionScenarios {
         if (!encounter.flags().hasReaction(husk.getUUID())) {
             helper.fail("the reaction must refresh at the reactor's own turn start");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -198,6 +198,10 @@ public final class ReactionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> {
+            AiFreeze.thaw(husk.getUUID());
+            cleanUp(player, husk);
+        });
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         AiFreeze.freeze(husk.getUUID()); // it is not the husk's turn, so it is frozen
@@ -214,8 +218,6 @@ public final class ReactionScenarios {
         if (!AiFreeze.isFrozen(husk.getUUID())) {
             helper.fail("the reaction must not thaw the frozen reactor");
         }
-        AiFreeze.thaw(husk.getUUID());
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -223,6 +225,7 @@ public final class ReactionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         player.invulnerableTime = 20; // simulate i-frames from other damage this instant
@@ -238,7 +241,6 @@ public final class ReactionScenarios {
             helper.fail("the opportunity attack must bypass i-frames and deal damage; health was " + before
                     + " and is now " + player.getHealth());
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -246,6 +248,7 @@ public final class ReactionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         ScenarioSupport.forceD20Faces(20, 1); // Hide contest: hider nat 20 beats the observer's nat 1
@@ -293,7 +296,6 @@ public final class ReactionScenarios {
         } finally {
             RollService.resetRoller();
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -301,6 +303,7 @@ public final class ReactionScenarios {
         prepare(helper, HIDE_CONTEST);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         ScenarioSupport.forceD20Faces(10, 10); // equal totals: the tie goes to the observer
@@ -318,7 +321,6 @@ public final class ReactionScenarios {
         if (encounter.flags().isHidden(player.getUUID())) {
             helper.fail("a tied Hide must not set the hidden flag");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -326,6 +328,7 @@ public final class ReactionScenarios {
         prepare(helper, HIDE_CONTEST);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         ScenarioSupport.forceD20Faces(5, 15); // hider loses the contest
@@ -343,7 +346,6 @@ public final class ReactionScenarios {
         if (encounter.flags().isHidden(player.getUUID())) {
             helper.fail("a lost Hide must not set the hidden flag");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -352,6 +354,7 @@ public final class ReactionScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Player ally = ScenarioSupport.spawnPlayer(helper, 1, 2);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, ally, husk));
         ScenarioSupport.formFocusFire(helper, PLAYER_ALLY_HUSK, player, ally, husk);
         Encounter encounter = encounterOf(helper, player);
         if (!player.getUUID().equals(encounter.turnOrder().currentTurn().orElse(null))) {
@@ -380,7 +383,6 @@ public final class ReactionScenarios {
         } finally {
             RollService.resetRoller();
         }
-        cleanUp(player, ally, husk);
         helper.succeed();
     }
 
@@ -388,6 +390,7 @@ public final class ReactionScenarios {
         prepare(helper, HIDE_OFF);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         ActionEconomy.HideAttempt hidden = ActionEconomy.hide(helper.getLevel(), player);
@@ -398,7 +401,6 @@ public final class ReactionScenarios {
         if (encounter.flags().isHidden(player.getUUID())) {
             helper.fail("a disabled Hide must not set the hidden flag");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -406,6 +408,7 @@ public final class ReactionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, HUSK_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         if (!husk.getUUID().equals(encounter.turnOrder().currentTurn().orElse(null))) {
@@ -427,7 +430,6 @@ public final class ReactionScenarios {
         } finally {
             RollService.resetRoller();
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -435,6 +437,7 @@ public final class ReactionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, HUSK_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         if (!husk.getUUID().equals(encounter.turnOrder().currentTurn().orElse(null))) {
@@ -458,7 +461,6 @@ public final class ReactionScenarios {
         if (encounter.flags().isHidden(player.getUUID())) {
             helper.fail("a landed hit must break the hider's hidden state");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -466,6 +468,7 @@ public final class ReactionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, HUSK_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         if (!husk.getUUID().equals(encounter.turnOrder().currentTurn().orElse(null))) {
@@ -493,7 +496,6 @@ public final class ReactionScenarios {
         if (!encounter.flags().isHidden(player.getUUID())) {
             helper.fail("a missed attack must not break the hider's hidden state");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -501,6 +503,7 @@ public final class ReactionScenarios {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         EncounterFlags flags = encounter.flags();
@@ -517,7 +520,6 @@ public final class ReactionScenarios {
                 || !flags.hasReaction(player.getUUID())) {
             helper.fail("removing a participant must clear all of its flags and restore its reaction");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
