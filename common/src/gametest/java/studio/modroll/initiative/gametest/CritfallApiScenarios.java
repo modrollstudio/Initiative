@@ -1,6 +1,7 @@
 package studio.modroll.initiative.gametest;
 
 import java.util.function.IntUnaryOperator;
+import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -19,12 +20,14 @@ import studio.modroll.critfall.api.dice.DiceRoller;
 import studio.modroll.critfall.api.dice.RollResult;
 
 /**
- * The M0 integration smoke test: drives Critfall purely through its published Maven artifact and
+ * The integration smoke test: drives Critfall purely through its published Maven artifact and
  * public API — dice rolls, suppression, effective-profile queries, and a full driven attack.
  * Critfall 0.2.1's test-only RNG seam ({@code RollService.setRoller}) lets these scenarios force
  * exact dice from the consumer side.
  */
 public final class CritfallApiScenarios {
+
+    private static final boolean[] HIT_THEN_MISS = {true, false};
 
     private CritfallApiScenarios() {}
 
@@ -48,6 +51,7 @@ public final class CritfallApiScenarios {
 
     public static void suppressionFlagRoundTrips(GameTestHelper helper) {
         Husk husk = spawnCalm(helper, EntityType.HUSK, 1, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(husk));
         if (RollService.isSuppressed(husk)) {
             helper.fail("a fresh entity must not be suppressed");
         }
@@ -64,6 +68,7 @@ public final class CritfallApiScenarios {
 
     public static void effectiveProfilesAreQueryable(GameTestHelper helper) {
         Husk husk = spawnCalm(helper, EntityType.HUSK, 1, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(husk));
         EffectiveEntityProfile entity = RollService.effectiveEntity(husk);
         if (entity.armorClass() <= 0) {
             helper.fail("effective AC must be positive but was " + entity.armorClass());
@@ -81,13 +86,14 @@ public final class CritfallApiScenarios {
     public static void attackRollResolvesWithoutTouchingTheWorld(GameTestHelper helper) {
         Husk attacker = spawnCalm(helper, EntityType.HUSK, 1, 1);
         Husk target = spawnCalm(helper, EntityType.HUSK, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(attacker, target));
         float before = target.getHealth();
-        AttackContext ctx =
-                AttackContext.melee(helper.getLevel().damageSources().mobAttack(attacker), attacker.getMainHandItem());
-        AttackResult result = RollService.attackRoll(attacker, target, ctx);
-        requireConsistent(helper, result);
-        if (target.getHealth() != before) {
-            helper.fail("attackRoll must resolve without applying damage");
+        for (boolean hit : HIT_THEN_MISS) {
+            AttackResult result = forcing(hit, () -> RollService.attackRoll(attacker, target, melee(helper, attacker)));
+            requireConsistent(helper, result, hit);
+            if (target.getHealth() != before) {
+                helper.fail("attackRoll must resolve without applying damage");
+            }
         }
         helper.succeed();
     }
@@ -95,15 +101,15 @@ public final class CritfallApiScenarios {
     public static void drivenAttackAppliesDamageThroughTheApi(GameTestHelper helper) {
         Husk attacker = spawnCalm(helper, EntityType.HUSK, 1, 1);
         Husk target = spawnCalm(helper, EntityType.HUSK, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(attacker, target));
         RollService.suppress(attacker);
         RollService.suppress(target);
-        try {
+        for (boolean hit : HIT_THEN_MISS) {
             float before = target.getHealth();
-            AttackContext ctx = AttackContext.melee(
-                    helper.getLevel().damageSources().mobAttack(attacker), attacker.getMainHandItem());
-            AttackResult result = RollService.performAttack(attacker, target, ctx);
-            requireConsistent(helper, result);
-            if (result.isHit()) {
+            AttackResult result =
+                    forcing(hit, () -> RollService.performAttack(attacker, target, melee(helper, attacker)));
+            requireConsistent(helper, result, hit);
+            if (hit) {
                 if (result.damage() <= 0) {
                     helper.fail("a hit must roll positive damage but rolled " + result.damage());
                 }
@@ -113,14 +119,11 @@ public final class CritfallApiScenarios {
             } else if (target.getHealth() != before) {
                 helper.fail("a driven miss must not damage the target");
             }
-        } finally {
-            RollService.release(attacker);
-            RollService.release(target);
         }
         helper.succeed();
     }
 
-    private static void requireConsistent(GameTestHelper helper, AttackResult result) {
+    private static void requireConsistent(GameTestHelper helper, AttackResult result, boolean hit) {
         if (result.natural() < 1 || result.natural() > 20) {
             helper.fail("natural roll must be 1..20 but was " + result.natural());
         }
@@ -128,6 +131,24 @@ public final class CritfallApiScenarios {
         if (hitOutcome != result.isHit()) {
             helper.fail("outcome " + result.outcome() + " disagrees with isHit() " + result.isHit());
         }
+        if (result.isHit() != hit) {
+            helper.fail("a natural " + result.natural() + " must " + (hit ? "hit" : "miss") + " but was "
+                    + result.outcome());
+        }
+    }
+
+    /** Top faces make a natural 20, which always hits; bottom faces a natural 1, which always misses. */
+    private static AttackResult forcing(boolean hit, Supplier<AttackResult> attack) {
+        RollService.setRoller(new DiceRoller(fixedDice(hit ? bound -> bound - 1 : bound -> 0)));
+        try {
+            return attack.get();
+        } finally {
+            RollService.resetRoller();
+        }
+    }
+
+    private static AttackContext melee(GameTestHelper helper, Mob attacker) {
+        return AttackContext.melee(helper.getLevel().damageSources().mobAttack(attacker), attacker.getMainHandItem());
     }
 
     private static RandomGenerator fixedDice(IntUnaryOperator dieFromBound) {
@@ -148,5 +169,12 @@ public final class CritfallApiScenarios {
         T mob = helper.spawn(type, new BlockPos(x, 1, z));
         mob.setNoAi(true);
         return mob;
+    }
+
+    private static void cleanUp(Mob... mobs) {
+        for (Mob mob : mobs) {
+            RollService.release(mob);
+            mob.discard();
+        }
     }
 }

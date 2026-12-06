@@ -7,3 +7,6 @@ gradlew text eol=lf
 
 *.jar binary
 *.png binary
+
+# Keep the asset scripts out of the language stats.
+tools/** linguist-detectable=false

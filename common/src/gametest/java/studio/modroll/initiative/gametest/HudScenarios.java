@@ -59,6 +59,7 @@ public final class HudScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk1 = ScenarioSupport.spawnHusk(helper, 2, 2);
         Husk husk2 = ScenarioSupport.spawnHusk(helper, 4, 4);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, husk1, husk2));
         ScenarioSupport.formEncounter(helper, player, List.of(1, 20, 10), husk1, husk2);
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
@@ -74,7 +75,6 @@ public final class HudScenarios {
                     }
                     requireEntryDetails(helper, snapshot, husk1, "minecraft:husk", false);
                     requireEntryDetails(helper, snapshot, player, "minecraft:player", true);
-                    cleanUp(sender, player, husk1, husk2);
                 })
                 .thenSucceed();
     }
@@ -84,6 +84,7 @@ public final class HudScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk1 = ScenarioSupport.spawnHusk(helper, 2, 2);
         Husk husk2 = ScenarioSupport.spawnHusk(helper, 4, 4);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, husk1, husk2));
         ScenarioSupport.formEncounter(helper, player, List.of(1, 20, 10), husk1, husk2);
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
@@ -94,7 +95,6 @@ public final class HudScenarios {
                     TurnOrderSnapshot snapshot = sender.lastFor(helper, player);
                     requireCurrentActor(helper, snapshot, husk2);
                     requireEntryOrder(helper, snapshot, husk1, husk2, player);
-                    cleanUp(sender, player, husk1, husk2);
                 })
                 .thenSucceed();
     }
@@ -104,6 +104,7 @@ public final class HudScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
         Husk late = ScenarioSupport.spawnHusk(helper, 4, 4);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, husk, late));
         ScenarioSupport.formEncounter(helper, player, List.of(1, 20), husk);
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
@@ -117,7 +118,6 @@ public final class HudScenarios {
                     TurnOrderSnapshot snapshot = sender.lastFor(helper, player);
                     requireEntryOrder(helper, snapshot, husk, late, player);
                     requireCurrentActor(helper, snapshot, husk);
-                    cleanUp(sender, player, husk, late);
                 })
                 .thenSucceed();
     }
@@ -128,6 +128,7 @@ public final class HudScenarios {
         Husk husk1 = ScenarioSupport.spawnHusk(helper, 2, 2);
         Husk husk2 = ScenarioSupport.spawnHusk(helper, 4, 4);
         Husk husk3 = ScenarioSupport.spawnHusk(helper, 6, 6);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, husk1, husk3));
         ScenarioSupport.formEncounter(helper, player, List.of(1, 20, 15, 10), husk1, husk2, husk3);
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
@@ -138,7 +139,6 @@ public final class HudScenarios {
                     TurnOrderSnapshot snapshot = sender.lastFor(helper, player);
                     requireEntryOrder(helper, snapshot, husk1, husk3, player);
                     requireCurrentActor(helper, snapshot, husk1);
-                    cleanUp(sender, player, husk1, husk3);
                 })
                 .thenSucceed();
     }
@@ -148,6 +148,7 @@ public final class HudScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk1 = ScenarioSupport.spawnHusk(helper, 2, 2);
         Husk husk2 = ScenarioSupport.spawnHusk(helper, 4, 4);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, husk1, husk2));
         ScenarioSupport.formEncounter(helper, player, List.of(1, 20, 10), husk1, husk2);
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
@@ -158,7 +159,6 @@ public final class HudScenarios {
                     TurnOrderSnapshot snapshot = sender.lastFor(helper, player);
                     requireEntryOrder(helper, snapshot, husk2, player);
                     requireCurrentActor(helper, snapshot, husk2);
-                    cleanUp(sender, player, husk2);
                 })
                 .thenSucceed();
     }
@@ -166,6 +166,7 @@ public final class HudScenarios {
     public static void encounterEndBroadcastsEmptySnapshot(GameTestHelper helper) {
         CapturingSender sender = prepare(helper, new HudConfig(true));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player));
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
         ScenarioSupport.formEncounter(helper, player, List.of(1, 20), husk);
         UUID[] encounterId = new UUID[1];
@@ -182,7 +183,6 @@ public final class HudScenarios {
                     if (!snapshot.encounterId().equals(encounterId[0])) {
                         helper.fail("the clearing snapshot must carry the ended encounter's id");
                     }
-                    cleanUp(sender, player);
                 })
                 .thenSucceed();
     }
@@ -191,6 +191,7 @@ public final class HudScenarios {
         CapturingSender sender = prepare(helper, new HudConfig(true));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, husk));
         ScenarioSupport.formEncounter(helper, player, List.of(1, 20), husk);
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
@@ -202,7 +203,6 @@ public final class HudScenarios {
                     if (!sender.lastFor(helper, player).isEmpty()) {
                         helper.fail("a player leaving the encounter must have its bar cleared");
                     }
-                    cleanUp(sender, player, husk);
                 })
                 .thenSucceed();
     }
@@ -212,6 +212,7 @@ public final class HudScenarios {
         CapturingSender sender = prepare(helper, new HudConfig(true));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, husk));
         ScenarioSupport.formEncounter(helper, player, List.of(1, 20), husk);
         int[] settled = new int[1];
         helper.startSequence()
@@ -229,7 +230,6 @@ public final class HudScenarios {
                             helper.fail("only the countdown may change while the turn state stands still");
                         }
                     }
-                    cleanUp(sender, player, husk);
                 })
                 .thenSucceed();
     }
@@ -238,13 +238,13 @@ public final class HudScenarios {
         CapturingSender sender = prepare(helper, new HudConfig(false));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, husk));
         ScenarioSupport.formEncounter(helper, player, List.of(1, 20), husk);
         helper.startSequence()
                 .thenExecuteAfter(10, () -> {
                     if (!sender.sent.isEmpty()) {
                         helper.fail("hud.enabled=false must suppress every snapshot send");
                     }
-                    cleanUp(sender, player, husk);
                 })
                 .thenSucceed();
     }

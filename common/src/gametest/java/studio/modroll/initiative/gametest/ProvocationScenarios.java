@@ -68,6 +68,7 @@ public final class ProvocationScenarios {
         prepare(helper, PROVOKED, ScenarioSupport.ACTIONS_OFF);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Panda panda = helper.spawn(EntityType.PANDA, new BlockPos(3, 1, 3));
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, panda));
         helper.startSequence()
                 .thenExecuteAfter(SETTLE_TICKS, () -> landOneHit(helper, player, panda))
                 .thenExecuteAfter(PROVOCATION_TICKS, () -> {
@@ -82,7 +83,6 @@ public final class ProvocationScenarios {
                     if (!RollService.isSuppressed(panda) || !RollService.isSuppressed(player)) {
                         helper.fail("both participants must carry the suppression flag");
                     }
-                    cleanUp(player, panda);
                 })
                 .thenSucceed();
     }
@@ -92,6 +92,7 @@ public final class ProvocationScenarios {
         prepare(helper, PROVOKED, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Panda panda = spawnHeldPanda(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, panda));
         ScenarioSupport.forceD20Faces(20, 1);
         panda.setTarget(player);
         helper.startSequence()
@@ -103,7 +104,6 @@ public final class ProvocationScenarios {
                         helper.fail("the natural 20 must give the player the first turn");
                     }
                     driveOneAttack(helper, player, panda);
-                    cleanUp(player, panda);
                 })
                 .thenSucceed();
     }
@@ -119,9 +119,11 @@ public final class ProvocationScenarios {
         prepare(helper, PROVOKED, ACTIONS, TURNS_FREEZING);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         IronGolem golem = held(helper.spawn(EntityType.IRON_GOLEM, new BlockPos(3, 1, 3)));
         Player outsider = ScenarioSupport.spawnPlayer(helper, 1, 17);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(golem, outsider));
         helper.startSequence()
                 .thenExecuteAfter(SETTLE_TICKS, () -> golem.setTarget(player))
                 .thenExecuteAfter(1, () -> {
@@ -146,7 +148,6 @@ public final class ProvocationScenarios {
                             .anyMatch(entry -> entry.participant().equals(outsider.getUUID()))) {
                         helper.fail("the outsider must roll into the turn order, so its next swing is driven");
                     }
-                    cleanUp(player, husk, golem, outsider);
                 })
                 .thenSucceed();
     }
@@ -156,6 +157,7 @@ public final class ProvocationScenarios {
         prepare(helper, PROVOKED, ScenarioSupport.ACTIONS_OFF);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Cow cow = helper.spawn(EntityType.COW, new BlockPos(3, 1, 3));
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, cow));
         helper.startSequence()
                 .thenExecuteAfter(SETTLE_TICKS, () -> landOneHit(helper, player, cow))
                 .thenExecuteAfter(PROVOCATION_TICKS, () -> {
@@ -170,7 +172,6 @@ public final class ProvocationScenarios {
                     if (RollService.isSuppressed(cow) || RollService.isSuppressed(player)) {
                         helper.fail("farming must leave Critfall's real-time pipeline alone");
                     }
-                    cleanUp(player, cow);
                 })
                 .thenSucceed();
     }
@@ -180,6 +181,7 @@ public final class ProvocationScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
         Panda panda = spawnHeldPanda(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk, panda));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter running = encounterOf(helper, player);
         panda.setTarget(player);
@@ -189,7 +191,6 @@ public final class ProvocationScenarios {
                     if (joined != running) {
                         helper.fail("a provoked neutral must join the fight already running, not open a second one");
                     }
-                    cleanUp(player, husk, panda);
                 })
                 .thenSucceed();
     }
@@ -204,6 +205,7 @@ public final class ProvocationScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Panda fighting = spawnHeldPanda(helper, 2, 2);
         Panda bystander = helper.spawn(EntityType.PANDA, new BlockPos(3, 1, 3));
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, fighting, bystander));
         helper.startSequence()
                 .thenExecuteAfter(SETTLE_TICKS, () -> {
                     ScenarioSupport.forceD20Faces(20, 1);
@@ -227,7 +229,6 @@ public final class ProvocationScenarios {
                                 + bystander.getTarget() + " dist="
                                 + Math.sqrt(bystander.distanceToSqr(player)));
                     }
-                    cleanUp(player, fighting, bystander);
                 })
                 .thenSucceed();
     }
@@ -238,6 +239,7 @@ public final class ProvocationScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Panda fighting = spawnHeldPanda(helper, 2, 2);
         Cow cow = helper.spawn(EntityType.COW, new BlockPos(3, 1, 3));
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, fighting, cow));
         float[] before = new float[1];
         helper.startSequence()
                 .thenExecuteAfter(SETTLE_TICKS, () -> {
@@ -263,7 +265,6 @@ public final class ProvocationScenarios {
                             .isPresent()) {
                         helper.fail("livestock must never be pulled into the fight");
                     }
-                    cleanUp(player, fighting, cow);
                 })
                 .thenSucceed();
     }
@@ -274,13 +275,13 @@ public final class ProvocationScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
         Cow cow = helper.spawn(EntityType.COW, new BlockPos(3, 1, 3));
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk, cow));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         ScenarioSupport.requireAttack(
                 helper,
                 ActionEconomy.attack(helper.getLevel(), player, cow).status(),
                 AttackStatus.INVALID_TARGET,
                 "a swing at an outsider with the flag off");
-        cleanUp(player, husk, cow);
         helper.succeed();
     }
 
@@ -289,6 +290,7 @@ public final class ProvocationScenarios {
         prepare(helper, PROVOKED, ScenarioSupport.ACTIONS_OFF, TURNS_FREEZING);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Panda panda = spawnHeldPanda(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, panda));
         ScenarioSupport.forceD20Faces(20, 1);
         panda.setTarget(player);
         helper.startSequence()
@@ -311,7 +313,6 @@ public final class ProvocationScenarios {
                     if (RollService.isSuppressed(player)) {
                         helper.fail("the encounter must end with its only hostile gone, releasing the player");
                     }
-                    cleanUp(player, panda);
                 })
                 .thenSucceed();
     }
@@ -324,6 +325,7 @@ public final class ProvocationScenarios {
         prepare(helper, PROVOKED, ScenarioSupport.ACTIONS_OFF);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Wolf wolf = spawnHeldWolf(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, wolf));
         wolf.setPersistentAngerTarget(player.getUUID());
         wolf.setRemainingPersistentAngerTime(200);
         wolf.setTarget(player);
@@ -337,7 +339,6 @@ public final class ProvocationScenarios {
                             .isEmpty()) {
                         helper.fail("a still-angry wolf must stay in the encounter without a target");
                     }
-                    cleanUp(player, wolf);
                 })
                 .thenSucceed();
     }
@@ -346,6 +347,7 @@ public final class ProvocationScenarios {
         prepare(helper, PROVOKED_OFF, ScenarioSupport.ACTIONS_OFF);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Panda panda = spawnHeldPanda(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, panda));
         panda.setTarget(player);
         helper.startSequence()
                 .thenExecuteAfter(PROVOCATION_TICKS, () -> {
@@ -356,7 +358,6 @@ public final class ProvocationScenarios {
                     if (RollService.isSuppressed(panda) || RollService.isSuppressed(player)) {
                         helper.fail("nothing may be suppressed while the flag is off");
                     }
-                    cleanUp(player, panda);
                 })
                 .thenSucceed();
     }

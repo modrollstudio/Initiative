@@ -37,6 +37,7 @@ public final class TurnHoldScenarios {
         prepare(helper);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, List.of(20, 1), husk);
         TurnOrder order = EncounterManager.encounterContaining(helper.getLevel(), player.getUUID())
                 .orElseThrow()
@@ -61,7 +62,6 @@ public final class TurnHoldScenarios {
                     if (order.round() == 1 && order.currentTurn().orElseThrow().equals(player.getUUID())) {
                         helper.fail("once the hit lands, the timeout must end the turn again");
                     }
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }

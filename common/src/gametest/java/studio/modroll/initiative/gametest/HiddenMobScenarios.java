@@ -106,6 +106,7 @@ public final class HiddenMobScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 2.0, 2.5);
         Husk husk = ScenarioSupport.spawnHusk(helper, 4, 3);
         Husk hider = ScenarioSupport.spawnHusk(helper, 2, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk, hider));
         HIDERS.add(hider.getUUID());
         HANDLERS.put(hider.getUUID(), (mob, turn) -> {
             ActionRegistry.invoke(helper.getLevel(), mob, POUNCE, ActionRequest.of(player));
@@ -149,7 +150,6 @@ public final class HiddenMobScenarios {
                     if (MobTurns.hidden(hider)) {
                         helper.fail("attacking must end the hider's hiding");
                     }
-                    cleanUp(player, husk, hider);
                 })
                 .thenSucceed();
     }
@@ -160,6 +160,7 @@ public final class HiddenMobScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 2.0, 2.5);
         Husk husk = ScenarioSupport.spawnHusk(helper, 4, 3);
         Husk hider = ScenarioSupport.spawnHusk(helper, 2, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk, hider));
         HIDERS.add(hider.getUUID());
         ScenarioSupport.formEncounter(helper, player, List.of(20, 1, 1), husk);
         ScenarioSupport.ScriptedDice dice = ScenarioSupport.forceD20Faces(20, 20);
@@ -175,7 +176,6 @@ public final class HiddenMobScenarios {
         if (MobTurns.hidden(hider)) {
             helper.fail("a hit must find the hidden mob");
         }
-        cleanUp(player, husk, hider);
         helper.succeed();
     }
 
@@ -187,6 +187,7 @@ public final class HiddenMobScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 2.0, 2.5);
         Husk husk = ScenarioSupport.spawnHusk(helper, 4, 3);
         Mob lowRoller = spawnStill(helper, EntityType.SPIDER, 2, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk, lowRoller));
         HIDERS.add(lowRoller.getUUID());
         // Player, husk, then the spider's Stealth (1 + 4, under the player's 10) and its initiative.
         ScenarioSupport.formEncounter(helper, player, List.of(20, 1, 1, 1), husk);
@@ -198,7 +199,6 @@ public final class HiddenMobScenarios {
                     if (MobTurns.hidden(lowRoller)) {
                         helper.fail("a Stealth of 5 must be found by a passive Perception of 10 on the player's turn");
                     }
-                    cleanUp(player, husk, lowRoller);
                 })
                 .thenSucceed();
     }
@@ -208,6 +208,7 @@ public final class HiddenMobScenarios {
         prepare(helper, WIDE_BUBBLE, ScenarioSupport.CHECKS_OFF);
         Player player = ScenarioSupport.spawnPlayer(helper, 2.0, 2.5);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         List<RollAnimation> initiative = initiativeRolls();
         boolean[] started = new boolean[1];
         ScenarioSupport.forceNaturals(helper, List.of(10, 15, 4), () -> started[0] = MobTurns.ambush(husk, player));
@@ -225,7 +226,6 @@ public final class HiddenMobScenarios {
             helper.fail("a surprised player's initiative must show both dice, showed "
                     + shown.actor().detail());
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -233,9 +233,9 @@ public final class HiddenMobScenarios {
         prepare(helper, NO_SURPRISE, ScenarioSupport.CHECKS_OFF);
         Player player = ScenarioSupport.spawnPlayer(helper, 2.0, 2.5);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.forceNaturals(helper, List.of(10, 15), () -> MobTurns.ambush(husk, player));
         requireInitiative(helper, encounter(helper, player), player, 15, "with surprise off, one d20");
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -246,9 +246,9 @@ public final class HiddenMobScenarios {
         }
         Player player = ScenarioSupport.spawnPlayer(helper, 2.0, 2.5);
         Mob spider = spawnStill(helper, EntityType.SPIDER, 2, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, spider));
         ScenarioSupport.forceNaturals(helper, List.of(1, 10, 15), () -> MobTurns.ambush(spider, player));
         requireInitiative(helper, encounter(helper, player), player, 15, "a player who saw it coming");
-        cleanUp(player, spider);
         helper.succeed();
     }
 
@@ -256,12 +256,12 @@ public final class HiddenMobScenarios {
         prepare(helper, ENCOUNTERS_OFF, ScenarioSupport.CHECKS_OFF);
         Player player = ScenarioSupport.spawnPlayer(helper, 2.0, 2.5);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         if (MobTurns.ambush(husk, player)
                 || EncounterManager.encounterContaining(helper.getLevel(), player.getUUID())
                         .isPresent()) {
             helper.fail("with encounters off an ambush must start nothing and say so");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 

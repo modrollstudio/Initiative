@@ -47,6 +47,8 @@ public final class MountScenarios {
             3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
     /** The player first, then the skeleton, then the spider, whose roll beats the skeleton's. */
     private static final List<Integer> INITIATIVE = List.of(20, 5, 10);
+    /** Vanilla checks a melee goal at most this often, and the rider's first check fails while the pair falls. */
+    private static final int MELEE_GOAL_RECHECK_TICKS = 20;
 
     private MountScenarios() {}
 
@@ -55,6 +57,7 @@ public final class MountScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 6.5, 3.5);
         Spider spider = helper.spawn(EntityType.SPIDER, new BlockPos(1, 1, 3));
         Skeleton skeleton = rider(helper, spider, player);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, skeleton, spider));
         ScenarioSupport.formEncounter(helper, player, INITIATIVE, skeleton, spider);
         Encounter encounter = encounter(helper, player);
         CapturingSender rolls = new CapturingSender();
@@ -76,6 +79,7 @@ public final class MountScenarios {
         Vec3[] start = new Vec3[1];
         helper.startSequence()
                 .thenWaitUntil(() -> requireSettled(helper, spider))
+                .thenIdle(MELEE_GOAL_RECHECK_TICKS)
                 .thenExecute(() -> {
                     start[0] = spider.position();
                     endThePlayersTurn(helper, encounter, player, rolls);
@@ -99,7 +103,6 @@ public final class MountScenarios {
                         helper.fail("the mount's own slot must be passed over");
                     }
                     requireCurrent(helper, encounter, player, "the turn after the pair's");
-                    cleanUp(player, skeleton, spider);
                 })
                 .thenSucceed();
     }
@@ -109,6 +112,7 @@ public final class MountScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 6.5, 3.5);
         Spider spider = helper.spawn(EntityType.SPIDER, new BlockPos(1, 1, 3));
         Skeleton skeleton = rider(helper, spider, player);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, skeleton, spider));
         ScenarioSupport.formEncounter(helper, player, INITIATIVE, skeleton, spider);
         Encounter encounter = encounter(helper, player);
         boolean[] mountActedAlone = new boolean[1];
@@ -122,7 +126,6 @@ public final class MountScenarios {
                     if (!mountActedAlone[0]) {
                         helper.fail("with mounts_act_with_riders off the mount must take its own turn");
                     }
-                    cleanUp(player, skeleton, spider);
                 })
                 .thenSucceed();
     }

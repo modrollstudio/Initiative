@@ -57,6 +57,7 @@ public final class GrappleScenarios {
         prepare(helper, GRAPPLE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounter(helper, player);
         contest(ACTOR_WINS, () -> {
@@ -74,7 +75,6 @@ public final class GrappleScenarios {
         if (encounter.budget().actionAvailable()) {
             helper.fail("a grapple spends the action");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -82,6 +82,7 @@ public final class GrappleScenarios {
         prepare(helper, GRAPPLE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounter(helper, player);
         contest(ACTOR_LOSES, () -> {
@@ -96,7 +97,6 @@ public final class GrappleScenarios {
         if (encounter.budget().actionAvailable()) {
             helper.fail("a lost grapple still spends the action");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -105,6 +105,7 @@ public final class GrappleScenarios {
         prepare(helper, GRAPPLE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STONE_SWORD));
         player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
@@ -115,7 +116,6 @@ public final class GrappleScenarios {
         if (ActionEconomy.dodge(helper.getLevel(), player) != ActionEconomy.ActionOutcome.PERFORMED) {
             helper.fail("a rejected grapple must leave the turn's action intact");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -123,12 +123,12 @@ public final class GrappleScenarios {
         prepare(helper, GRAPPLE_OFF);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         require(helper, grapple(helper, player, husk), ActionStatus.DISABLED, "a disabled grapple");
         if (ActionEconomy.dodge(helper.getLevel(), player) != ActionEconomy.ActionOutcome.PERFORMED) {
             helper.fail("disabling the grapple must leave the other actions working");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -137,6 +137,7 @@ public final class GrappleScenarios {
         prepare(helper, GRAPPLE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounter(helper, player);
         contest(ACTOR_WINS, () -> NativeActions.grapple(helper.getLevel(), player, husk));
@@ -147,7 +148,6 @@ public final class GrappleScenarios {
         if (ActionEconomy.budgetOf(encounter, husk).movementRemaining() != 0.0) {
             helper.fail("a grappled participant's turn must start with no movement");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -156,6 +156,7 @@ public final class GrappleScenarios {
         prepare(helper, GRAPPLE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounter(helper, player);
         if (bar(helper, encounter, player).entry(BuiltinActions.ESCAPE).isPresent()) {
@@ -166,7 +167,6 @@ public final class GrappleScenarios {
         if (bar(helper, encounter, player).entry(BuiltinActions.ESCAPE).isEmpty()) {
             helper.fail("a held participant must be offered Escape");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -174,6 +174,7 @@ public final class GrappleScenarios {
         prepare(helper, GRAPPLE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounter(helper, player);
         encounter.flags().setGrappled(player.getUUID(), husk.getUUID());
@@ -193,7 +194,6 @@ public final class GrappleScenarios {
         if (encounter.budget().actionAvailable()) {
             helper.fail("an escape spends the action");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -201,6 +201,7 @@ public final class GrappleScenarios {
         prepare(helper, GRAPPLE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounter(helper, player);
         encounter.flags().setGrappled(player.getUUID(), husk.getUUID());
@@ -220,7 +221,6 @@ public final class GrappleScenarios {
         if (encounter.budget().movementRemaining() != heldMovement) {
             helper.fail("a failed escape must not hand movement back");
         }
-        cleanUp(player, husk);
         helper.succeed();
     }
 
@@ -230,6 +230,7 @@ public final class GrappleScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk grappler = ScenarioSupport.spawnHusk(helper, 3, 1);
         Husk other = ScenarioSupport.spawnHusk(helper, 4, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, other));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST_TWO_HOSTILES, grappler, other);
         Encounter encounter = encounter(helper, player);
         encounter.flags().setGrappled(player.getUUID(), grappler.getUUID());
@@ -239,7 +240,6 @@ public final class GrappleScenarios {
                     if (encounter.flags().isGrappled(player.getUUID())) {
                         helper.fail("a dead grappler must not keep holding anyone");
                     }
-                    cleanUp(player, other);
                 })
                 .thenSucceed();
     }
@@ -249,6 +249,7 @@ public final class GrappleScenarios {
         prepare(helper, GRAPPLE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 1);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounter(helper, player);
         contest(ACTOR_WINS, () -> NativeActions.grapple(helper.getLevel(), player, husk));
@@ -261,7 +262,6 @@ public final class GrappleScenarios {
                     if (encounter.flags().isGrappled(husk.getUUID())) {
                         helper.fail("a hold must break once the two are further apart than it reaches");
                     }
-                    cleanUp(player, husk);
                 })
                 .thenSucceed();
     }

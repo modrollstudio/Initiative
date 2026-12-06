@@ -1,5 +1,6 @@
 package studio.modroll.initiative.gametest;
 
+import java.lang.reflect.Field;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Queue;
@@ -7,6 +8,9 @@ import java.util.function.Predicate;
 import java.util.random.RandomGenerator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestInfo;
+import net.minecraft.gametest.framework.GameTestListener;
+import net.minecraft.gametest.framework.GameTestRunner;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
@@ -60,6 +64,37 @@ final class ScenarioSupport {
     static final RollAnimationConfig ANIMATION_ON = new RollAnimationConfig(true, 10, 10, 2, true, true);
 
     private ScenarioSupport() {}
+
+    static void cleanUpWhenDone(GameTestHelper helper, Runnable cleanUp) {
+        testInfo(helper).addListener(new GameTestListener() {
+            @Override
+            public void testStructureLoaded(GameTestInfo info) {}
+
+            @Override
+            public void testPassed(GameTestInfo info, GameTestRunner runner) {
+                cleanUp.run();
+            }
+
+            @Override
+            public void testFailed(GameTestInfo info, GameTestRunner runner) {
+                cleanUp.run();
+            }
+
+            @Override
+            public void testAddedForRerun(GameTestInfo old, GameTestInfo rerun, GameTestRunner runner) {}
+        });
+    }
+
+    /** Vanilla keeps the field private and only NeoForge opens it, while this code compiles against vanilla. */
+    private static GameTestInfo testInfo(GameTestHelper helper) {
+        try {
+            Field field = GameTestHelper.class.getDeclaredField("testInfo");
+            field.setAccessible(true);
+            return (GameTestInfo) field.get(helper);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     /** Earlier batches leave mobs in the world; a radius scan here must only ever see our own. */
     static void discardLeftoverHostilesNearby(GameTestHelper helper) {
