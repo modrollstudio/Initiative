@@ -33,6 +33,21 @@ public class FreezeGameTests implements FabricGameTest {
         FreezeScenarios.frozenMobStillTicksStatusEffects(helper);
     }
 
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "freezeWitchDrink", timeoutTicks = 300)
+    public void aFrozenWitchDrinksNothing(GameTestHelper helper) {
+        FreezeScenarios.aFrozenWitchDrinksNothing(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "freezeItemUse", timeoutTicks = 200)
+    public void aFrozenMobFinishesNoItemUntilItsTurn(GameTestHelper helper) {
+        FreezeScenarios.aFrozenMobFinishesNoItemUntilItsTurn(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "freezeCreeperFuse", timeoutTicks = 200)
+    public void aFrozenCreepersFuseWaitsForItsTurn(GameTestHelper helper) {
+        FreezeScenarios.aFrozenCreepersFuseWaitsForItsTurn(helper);
+    }
+
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "m2bToggle")
     public void freezeFlagOffThawsAndFreezesNothing(GameTestHelper helper) {
         FreezeScenarios.freezeFlagOffThawsAndFreezesNothing(helper);

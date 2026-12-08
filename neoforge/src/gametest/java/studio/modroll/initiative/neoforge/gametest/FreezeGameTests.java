@@ -39,6 +39,21 @@ public class FreezeGameTests {
         FreezeScenarios.frozenMobStillTicksStatusEffects(helper);
     }
 
+    @GameTest(template = TEMPLATE, batch = "freezeWitchDrink", timeoutTicks = 300)
+    public void aFrozenWitchDrinksNothing(GameTestHelper helper) {
+        FreezeScenarios.aFrozenWitchDrinksNothing(helper);
+    }
+
+    @GameTest(template = TEMPLATE, batch = "freezeItemUse", timeoutTicks = 200)
+    public void aFrozenMobFinishesNoItemUntilItsTurn(GameTestHelper helper) {
+        FreezeScenarios.aFrozenMobFinishesNoItemUntilItsTurn(helper);
+    }
+
+    @GameTest(template = TEMPLATE, batch = "freezeCreeperFuse", timeoutTicks = 200)
+    public void aFrozenCreepersFuseWaitsForItsTurn(GameTestHelper helper) {
+        FreezeScenarios.aFrozenCreepersFuseWaitsForItsTurn(helper);
+    }
+
     @GameTest(template = TEMPLATE, batch = "m2bToggle")
     public void freezeFlagOffThawsAndFreezesNothing(GameTestHelper helper) {
         FreezeScenarios.freezeFlagOffThawsAndFreezesNothing(helper);

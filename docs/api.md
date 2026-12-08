@@ -264,6 +264,10 @@ Turns.slowed(participant -> slowed(participant));
   `#initiative:immobilizing` starts its turns with no movement. Either ends a Dodge. Both tags are empty: a mod
   adds its own effects with a `data/initiative/tags/mob_effect/<tag>.json` of its own, as Critfall: Spells does
   for its incapacitated, paralyzed, restrained and unconscious.
+- **Effects in rounds.** In a fight a participant's mob effects keep to its turns (see
+  [turns](turns.md#effects-in-rounds)): as each of its turns starts, before the turn listeners hear it, every
+  effect lands once and `effect_round_ticks` (default 120) of its duration pass. An effect meant to last ten
+  rounds is given 1200 ticks, and one that runs out ends as the turn starts.
 - **Dodge** also gives advantage on DEX saves, through Critfall's `HazardRollEvent`.
 
 ## Mob turns

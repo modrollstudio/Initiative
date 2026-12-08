@@ -466,6 +466,10 @@ in sight. It fires through its own attack, so a stray's arrow still slows and a 
 crossbow first, but aimed straight at the target, since the roll decides whether it hits. Any arrow
 its own AI looses after that is refused: its attacks are spent.
 
+Anything else a mob launches is its ranged attack too: a witch's potion, a blaze's or ghast's
+fireball, a shulker's bullet. Its own AI throws it, and the first one on its turn spends the
+attack; any more are refused, off its turn too. So a witch throws one potion a turn.
+
 A mod can take over its own mobs' turns with a turn handler, which takes the mod's own actions,
 bonus actions and reactions through the same gate as a player's; see
 [mob turns in the API](api.md#mob-turns). A mob steered by a rider shares the rider's turn; see

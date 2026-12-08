@@ -29,7 +29,7 @@ public final class TurnOrderScenarios {
             new EncounterConfig(true, true, true, false, true, true, true, true, 1.0, 30.0, true);
     /** Freeze stays off here: M2a order semantics must hold without M2b's freeze in play. */
     private static final TurnConfig TURNS =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, false, Set.of(), true, true);
+            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, false, Set.of(), true, true, true, 120);
 
     private TurnOrderScenarios() {}
 
@@ -79,7 +79,7 @@ public final class TurnOrderScenarios {
     }
 
     public static void turnTimeoutAdvancesWithoutEndTurn(GameTestHelper helper) {
-        prepare(helper, new TurnConfig(true, 2, 2, 20.0, 12, false, false, false, Set.of(), true, true));
+        prepare(helper, new TurnConfig(true, 2, 2, 20.0, 12, false, false, false, Set.of(), true, true, true, 120));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
@@ -100,7 +100,7 @@ public final class TurnOrderScenarios {
      * table for a player's length. The player's own turn must be untouched by the short one.
      */
     public static void aMobsTurnTimesOutFasterThanAPlayers(GameTestHelper helper) {
-        prepare(helper, new TurnConfig(true, 200, 20, 20.0, 12, false, false, false, Set.of(), true, true));
+        prepare(helper, new TurnConfig(true, 200, 20, 20.0, 12, false, false, false, Set.of(), true, true, true, 120));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
