@@ -10,16 +10,9 @@ import net.minecraft.resources.ResourceLocation;
 import studio.modroll.initiative.api.ActionCost;
 import studio.modroll.initiative.api.ActionStatus;
 
-/**
- * Server-built view of what one player may do this turn: every registered action that exists for
- * them, whether it is available and why not, what it may be pointed at, and what is left of the
- * turn. The client renders this and nothing else — it decides nothing, which is what keeps a
- * mod-registered action working without a line of UI code.
- */
 public record ActionUiSnapshot(
         boolean yourTurn, List<Entry> entries, Budget budget, int turnSecondsRemaining, int turnSecondsTotal) {
 
-    /** What an action needs pointed at it, flattened for the wire. */
     public enum TargetKind {
         NONE,
         SELF,
@@ -47,7 +40,6 @@ public record ActionUiSnapshot(
         return entries.stream().filter(entry -> entry.id().equals(id)).findFirst();
     }
 
-    /** What is left of the turn's resources, for the budget readout. */
     public record Budget(
             boolean action, boolean bonusAction, boolean reaction, double movementRemaining, double movementBudget) {
 
@@ -65,10 +57,6 @@ public record ActionUiSnapshot(
                 Budget::new);
     }
 
-    /**
-     * One button. {@code unavailable} is the very status {@code ActionRegistry.invoke} would answer
-     * with, so the greyed reason and the refusal are always the same sentence.
-     */
     public record Entry(
             ResourceLocation id,
             ActionCost cost,

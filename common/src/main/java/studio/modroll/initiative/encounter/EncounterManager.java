@@ -47,11 +47,6 @@ import studio.modroll.initiative.turn.TurnEvents;
 import studio.modroll.initiative.turn.TurnTimeout;
 import studio.modroll.initiative.ui.ActionUiSync;
 
-/**
- * Server-side encounter tracking. Members are stored by UUID so every exit path (death, unload,
- * dimension change, flee, server stop) can release Critfall's suppression flag without needing the
- * entity to still exist.
- */
 public final class EncounterManager {
 
     public static final TagKey<EntityType<?>> NEVER_JOINS = TagKey.create(
@@ -59,9 +54,11 @@ public final class EncounterManager {
 
     private static final Map<ServerLevel, List<Encounter>> ACTIVE = new HashMap<>();
     private static final int MARKER_INTERVAL_TICKS = 5;
-
-    /** The mob springing an ambush, while the fight it starts forms. */
-    private static Mob ambusher;
+    private static final double MARKER_HEIGHT_ABOVE_HEAD = 0.4;
+    private static final int MARKER_PARTICLE_COUNT = 2;
+    private static final double MARKER_SPREAD_SIDEWAYS = 0.2;
+    private static final double MARKER_SPREAD_UP = 0.1;
+    private static final double MARKER_PARTICLE_SPEED = 0.0;
 
     private EncounterManager() {}
 
@@ -92,82 +89,63 @@ public final class EncounterManager {
         Encounter existing = encounterContaining(level, attacker.getUUID())
                 .or(() -> encounterContaining(level, victim.getUUID()))
                 .orElse(null);
-        boolean intoItsFight = existing != null && existing.contains(hostile.getUUID());
-        if (!(intoItsFight || triggers(hostile, player, config)) || !hostile.isAlive() || !attacker.isAlive()) {
+        boolean hostileAlreadyFighting = existing != null && existing.contains(hostile.getUUID());
+        boolean fightOn = hostileAlreadyFighting || startsFight(hostile, player, config);
+        if (!fightOn || !hostile.isAlive() || !attacker.isAlive()) {
             return;
         }
         if (existing != null) {
-            // From outside a fight that had already begun: a hit on someone who joined this very tick
-            // is part of the fight forming — two players focusing one mob — and costs no turn.
-            boolean fromOutside = !existing.contains(attacker.getUUID())
+            boolean attackedIntoRunningFight = !existing.contains(attacker.getUUID())
                     && existing.joinedBefore(victim.getUUID(), level.getGameTime());
-            join(level, existing, attacker, fromOutside);
-            join(level, existing, victim, false);
-            noteAggression(existing, attacker, victim, delivery, fromOutside);
+            if (attackedIntoRunningFight) {
+                joinHavingActed(level, existing, attacker);
+            } else {
+                join(level, existing, attacker);
+            }
+            join(level, existing, victim);
+            noteAggression(existing, attacker, victim, delivery, attackedIntoRunningFight);
             return;
         }
-        Encounter encounter = new Encounter(victim.position());
-        ACTIVE.computeIfAbsent(level, l -> new ArrayList<>()).add(encounter);
-        join(level, encounter, attacker, false);
-        join(level, encounter, victim, false);
+        Encounter encounter = startEncounter(level, victim);
+        join(level, encounter, attacker);
+        join(level, encounter, victim);
         noteAggression(encounter, attacker, victim, delivery, false);
         pullInRadius(level, encounter, config.triggerRadius());
     }
 
-    /**
-     * An attack that reached a participant is what put its attacker in the fight — proximity had
-     * nothing to do with it — so the fight remembers that and stops measuring the attacker against
-     * the leave radius. That holds for anyone who attacked their way in from outside the fight,
-     * mob or player, melee or ranged, and for a hostile shooting in from outside the bubble. Both
-     * ends must be in this fight: an attack into someone else's, or one the one-encounter guard
-     * turned away, buys the attacker nothing.
-     */
     private static void noteAggression(
             Encounter encounter,
             LivingEntity attacker,
             LivingEntity victim,
             AttackDelivery delivery,
-            boolean fromOutside) {
+            boolean attackedIntoRunningFight) {
         if (!encounter.contains(attacker.getUUID()) || !encounter.contains(victim.getUUID())) {
             return;
         }
-        if (fromOutside || isRanged(delivery) && encounter.side(attacker.getUUID()) == Encounter.Side.HOSTILE) {
+        boolean hostileShootingIn = isRanged(delivery) && encounter.side(attacker.getUUID()) == Encounter.Side.HOSTILE;
+        if (attackedIntoRunningFight || hostileShootingIn) {
             encounter.markAggressor(attacker.getUUID());
         }
     }
 
-    /** Critfall's own split: a bow or a thrown trident is ranged, an explosion or a touch is not. */
     private static boolean isRanged(AttackDelivery delivery) {
         return delivery == AttackDelivery.PROJECTILE || delivery == AttackDelivery.THROWN;
     }
 
-    /**
-     * An always-hostile mob triggers exactly as it always has. A neutral one triggers only once it
-     * is already hostile toward this player — the mob that swung at you, or the one you provoked a
-     * moment ago — which is what keeps a hit cow out of initiative. None of that is asked of a mob
-     * already in a fight ({@link #onCombat} skips it): a player who trades blows with one joins its
-     * fight, which is the only way in against a provoked iron golem frozen off its turn, since its
-     * AI can never turn on the newcomer.
-     */
-    private static boolean triggers(LivingEntity hostile, Player player, EncounterConfig config) {
+    private static boolean startsFight(LivingEntity hostile, Player player, EncounterConfig config) {
         if (neverJoins(hostile)) {
             return false;
         }
-        return hostile instanceof Enemy
-                || config.triggerOnProvokedNeutral()
-                        && hostile instanceof Mob mob
-                        && Provocation.isProvokedBy(mob, player);
+        boolean provokedNeutral = config.triggerOnProvokedNeutral()
+                && hostile instanceof Mob mob
+                && Provocation.isProvokedBy(mob, player);
+        return hostile instanceof Enemy || provokedNeutral;
     }
 
     private static boolean neverJoins(LivingEntity entity) {
         return entity.getType().is(NEVER_JOINS);
     }
 
-    /**
-     * A mob springs a fight on {@code target}: it forms at the target with the mob hidden, and the
-     * other side that joins as it forms is surprised. With the target already fighting, the mob joins
-     * that fight hidden and surprises nobody. False when no fight was started.
-     */
     public static boolean ambush(Mob mob, Player target) {
         if (!(mob.level() instanceof ServerLevel level)) {
             return false;
@@ -183,39 +161,26 @@ public final class EncounterManager {
             return false;
         }
         Encounter existing = encounterContaining(level, target.getUUID()).orElse(null);
-        Encounter encounter = existing != null ? existing : new Encounter(target.position());
+        Encounter encounter = existing != null ? existing : startEncounter(level, target);
+        Optional<Mob> ambusher = Optional.of(mob);
+        join(level, encounter, mob, ambusher);
         if (existing == null) {
-            ACTIVE.computeIfAbsent(level, l -> new ArrayList<>()).add(encounter);
-        }
-        ambusher = mob;
-        try {
-            join(level, encounter, mob, false);
-            if (existing == null) {
-                join(level, encounter, target, false);
-                pullInRadius(level, encounter, config.triggerRadius());
-            }
-        } finally {
-            ambusher = null;
+            join(level, encounter, target, ambusher);
+            pullInRadius(level, encounter, config.triggerRadius(), ambusher);
         }
         return true;
     }
 
-    /**
-     * A logged-out player leaves the encounter at once rather than waiting for the tick that would
-     * notice their entity is gone: their turn passes on, their conditions are dropped and Critfall's
-     * suppression is released, so nothing of theirs can outlive the session. Reconnecting puts them
-     * back in the world outside the encounter; a fresh attack forms or joins one again.
-     */
+    private static Encounter startEncounter(ServerLevel level, Entity center) {
+        Encounter encounter = new Encounter(center.position());
+        ACTIVE.computeIfAbsent(level, l -> new ArrayList<>()).add(encounter);
+        return encounter;
+    }
+
     public static void playerDisconnected(ServerLevel level, UUID player) {
         encounterContaining(level, player).ifPresent(encounter -> removeParticipant(level, encounter, player));
     }
 
-    /**
-     * A player who changed dimension — a command, a portal, another mod's travel — leaves the fight in
-     * the level they left the same way a disconnect does, at once and with their client's bar and
-     * strip cleared. A mob that travels, or a player who dies and respawns elsewhere, is dropped by
-     * the next tick's sweep, which takes the same exit; this only spares the player a tick.
-     */
     public static void playerChangedDimension(ServerLevel from, UUID player) {
         playerDisconnected(from, player);
     }
@@ -247,7 +212,7 @@ public final class EncounterManager {
                 Concealment.loseTrack(level, encounter);
             }
             if (lostTrack || encounter.isOver()) {
-                TurnEvents.over(level, encounter);
+                TurnEvents.endStartedTurn(level, encounter);
                 TurnOrderSync.encounterEnding(level, encounter);
                 ActionUiSync.encounterEnding(level, encounter);
                 releaseAll(level, encounter);
@@ -264,6 +229,7 @@ public final class EncounterManager {
                 ActionEconomy.tick(level, encounter);
                 SkippedTurns.announce(level, encounter);
                 applyFreeze(level, encounter, turns);
+                markActingEntity(level, encounter, turns);
                 Concealment.reconcile(level, encounter);
                 OffTurnRestriction.reconcile(level, encounter, turns);
                 TurnOrderSync.sync(level, encounter);
@@ -305,37 +271,45 @@ public final class EncounterManager {
                 .findFirst();
     }
 
-    /**
-     * An entity belongs to exactly one encounter, so one already fighting elsewhere is left alone.
-     * One that joins by attacking someone already here has spent this round's turn on that attack:
-     * if its slot is still to come this round, the order passes over it once, and the hit itself is
-     * left to be rolled as that turn's attack ({@code OpeningAttacks}).
-     */
-    private static void join(ServerLevel level, Encounter encounter, LivingEntity entity, boolean havingActed) {
-        if (encounter.contains(entity.getUUID())
-                || encounterContaining(level, entity.getUUID()).isPresent()) {
-            return;
+    private static void join(ServerLevel level, Encounter encounter, LivingEntity entity) {
+        join(level, encounter, entity, Optional.empty());
+    }
+
+    private static void join(ServerLevel level, Encounter encounter, LivingEntity entity, Optional<Mob> ambusher) {
+        admit(level, encounter, entity, ambusher).ifPresent(encounter.turnOrder()::insert);
+    }
+
+    private static void joinHavingActed(ServerLevel level, Encounter encounter, LivingEntity attacker) {
+        admit(level, encounter, attacker, Optional.empty()).ifPresent(entry -> {
+            encounter.turnOrder().insertHavingActed(entry);
+            encounter.markOpeningAttack(attacker.getUUID());
+        });
+    }
+
+    private static Optional<InitiativeEntry> admit(
+            ServerLevel level, Encounter encounter, LivingEntity entity, Optional<Mob> ambusher) {
+        boolean alreadyFighting = encounter.contains(entity.getUUID())
+                || encounterContaining(level, entity.getUUID()).isPresent();
+        if (alreadyFighting) {
+            return Optional.empty();
         }
-        Encounter.Side side = entity instanceof Player ? Encounter.Side.PLAYER : Encounter.Side.HOSTILE;
-        encounter.add(entity.getUUID(), side, entity.level().getGameTime());
+        encounter.add(entity.getUUID(), sideOf(entity), entity.level().getGameTime());
         RollService.suppress(entity);
-        if (entity instanceof Mob mob && (mob == ambusher || CustomMobTurns.joinsHidden(mob))) {
+        boolean isTheAmbusher = ambusher.filter(entity::equals).isPresent();
+        if (entity instanceof Mob mob && (isTheAmbusher || CustomMobTurns.joinsHidden(mob))) {
             joinHidden(encounter, mob);
         }
         TurnConfig turns = InitiativeConfig.turns();
         if (!turns.enabled()) {
-            return;
+            return Optional.empty();
         }
-        InitiativeEntry entry = rollInitiative(entity, turns, surprised(encounter, entity));
-        if (havingActed) {
-            encounter.turnOrder().insertHavingActed(entry);
-            encounter.markOpeningAttack(entity.getUUID());
-        } else {
-            encounter.turnOrder().insert(entry);
-        }
+        return Optional.of(rollInitiative(entity, turns, surprised(encounter, entity, ambusher)));
     }
 
-    /** Hidden the way the Hide action hides: on a Stealth roll with Checks, which keeps its total, as it stands without. */
+    private static Encounter.Side sideOf(LivingEntity entity) {
+        return entity instanceof Player ? Encounter.Side.PLAYER : Encounter.Side.HOSTILE;
+    }
+
     private static void joinHidden(Encounter encounter, Mob mob) {
         if (!Concealment.active()) {
             return;
@@ -348,18 +322,19 @@ public final class EncounterManager {
                 .ifPresent(stealth -> encounter.flags().setHidden(mob.getUUID(), stealth.total()));
     }
 
-    /**
-     * Caught by an ambush as its fight forms: on the other side from the ambusher, unless, with
-     * Checks, its passive Perception meets the ambusher's Stealth total.
-     */
-    private static boolean surprised(Encounter encounter, LivingEntity entity) {
-        if (ambusher == null
-                || !InitiativeConfig.encounters().surprise()
-                || encounter.side(entity.getUUID()) == encounter.side(ambusher.getUUID())) {
+    private static boolean surprised(Encounter encounter, LivingEntity entity, Optional<Mob> ambusher) {
+        if (ambusher.isEmpty() || !InitiativeConfig.encounters().surprise()) {
             return false;
         }
-        Integer stealth = encounter.flags().hiddenStealth().get(ambusher.getUUID());
-        return stealth == null || !ChecksIntegration.active() || ChecksBridge.passivePerception(entity) < stealth;
+        UUID ambusherId = ambusher.get().getUUID();
+        boolean onTheAmbushersSide = encounter.side(entity.getUUID()) == encounter.side(ambusherId);
+        if (onTheAmbushersSide) {
+            return false;
+        }
+        return Optional.ofNullable(encounter.flags().hiddenStealth().get(ambusherId))
+                .filter(stealth -> ChecksIntegration.active())
+                .map(stealth -> ChecksBridge.passivePerception(entity) < stealth)
+                .orElse(true);
     }
 
     private static InitiativeEntry rollInitiative(LivingEntity entity, TurnConfig turns, boolean surprised) {
@@ -373,7 +348,6 @@ public final class EncounterManager {
         return new InitiativeEntry(entity.getUUID(), roll.total() + bonus, bonus);
     }
 
-    /** With Checks, the entity's Dexterity modifier, which may be negative; without, its movement-speed bonus. */
     private static int initiativeBonus(LivingEntity entity, TurnConfig turns) {
         if (ChecksIntegration.enabled()) {
             return ChecksBridge.dexterityModifier(entity);
@@ -381,11 +355,6 @@ public final class EncounterManager {
         return InitiativeDerivation.bonus(entity.getAttributeValue(Attributes.MOVEMENT_SPEED), turns);
     }
 
-    /**
-     * A mob that turned on someone joins the fight on the tick after it did, rather than from
-     * inside the goal that was setting its target. The provoking hit itself has already landed in
-     * real time by then, exactly as it does for an always-hostile mob.
-     */
     private static void formProvokedEncounters(ServerLevel level, EncounterConfig config) {
         for (UUID provoked : Provocation.drainPending(level)) {
             if (!(level.getEntity(provoked) instanceof Mob mob)
@@ -416,23 +385,21 @@ public final class EncounterManager {
         Encounter existing = encounterContaining(level, player.getUUID()).orElse(null);
         if (existing != null) {
             if (existing.isWithin(mob.position(), config.triggerRadius())) {
-                join(level, existing, mob, false);
+                join(level, existing, mob);
             }
             return;
         }
-        Encounter encounter = new Encounter(mob.position());
-        ACTIVE.computeIfAbsent(level, l -> new ArrayList<>()).add(encounter);
-        join(level, encounter, player, false);
-        join(level, encounter, mob, false);
+        Encounter encounter = startEncounter(level, mob);
+        join(level, encounter, player);
+        join(level, encounter, mob);
         pullInRadius(level, encounter, config.triggerRadius());
     }
 
-    /**
-     * The radius sweep, run when a fight forms and on every tick after: whoever belongs in the fight
-     * and stands inside the bubble joins it, rolling initiative into the running order as they do.
-     * Anyone already fighting elsewhere is left where they are.
-     */
     private static void pullInRadius(ServerLevel level, Encounter encounter, double radius) {
+        pullInRadius(level, encounter, radius, Optional.empty());
+    }
+
+    private static void pullInRadius(ServerLevel level, Encounter encounter, double radius, Optional<Mob> ambusher) {
         AABB box = AABB.ofSize(encounter.center(), radius * 2, radius * 2, radius * 2);
         for (LivingEntity entity : level.getEntitiesOfClass(
                 LivingEntity.class,
@@ -441,19 +408,10 @@ public final class EncounterManager {
                         && encounter.isWithin(entity.position(), radius)
                         && belongsInFight(level, encounter, entity)
                         && encounterContaining(level, entity.getUUID()).isEmpty())) {
-            join(level, encounter, entity, false);
+            join(level, encounter, entity, ambusher);
         }
     }
 
-    /**
-     * The whole party rolls initiative: a player inside the bubble is pulled in with the fight, and
-     * one who walks in later joins mid-fight — unless they are only watching (spectator) or outside
-     * the rules (creative), or {@code pull_nearby_players} is off and attacking is the only way in.
-     * Always-hostile mobs are pulled in the same way; a neutral one only once it is hostile toward a
-     * player already fighting here — so an angry wolf that walks into the bubble joins and the sheep
-     * next to it does not. Players and always-hostile mobs must also see the fight; the wolf needs
-     * no sight, since its anger already ties it to the fight.
-     */
     private static boolean belongsInFight(ServerLevel level, Encounter encounter, LivingEntity entity) {
         if (neverJoins(entity)) {
             return false;
@@ -464,16 +422,13 @@ public final class EncounterManager {
                     && !player.isCreative()
                     && seesTheFight(level, encounter, player);
         }
-        return entity instanceof Enemy && seesTheFight(level, encounter, entity)
-                || InitiativeConfig.encounters().triggerOnProvokedNeutral()
-                        && entity instanceof Mob mob
-                        && isProvokedByAPlayerHere(level, encounter, mob);
+        boolean hostileThatSeesIt = entity instanceof Enemy && seesTheFight(level, encounter, entity);
+        boolean provokedNeutral = InitiativeConfig.encounters().triggerOnProvokedNeutral()
+                && entity instanceof Mob mob
+                && isProvokedByAPlayerHere(level, encounter, mob);
+        return hostileThatSeesIt || provokedNeutral;
     }
 
-    /**
-     * Vanilla's own eye-to-eye raycast, called directly rather than through {@code Sensing}: that
-     * cache only refreshes on an AI step, which a frozen or no-AI mob never takes.
-     */
     private static boolean seesTheFight(ServerLevel level, Encounter encounter, LivingEntity entity) {
         if (!InitiativeConfig.encounters().requireLineOfSight()) {
             return true;
@@ -500,35 +455,27 @@ public final class EncounterManager {
 
     private static void releaseInvalidMembers(ServerLevel level, Encounter encounter, double leaveRadius) {
         for (UUID participant : encounter.participants()) {
-            Entity entity = level.getEntity(participant);
-            boolean valid = entity != null
-                    && entity.isAlive()
-                    && (encounter.isWithin(entity.position(), leaveRadius)
-                            || stillAttackingTheFight(level, encounter, entity))
-                    && stillHostile(level, encounter, entity);
-            if (!valid) {
+            if (!stillBelongs(level, encounter, level.getEntity(participant), leaveRadius)) {
                 removeParticipant(level, encounter, participant);
             }
         }
     }
 
-    /**
-     * The distance exit means "you left the fight", which is not what a skeleton plinking away from
-     * thirty blocks has done, nor a zombie that came at a player standing near the bubble's edge —
-     * so a participant that attacked its way in keeps its place while it still has someone here in
-     * its sights. Without the hold the sweep dropped such an attacker on the very tick it joined,
-     * and its next hit landed in real time and joined it all over again. A mob's sights are read the
-     * same way the neutral leave path reads them, concealment stand-down included: a hider is why
-     * the sights dropped. A player has no target to read, so theirs are whatever hostile here is
-     * within a ranged attack's long range. Losing them hands the attacker back to the leave radius,
-     * and so does turning the flag off, within a tick either way.
-     */
+    private static boolean stillBelongs(ServerLevel level, Encounter encounter, Entity entity, double leaveRadius) {
+        if (entity == null || !entity.isAlive()) {
+            return false;
+        }
+        boolean inTheFight =
+                encounter.isWithin(entity.position(), leaveRadius) || stillAttackingTheFight(level, encounter, entity);
+        return inTheFight && stillHostile(level, encounter, entity);
+    }
+
     private static boolean stillAttackingTheFight(ServerLevel level, Encounter encounter, Entity entity) {
         if (!InitiativeConfig.encounters().holdRangedAttackers() || !encounter.isAggressor(entity.getUUID())) {
             return false;
         }
         if (entity instanceof Mob mob) {
-            return Concealment.holdsNeutralsInTheFight(encounter) || isProvokedByAPlayerHere(level, encounter, mob);
+            return Concealment.anyPlayerHiding(encounter) || isProvokedByAPlayerHere(level, encounter, mob);
         }
         return entity instanceof Player player && hostileWithinRange(level, encounter, player);
     }
@@ -546,33 +493,17 @@ public final class EncounterManager {
         return false;
     }
 
-    /**
-     * A former neutral is in the fight only while it is still hostile to a player in it: anger that
-     * runs out is a leave path like fleeing the bubble, and it takes the same exit. Players and
-     * always-hostile mobs are never asked — a husk that loses sight of you is still a husk. While
-     * someone in the fight is hidden the question cannot be answered honestly — concealment is what
-     * took the target — so the exit stands down until they are seen again.
-     */
     private static boolean stillHostile(ServerLevel level, Encounter encounter, Entity entity) {
         if (!InitiativeConfig.encounters().triggerOnProvokedNeutral()
                 || !(entity instanceof Mob mob)
                 || !Provocation.isNeutral(mob)) {
             return true;
         }
-        return Concealment.holdsNeutralsInTheFight(encounter) || isProvokedByAPlayerHere(level, encounter, mob);
+        return Concealment.anyPlayerHiding(encounter) || isProvokedByAPlayerHere(level, encounter, mob);
     }
 
-    /**
-     * The one exit path for a single participant: suppression released, AI thawed, both client views
-     * cleared and every per-encounter flag it held — including a grapple in either direction —
-     * dropped by {@link Encounter#remove}.
-     */
     private static void removeParticipant(ServerLevel level, Encounter encounter, UUID participant) {
-        CombatSuppression.release(participant);
-        AiFreeze.thaw(participant);
-        OffTurnRestriction.release(level, participant);
-        Concealment.reveal(participant);
-        Launches.forget(participant);
+        releaseHolds(level, participant);
         TurnOrderSync.participantRemoved(level, encounter, participant);
         ActionUiSync.participantRemoved(level, encounter, participant);
         encounter.remove(participant);
@@ -580,20 +511,19 @@ public final class EncounterManager {
 
     private static void releaseAll(ServerLevel level, Encounter encounter) {
         for (UUID participant : encounter.participants()) {
-            CombatSuppression.release(participant);
-            AiFreeze.thaw(participant);
-            OffTurnRestriction.release(level, participant);
-            Concealment.reveal(participant);
-            Launches.forget(participant);
+            releaseHolds(level, participant);
             encounter.remove(participant);
         }
     }
 
-    /**
-     * A mount steered by its mob rider acts on the rider's turn: the rider steers through the
-     * mount's navigation, which only moves while both are awake. A pair that splits, or the toggle
-     * turned off, gives the mount its own turns again from the next round.
-     */
+    private static void releaseHolds(ServerLevel level, UUID participant) {
+        CombatSuppression.release(participant);
+        AiFreeze.thaw(participant);
+        OffTurnRestriction.release(level, participant);
+        Concealment.reveal(participant);
+        Launches.forget(participant);
+    }
+
     private static void pairMounts(ServerLevel level, Encounter encounter, TurnConfig turns) {
         for (UUID participant : encounter.participants()) {
             if (turns.mountsActWithRiders()
@@ -607,56 +537,41 @@ public final class EncounterManager {
         }
     }
 
-    /**
-     * Reconciles freeze state against the turn every tick: all mob participants except the acting
-     * ones are frozen, the acting ones and excluded types thaw. The acting mob's real-time window is
-     * bounded by the action economy — once its movement budget is gone it freezes in place too.
-     * Reconciliation instead of transition events means a flipped config flag or a swapped turn
-     * heals within one tick, and no exit path can strand a frozen mob that is still ticked here.
-     * Players are never frozen: a human sends input instead of running an AI, so
-     * {@link OffTurnRestriction} holds them off-turn instead.
-     */
     private static void applyFreeze(ServerLevel level, Encounter encounter, TurnConfig turns) {
         boolean freezeActive = turns.enabled() && turns.freezeEnabled();
-        UUID current = encounter.turnOrder().currentTurn().orElse(null);
         for (UUID participant : encounter.participants()) {
-            boolean acting = encounter.turnOrder().isActing(participant);
-            if (!freezeActive || (acting && !ActionEconomy.actingMovementExhausted(level, encounter))) {
-                AiFreeze.thaw(participant);
-                continue;
-            }
-            if (level.getEntity(participant) instanceof Mob mob && !AiFreeze.isExcluded(mob, turns)) {
+            if (freezeActive && staysFrozen(level, encounter, participant, turns)) {
                 AiFreeze.freeze(participant);
             } else {
                 AiFreeze.thaw(participant);
             }
         }
-        if (turns.enabled()
-                && turns.actingMarkerEnabled()
-                && current != null
-                && !Concealment.hiddenFromPlayers(encounter, current)) {
-            markActingEntity(level, current);
-        }
     }
 
-    /** An in-world particle hint above whoever is acting, beside the turn HUD rather than instead of it. */
-    private static void markActingEntity(ServerLevel level, UUID current) {
-        if (level.getGameTime() % MARKER_INTERVAL_TICKS != 0) {
+    private static boolean staysFrozen(ServerLevel level, Encounter encounter, UUID participant, TurnConfig turns) {
+        boolean mayMove =
+                encounter.turnOrder().isActing(participant) && !ActionEconomy.actingMovementExhausted(level, encounter);
+        return !mayMove && level.getEntity(participant) instanceof Mob mob && AiFreeze.freezes(mob, turns);
+    }
+
+    private static void markActingEntity(ServerLevel level, Encounter encounter, TurnConfig turns) {
+        if (!turns.enabled() || !turns.actingMarkerEnabled() || level.getGameTime() % MARKER_INTERVAL_TICKS != 0) {
             return;
         }
-        Entity entity = level.getEntity(current);
-        if (entity == null) {
-            return;
-        }
-        level.sendParticles(
-                ParticleTypes.HAPPY_VILLAGER,
-                entity.getX(),
-                entity.getY() + entity.getBbHeight() + 0.4,
-                entity.getZ(),
-                2,
-                0.2,
-                0.1,
-                0.2,
-                0.0);
+        encounter
+                .turnOrder()
+                .currentTurn()
+                .filter(acting -> !Concealment.hiddenFromPlayers(encounter, acting))
+                .map(level::getEntity)
+                .ifPresent(acting -> level.sendParticles(
+                        ParticleTypes.HAPPY_VILLAGER,
+                        acting.getX(),
+                        acting.getY() + acting.getBbHeight() + MARKER_HEIGHT_ABOVE_HEAD,
+                        acting.getZ(),
+                        MARKER_PARTICLE_COUNT,
+                        MARKER_SPREAD_SIDEWAYS,
+                        MARKER_SPREAD_UP,
+                        MARKER_SPREAD_SIDEWAYS,
+                        MARKER_PARTICLE_SPEED));
     }
 }

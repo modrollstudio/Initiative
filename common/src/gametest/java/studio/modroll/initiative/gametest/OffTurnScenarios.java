@@ -1,7 +1,6 @@
 package studio.modroll.initiative.gametest;
 
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -29,47 +28,39 @@ import studio.modroll.initiative.encounter.EncounterManager;
 import studio.modroll.initiative.turn.OffTurnRestriction;
 import studio.modroll.initiative.turn.TurnOrder;
 
-/**
- * The off-turn player hold. A player is not an AI to freeze, so the hold is observed the way a
- * player would feel it: the movement-speed attribute the client obeys, the pull-back that undoes a
- * step taken anyway, and the refusal every world-interaction hook shares. The player always rolls a
- * natural 20 and hands the turn to the husk, so the held participant is a human off its turn.
- */
 public final class OffTurnScenarios {
 
-    private static final EncounterConfig TIGHT_BUBBLE =
-            new EncounterConfig(true, true, true, false, true, true, true, true, 1.0, 8.0, true);
-    private static final TurnConfig RESTRICT_ON =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, true, Set.of(), true, true, true, 120);
-    private static final TurnConfig RESTRICT_OFF =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, false, Set.of(), true, true, true, 120);
-    /**
-     * A movement budget far larger than any step taken here: these scenarios walk the acting player
-     * repeatedly, and an exhausted budget would revert it for reasons that have nothing to do with
-     * the hold under test.
-     */
-    private static final ActionConfig ACTIONS = new ActionConfig(
-            true, 100.0, true, true, true, 4.0, false, true, true, true, true, true, true, true, 3.0, 0, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
+    private static final EncounterConfig TIGHT_BUBBLE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("trigger_radius", 1.0)
+            .with("leave_radius", 8.0)
+            .build();
+    private static final TurnConfig RESTRICT_ON = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 1000)
+            .with("freeze_enabled", false)
+            .with("acting_marker_enabled", false)
+            .build();
+    private static final TurnConfig RESTRICT_OFF = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 1000)
+            .with("freeze_enabled", false)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .build();
+    private static final ActionConfig ACTIONS =
+            TestConfigs.actions().with("movement_budget_blocks", 100.0).build();
 
     private static final CoverConfig PLACEMENT_COSTS_MOVEMENT =
-            new CoverConfig(false, 2, 5, 0.5, 0.75, true, true, 1.0);
+            TestConfigs.cover().with("enabled", false).build();
 
-    /** Along x only: drifting diagonally would walk the player into the husk's reach and end its turn. */
     private static final double DRIFT = 3.0;
 
-    /**
-     * A pool one block wide at the plot's spawn column. A water source stays a source whatever is
-     * under it, and the ring keeps it from spreading, so the fluid the scenarios need is exactly the
-     * block the player stands in — the framework does not clear a plot between tests, and water that
-     * flowed would outlive the scenario that placed it.
-     */
     private static final BlockPos POOL = new BlockPos(1, 2, 1);
 
     private static final List<BlockPos> POOL_RIM =
             List.of(new BlockPos(0, 2, 1), new BlockPos(2, 2, 1), new BlockPos(1, 2, 0), new BlockPos(1, 2, 2));
 
-    /** Feet in the middle of the pool block, so the sink below stays inside the same fluid block. */
     private static final double POOL_FEET_Y = 2.5;
 
     private static final double SINK = 0.4;
@@ -96,7 +87,6 @@ public final class OffTurnScenarios {
                 .thenSucceed();
     }
 
-    /** In a fluid the free vertical of the pull-back is a slow sink, so the anchor holds the height too. */
     public static void aHeldPlayerDoesNotSinkInAFluid(GameTestHelper helper) {
         prepare(helper, RESTRICT_ON);
         fillPool(helper);
@@ -122,7 +112,6 @@ public final class OffTurnScenarios {
                 .thenSucceed();
     }
 
-    /** The same drop out of a fluid is kept, because gravity is what the free vertical is for. */
     public static void aHeldPlayerOutOfAFluidStillFalls(GameTestHelper helper) {
         prepare(helper, RESTRICT_ON);
         Player player = ScenarioSupport.spawnPlayer(helper, 1.5, 1.5);
@@ -164,7 +153,6 @@ public final class OffTurnScenarios {
                 .thenSucceed();
     }
 
-    /** The one predicate every loader's break/place/use/interact hook asks before it cancels. */
     public static void offTurnWorldInteractionIsRefused(GameTestHelper helper) {
         prepare(helper, RESTRICT_ON);
         InitiativeConfig.overrideCoverForTesting(PLACEMENT_COSTS_MOVEMENT);
@@ -177,7 +165,7 @@ public final class OffTurnScenarios {
                 .thenExecuteAfter(2, () -> {
                     requireCurrent(helper, player, player);
                     requireInteraction(helper, player, true, "the acting player");
-                    if (!BlockPlacement.onPlaceAttempt(helper.getLevel(), player)) {
+                    if (!BlockPlacement.allowsPlacement(helper.getLevel(), player)) {
                         helper.fail("placing on your own turn with movement left must still be allowed");
                     }
                     passTurnToTheHusk(helper, player, husk);
@@ -189,14 +177,6 @@ public final class OffTurnScenarios {
                 .thenSucceed();
     }
 
-    /**
-     * The playtest bug: the off-turn refusal turned the load away on the server while the client,
-     * which acts on a use before the server answers, showed the crossbow loaded — and on the player's
-     * own turn the click that should have fired started a load nobody finished. Loading is readying,
-     * so it now goes through off turn; firing still waits. A mock server player, because only a real
-     * use reaches the loaders' hooks. Holding the draw to full charge is played as one release with
-     * no time left, which is what a full-length hold amounts to.
-     */
     public static void aCrossbowLoadedOffTurnFiresOnYourTurn(GameTestHelper helper) {
         prepare(helper, RESTRICT_ON);
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
@@ -283,7 +263,6 @@ public final class OffTurnScenarios {
                 .thenSucceed();
     }
 
-    /** Leaving is checked before the hold is reapplied, so a player dragged out is let go, not pulled back. */
     public static void leavingTheBubbleReleasesTheHold(GameTestHelper helper) {
         prepare(helper, RESTRICT_ON);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -476,7 +455,6 @@ public final class OffTurnScenarios {
         }
     }
 
-    /** Both halves of "free": the value the client walks at, and the modifier its camera keys off. */
     private static boolean movesAtItsOwnSpeed(Player player) {
         return !OffTurnRestriction.isRooted(player)
                 && player.getAttributeValue(Attributes.MOVEMENT_SPEED)
@@ -490,11 +468,6 @@ public final class OffTurnScenarios {
         }
     }
 
-    /**
-     * Positions are judged against half a block, not exactly: every step these scenarios take is
-     * whole blocks, so a fraction of one — the pull-back's own settling, a knockback — must not
-     * decide whether a step was kept or undone.
-     */
     private static void requireNear(GameTestHelper helper, Player player, Vec3 expected, String what) {
         Vec3 actual = player.position();
         if (Math.hypot(actual.x - expected.x, actual.z - expected.z) > 0.5) {
@@ -502,14 +475,12 @@ public final class OffTurnScenarios {
         }
     }
 
-    /** Heights are judged loosely for the same reason positions are, but tighter than the drop they judge. */
     private static void requireHeight(GameTestHelper helper, Player player, double expected, String what) {
         if (Math.abs(player.getY() - expected) > 0.15) {
             helper.fail(what + " must end up at height " + expected + " but was at " + player.getY());
         }
     }
 
-    /** A free vertical only ever takes a player further down, since gravity keeps pulling on the drop. */
     private static void requireNoHigherThan(GameTestHelper helper, Player player, double dropped, String what) {
         if (player.getY() > dropped + 0.15) {
             helper.fail(what + " must keep its drop to " + dropped + " but was back up at " + player.getY());

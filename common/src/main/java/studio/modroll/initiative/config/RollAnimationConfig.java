@@ -4,10 +4,6 @@ import static studio.modroll.initiative.config.ConfigValue.BOOLEAN;
 import static studio.modroll.initiative.config.ConfigValue.NON_NEGATIVE_INTEGER;
 import static studio.modroll.initiative.config.ConfigValue.POSITIVE_INTEGER;
 
-/**
- * The roll animation: how long the die tumbles, how long the settled result stays, how fast faces
- * flip, and whether the whole encounter watches the roll or only the one player in the exchange.
- */
 public record RollAnimationConfig(
         boolean enabled,
         int tumbleTicks,

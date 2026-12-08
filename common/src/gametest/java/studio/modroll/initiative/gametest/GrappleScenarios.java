@@ -1,7 +1,7 @@
 package studio.modroll.initiative.gametest;
 
 import java.util.List;
-import java.util.Set;
+import java.util.Optional;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
@@ -29,22 +29,27 @@ import studio.modroll.initiative.encounter.EncounterManager;
 import studio.modroll.initiative.ui.ActionUiSnapshot;
 import studio.modroll.initiative.ui.ActionUiSnapshots;
 
-/**
- * The unarmed grapple and the escape from it. A grapple is a condition with a lifetime, so these
- * scenarios care as much about how a hold ends — escaped, broken, dropped when a side leaves — as
- * about how it lands.
- */
 public final class GrappleScenarios {
 
-    private static final EncounterConfig TIGHT_BUBBLE =
-            new EncounterConfig(true, true, true, false, true, true, true, true, 1.0, 40.0, true);
-    private static final TurnConfig TURNS =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, false, Set.of(), true, true, true, 120);
-    private static final ActionConfig ACTIONS = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, false, true, true, true, true, true, true, false, 3.0, 0, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
-    private static final GrappleConfig GRAPPLE = new GrappleConfig(true, 3.0, 0, 0, 5.0, true, 0, 0);
-    private static final GrappleConfig GRAPPLE_OFF = new GrappleConfig(false, 3.0, 0, 0, 5.0, true, 0, 0);
+    private static final EncounterConfig TIGHT_BUBBLE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("trigger_radius", 1.0)
+            .with("leave_radius", 40.0)
+            .build();
+    private static final TurnConfig TURNS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 1000)
+            .with("freeze_enabled", false)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .build();
+    private static final ActionConfig ACTIONS = TestConfigs.actions()
+            .with("movement_budget_blocks", 6.0)
+            .with("opportunity_attack", false)
+            .build();
+    private static final GrappleConfig GRAPPLE = TestConfigs.grapple().build();
+    private static final GrappleConfig GRAPPLE_OFF =
+            TestConfigs.grapple().with("enabled", false).build();
 
     private static final List<Integer> PLAYER_FIRST = List.of(20, 1);
     private static final List<Integer> PLAYER_FIRST_TWO_HOSTILES = List.of(20, 5, 1);
@@ -69,7 +74,7 @@ public final class GrappleScenarios {
         if (!encounter.flags().isGrappled(husk.getUUID())) {
             helper.fail("a won grapple must leave the target grappled");
         }
-        if (!player.getUUID().equals(encounter.flags().grapplerOf(husk.getUUID()))) {
+        if (!encounter.flags().grapplerOf(husk.getUUID()).equals(Optional.of(player.getUUID()))) {
             helper.fail("the hold must record who is holding");
         }
         if (encounter.budget().actionAvailable()) {
@@ -100,7 +105,6 @@ public final class GrappleScenarios {
         helper.succeed();
     }
 
-    /** The hold is made with a hand, so a full grip cannot make one — and nothing is rolled. */
     public static void grappleWithBothHandsFullIsRejected(GameTestHelper helper) {
         prepare(helper, GRAPPLE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -132,7 +136,6 @@ public final class GrappleScenarios {
         helper.succeed();
     }
 
-    /** Speed 0: a held participant's turn begins with no movement to spend. */
     public static void grappledTargetHasNoMovementOnItsTurn(GameTestHelper helper) {
         prepare(helper, GRAPPLE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -151,7 +154,6 @@ public final class GrappleScenarios {
         helper.succeed();
     }
 
-    /** Escape exists only for someone who is held — the UI never offers it to anyone else. */
     public static void escapeIsOnlyOfferedWhileGrappled(GameTestHelper helper) {
         prepare(helper, GRAPPLE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -224,7 +226,6 @@ public final class GrappleScenarios {
         helper.succeed();
     }
 
-    /** No leaked conditions: the grappler leaving the encounter frees whoever it held. */
     public static void aGrapplerLeavingFreesItsTarget(GameTestHelper helper) {
         prepare(helper, GRAPPLE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -244,7 +245,6 @@ public final class GrappleScenarios {
                 .thenSucceed();
     }
 
-    /** Nothing holds across a room: knockback, a blink or a shove all break the hold on their own. */
     public static void aHoldBreaksBeyondItsDistance(GameTestHelper helper) {
         prepare(helper, GRAPPLE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);

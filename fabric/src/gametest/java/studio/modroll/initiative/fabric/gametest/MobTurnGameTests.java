@@ -5,7 +5,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import studio.modroll.initiative.gametest.MobTurnScenarios;
 
-/** Fabric registration shim: delegates to the shared {@link MobTurnScenarios} bodies. */
 public class MobTurnGameTests implements FabricGameTest {
 
     @GameTest(

@@ -11,7 +11,6 @@ import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import studio.modroll.initiative.Initiative;
 
-/** Reads {@code data/<namespace>/initiative/actions/<path>.json} into {@link ActionSettings} on every reload. */
 public class ActionSettingsLoader extends SimpleJsonResourceReloadListener {
 
     public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(Initiative.MOD_ID, "actions");

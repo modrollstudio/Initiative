@@ -8,7 +8,6 @@ import java.util.function.Supplier;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 
-/** What {@link Action.Builder} produces. Suppliers rather than values, so a config toggle is read per invocation. */
 record BuiltAction(
         ResourceLocation id,
         Supplier<ActionCost> costSupplier,

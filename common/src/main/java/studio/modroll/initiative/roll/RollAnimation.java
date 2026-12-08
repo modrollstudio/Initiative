@@ -9,14 +9,6 @@ import studio.modroll.critfall.api.combat.ContestResult;
 import studio.modroll.critfall.api.dice.RollDetail;
 import studio.modroll.critfall.api.dice.RollMode;
 
-/**
- * One resolved d20 roll, packaged for the client to replay as an animation. The value is already
- * decided and applied server-side — this is presentation only, and nothing in combat waits on it.
- * Every die comes from Critfall's {@link RollDetail}, so advantage and disadvantage carry both
- * naturals and the kept one; contests carry a roll per side, since Critfall has no contest readout.
- * Each side carries its roller's name: the whole encounter watches, so a die nobody at the exchange
- * threw still says whose it is.
- */
 public record RollAnimation(Kind kind, Roll actor, Optional<Roll> opponent) {
 
     public enum Kind {
@@ -51,7 +43,6 @@ public record RollAnimation(Kind kind, Roll actor, Optional<Roll> opponent) {
                 return new RollAnimation(kind, actor, opponent);
             });
 
-    /** Attack emphasis follows Critfall's own outcome, so a widened crit range stays its call. */
     public static RollAnimation attack(AttackResult result, String attacker) {
         Emphasis emphasis =
                 switch (result.outcome()) {
@@ -73,12 +64,10 @@ public record RollAnimation(Kind kind, Roll actor, Optional<Roll> opponent) {
         return new RollAnimation(Kind.INITIATIVE, roll(detail, roller), Optional.empty());
     }
 
-    /** An unopposed skill check, such as the Stealth roll a Hide makes with Checks. */
     public static RollAnimation check(RollDetail detail, String roller) {
         return new RollAnimation(Kind.CHECK, roll(detail, roller), Optional.empty());
     }
 
-    /** Outside an attack there is no Critfall outcome to read, so the die's own extremes carry the drama. */
     private static Roll roll(RollDetail detail, String roller) {
         Emphasis emphasis =
                 switch (detail.kept()) {

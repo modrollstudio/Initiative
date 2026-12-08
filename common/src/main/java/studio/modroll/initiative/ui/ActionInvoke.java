@@ -10,11 +10,6 @@ import studio.modroll.initiative.api.ActionRequest;
 import studio.modroll.initiative.api.ActionResult;
 import studio.modroll.initiative.api.ActionStatus;
 
-/**
- * The server end of a button click. It resolves what the click pointed at and hands it to
- * {@link ActionRegistry#invoke}, which is the same call the command makes: the UI is a second front
- * end, never a second set of rules. With the UI off, clicks are refused and only commands remain.
- */
 public final class ActionInvoke {
 
     private ActionInvoke() {}
@@ -28,7 +23,6 @@ public final class ActionInvoke {
         return result;
     }
 
-    /** The wire carries three raw doubles, so a crafted packet can point an action at nowhere. */
     static boolean isUsablePosition(Vec3 position) {
         return Double.isFinite(position.x) && Double.isFinite(position.y) && Double.isFinite(position.z);
     }

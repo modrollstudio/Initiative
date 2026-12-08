@@ -9,7 +9,6 @@ import studio.modroll.initiative.action.BuiltinActions;
 import studio.modroll.initiative.config.InitiativeConfig;
 import studio.modroll.initiative.encounter.EncounterManager;
 
-/** Loader-agnostic entrypoint. Each loader module calls {@link #init} once at mod construction. */
 public final class Initiative {
 
     public static final String MOD_ID = "initiative";
@@ -21,9 +20,6 @@ public final class Initiative {
     public static void init(Path configDir) {
         InitiativeConfig.load(configDir);
         BuiltinActions.registerAll();
-        // Fires before all of Critfall's gating (even for hits it will miss or cancel) and never
-        // for RollService.performAttack damage, so Initiative's own driven attacks cannot
-        // re-trigger detection.
         CritfallEvents.onCombatInteraction(
                 event -> EncounterManager.onCombat(event.attacker(), event.target(), event.delivery()));
         CritfallEvents.onHazardRoll(ActionEconomy::dodgeSave);

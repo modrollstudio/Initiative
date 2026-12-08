@@ -3,11 +3,6 @@ package studio.modroll.initiative.roll;
 import java.util.Optional;
 import studio.modroll.initiative.config.RollAnimationConfig;
 
-/**
- * The roll the local player is currently watching. Deliberately free of client-only imports:
- * payload registration references it on both dists, so it must be classloadable on a dedicated
- * server. A finished animation forgets itself the next time a frame is asked for.
- */
 public final class RollAnimationClientCache {
 
     private static final long MILLIS_PER_TICK = 50L;
@@ -35,7 +30,6 @@ public final class RollAnimationClientCache {
         return Optional.of(frame);
     }
 
-    /** True while dice are still cycling faces — the window in which the result must stay hidden. */
     public static boolean tumbling(long nowMillis, RollAnimationConfig config) {
         Playing playing = current;
         return playing != null && elapsedTicks(playing, nowMillis) < config.tumbleTicks();

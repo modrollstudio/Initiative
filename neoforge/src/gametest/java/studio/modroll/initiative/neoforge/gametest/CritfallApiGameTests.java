@@ -7,7 +7,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import studio.modroll.initiative.Initiative;
 import studio.modroll.initiative.gametest.CritfallApiScenarios;
 
-/** NeoForge registration shim: delegates to the shared {@link CritfallApiScenarios} bodies. */
 @GameTestHolder(Initiative.MOD_ID)
 @PrefixGameTestTemplate(false)
 public class CritfallApiGameTests {

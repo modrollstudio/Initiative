@@ -21,11 +21,6 @@ import studio.modroll.initiative.ui.ActionUiPayload;
 import studio.modroll.initiative.ui.client.ActionBarRenderer;
 import studio.modroll.initiative.ui.client.ActionUiInput;
 
-/**
- * The Fabric client wiring: payload receivers, the HUD render callback, the action-panel and End Turn keys, and
- * the tick that lets a targeting click be consumed before vanilla sees it. The drawing itself lives
- * in {@code common}'s {@code client} packages.
- */
 public final class InitiativeFabricClient implements ClientModInitializer {
 
     private static final KeyMapping ACTION_PANEL = new KeyMapping(

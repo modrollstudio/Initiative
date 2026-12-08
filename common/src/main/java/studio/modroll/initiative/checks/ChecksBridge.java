@@ -12,16 +12,9 @@ import studio.modroll.checks.api.Skill;
 import studio.modroll.critfall.api.combat.ContestResult;
 import studio.modroll.critfall.api.dice.RollDetail;
 
-/**
- * Every call Initiative makes into Checks. Call it only once {@link ChecksIntegration#active} is
- * true: this class names Checks types, so loading it without Checks installed fails. Checks rolls
- * every die through Critfall, so these rolls script and animate like any other. A check event
- * listener can cancel a roll, which then rolled nothing: these come back empty rather than as the
- * zero totals Checks reports for it.
- */
+// Names Checks types, so call it only behind ChecksIntegration.enabled() or active().
 public final class ChecksBridge {
 
-    /** A rolled check with no opponent: its d20s in the mode actually rolled, and its total. */
     public record Rolled(RollDetail roll, int total) {}
 
     private static final ResourceLocation ATHLETICS = skillId("athletics");
@@ -31,18 +24,15 @@ public final class ChecksBridge {
 
     private ChecksBridge() {}
 
-    /** A datapack can drop a standard skill; without one of these the flat rolls stand in. */
     static boolean skillsLoaded() {
         return Stream.of(ATHLETICS, ACROBATICS, STEALTH, PERCEPTION)
                 .allMatch(id -> ChecksApi.skill(id).isPresent());
     }
 
-    /** Shove and Grapple: the attacker's Athletics against the defender's Athletics or Acrobatics, whichever is higher. */
     public static Optional<ContestResult> athleticsContest(LivingEntity attacker, LivingEntity defender) {
         return rolled(ChecksApi.contest(attacker, skill(ATHLETICS), defender, athleticsOrAcrobatics(defender)));
     }
 
-    /** Escape: the escaper's Athletics or Acrobatics, whichever is higher, against the grappler's Athletics. */
     public static Optional<ContestResult> escapeContest(LivingEntity escaper, LivingEntity grappler) {
         return rolled(ChecksApi.contest(escaper, athleticsOrAcrobatics(escaper), grappler, skill(ATHLETICS)));
     }
@@ -58,10 +48,9 @@ public final class ChecksBridge {
     }
 
     static void addRestBlocker() {
-        ChecksApi.addRestBlocker(ChecksIntegration::blocksRest);
+        ChecksApi.addRestBlocker(ChecksIntegration::blocksShortRest);
     }
 
-    /** The modifier initiative adds: the entity's Dexterity. */
     public static int dexterityModifier(LivingEntity entity) {
         return ChecksApi.abilityModifier(entity, Ability.DEXTERITY);
     }

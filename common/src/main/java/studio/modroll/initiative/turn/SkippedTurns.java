@@ -7,11 +7,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import studio.modroll.initiative.encounter.Encounter;
 
-/**
- * Tells the table when the order passed over somebody who had already acted this round — an attacker
- * whose way into the fight was its turn. One line per skip, to every player in the encounter, on the
- * action bar like the other turn lines.
- */
 public final class SkippedTurns {
 
     public interface Sender {
@@ -23,12 +18,10 @@ public final class SkippedTurns {
 
     private SkippedTurns() {}
 
-    /** Test-scope only, mirroring the sync classes' sender overrides. */
     public static void overrideSenderForTesting(Sender override) {
         senderOverride = override;
     }
 
-    /** Test-scope only. */
     public static void clearSenderOverrideForTesting() {
         senderOverride = null;
     }

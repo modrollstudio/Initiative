@@ -25,7 +25,6 @@ class ChecksConfigTest {
                 .blockShortRests());
     }
 
-    /** A file written before the integration existed keeps it on, the same as a fresh install. */
     @Test
     void missingChecksObjectFallsBackToOn() {
         ConfigSource source = source("{}");
@@ -35,7 +34,6 @@ class ChecksConfigTest {
         assertReported(source, ConfigIssue.Kind.MISSING, "checks");
     }
 
-    /** A file from before Checks had rests keeps its other keys and blocks rests in a fight. */
     @Test
     void aFileWithoutBlockShortRestsBlocksThem() {
         ConfigSource source = source("{\"checks\": {\"enabled\": false}}");
@@ -60,7 +58,6 @@ class ChecksConfigTest {
                 .extraAttack());
     }
 
-    /** A file from before Extra Attack gives a class's attacks, as a fresh install does. */
     @Test
     void aFileWithoutExtraAttackGivesIt() {
         ConfigSource source = source("{\"checks\": {\"enabled\": true, \"block_short_rests\": false}}");

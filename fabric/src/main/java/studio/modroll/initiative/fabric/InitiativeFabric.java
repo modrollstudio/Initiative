@@ -1,5 +1,6 @@
 package studio.modroll.initiative.fabric;
 
+import java.util.Optional;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
@@ -53,13 +54,6 @@ import studio.modroll.initiative.ui.ActionUiPayload;
 import studio.modroll.initiative.ui.ActionUiSnapshot;
 import studio.modroll.initiative.ui.ActionUiSync;
 
-/**
- * The Fabric server-side wiring: every callback here translates one Fabric event into a call on the
- * loader-agnostic code in {@code common} and does nothing else. Where Fabric has no event — block
- * placement, the mob AI step, target acquisition, the overlay message, every player teleport, a
- * projectile entering the world, the rest of an arrow's hit — a mixin in {@code fabric.mixin} stands
- * in and says why.
- */
 public final class InitiativeFabric implements ModInitializer {
 
     @Override
@@ -85,19 +79,19 @@ public final class InitiativeFabric implements ModInitializer {
         ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register(
                 (player, origin, destination) -> EncounterManager.playerChangedDimension(origin, player.getUUID()));
         AttackEntityCallback.EVENT.register(InitiativeFabric::onAttackEntity);
-        PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> !offTurn(world, player));
+        PlayerBlockBreakEvents.BEFORE.register(
+                (world, player, pos, state, blockEntity) -> !refusedOffTurn(world, player));
         AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> refuseOffTurn(world, player));
         UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> refuseOffTurn(world, player));
         UseEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> refuseOffTurn(world, player));
         UseItemCallback.EVENT.register(InitiativeFabric::onUseItem);
         ServerLivingEntityEvents.ALLOW_DAMAGE.register(
-                (entity, source, amount) -> !ActionEconomy.interceptVanillaDamage(entity, source));
+                (entity, source, amount) -> !ActionEconomy.replacesVanillaDamage(entity, source));
         CommandRegistrationCallback.EVENT.register(
                 (dispatcher, registryAccess, environment) -> InitiativeCommands.register(dispatcher));
         ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(new ActionSettingsResourceLoader());
     }
 
-    /** Fabric wants its reload listeners identified; the loading itself is loader-agnostic. */
     private static final class ActionSettingsResourceLoader extends ActionSettingsLoader
             implements IdentifiableResourceReloadListener {
 
@@ -107,8 +101,7 @@ public final class InitiativeFabric implements ModInitializer {
         }
     }
 
-    /** Whether the off-turn hold refuses this reach into the world, telling the player why if so. */
-    private static boolean offTurn(Level world, Player player) {
+    private static boolean refusedOffTurn(Level world, Player player) {
         if (!(world instanceof ServerLevel level) || !OffTurnRestriction.preventsInteraction(level, player)) {
             return false;
         }
@@ -117,13 +110,9 @@ public final class InitiativeFabric implements ModInitializer {
     }
 
     private static InteractionResult refuseOffTurn(Level world, Player player) {
-        return offTurn(world, player) ? InteractionResult.FAIL : InteractionResult.PASS;
+        return refusedOffTurn(world, player) ? InteractionResult.FAIL : InteractionResult.PASS;
     }
 
-    /**
-     * Using an item off turn, which unlike the other reaches may load a crossbow; and drawing or
-     * firing a ranged weapon, which waits for your turn and needs your action.
-     */
     private static InteractionResultHolder<ItemStack> onUseItem(Player player, Level world, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!(world instanceof ServerLevel level)) {
@@ -133,9 +122,9 @@ public final class InitiativeFabric implements ModInitializer {
             OffTurnRestriction.refuseItemUse(player);
             return InteractionResultHolder.fail(stack);
         }
-        ActionEconomy.AttackStatus refused = RangedAttacks.refusesUse(level, player, stack);
-        if (refused != null) {
-            RangedAttacks.refuseUse(player, refused);
+        Optional<ActionEconomy.AttackStatus> refused = RangedAttacks.useRefusal(level, player, stack);
+        if (refused.isPresent()) {
+            RangedAttacks.refuseUse(player, refused.get());
             return InteractionResultHolder.fail(stack);
         }
         return InteractionResultHolder.pass(stack);
@@ -154,10 +143,6 @@ public final class InitiativeFabric implements ModInitializer {
         return InteractionResult.FAIL;
     }
 
-    /**
-     * A connection that never registered Initiative's payloads cannot take one. Only a GameTest's
-     * mock player reaches that today, but it is skipped the same way on both loaders.
-     */
     private static boolean canReceive(ServerPlayer player, CustomPacketPayload.Type<?> type) {
         return ServerPlayNetworking.canSend(player, type);
     }

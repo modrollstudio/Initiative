@@ -1,5 +1,6 @@
 package studio.modroll.initiative.command;
 
+import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -22,25 +23,20 @@ import studio.modroll.initiative.api.ActionResult;
 import studio.modroll.initiative.api.ActionStatus;
 import studio.modroll.initiative.api.ActionTargeting;
 
-/**
- * The action commands, built from {@link ActionRegistry} rather than hand-written: a registered
- * action gets its command for free, whoever registered it. The second front end beside the turn UI,
- * and the only one left when that UI is switched off.
- */
 public final class InitiativeCommands {
 
     private static final String TARGET = "target";
     private static final String POSITION = "position";
+    private static final int FAILED = 0;
 
     private InitiativeCommands() {}
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("initiative");
         for (Action action : ActionRegistry.all()) {
-            if (action.cost() == ActionCost.REACTION || !action.listed()) {
-                continue; // reactions are triggered, never typed
+            if (typedByPlayers(action)) {
+                root.then(branch(action));
             }
-            root.then(branch(action));
         }
         dispatcher.register(root);
     }
@@ -62,7 +58,11 @@ public final class InitiativeCommands {
         };
     }
 
-    /** Own-namespace actions keep their bare path; anyone else's is namespaced to keep the tree unambiguous. */
+    private static boolean typedByPlayers(Action action) {
+        boolean triggeredByTheGame = action.cost() == ActionCost.REACTION;
+        return !triggeredByTheGame && action.listed();
+    }
+
     public static String literalFor(Action action) {
         if (action.commandLiteral() != null) {
             return action.commandLiteral();
@@ -79,7 +79,7 @@ public final class InitiativeCommands {
                     context.getSource().getPlayerOrException(),
                     action,
                     ActionResult.rejected(ActionStatus.INVALID_TARGET));
-            return 0;
+            return FAILED;
         }
         return run(context, action, ActionRequest.of(living));
     }
@@ -89,6 +89,6 @@ public final class InitiativeCommands {
         ServerPlayer player = context.getSource().getPlayerOrException();
         ActionResult result = ActionRegistry.invoke(player.serverLevel(), player, action.id(), request);
         ActionFeedback.send(player, action, result);
-        return result.isPerformed() ? 1 : 0;
+        return result.isPerformed() ? Command.SINGLE_SUCCESS : FAILED;
     }
 }

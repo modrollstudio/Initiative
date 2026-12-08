@@ -1,7 +1,6 @@
 package studio.modroll.initiative.gametest;
 
 import java.util.List;
-import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
@@ -26,44 +25,44 @@ import studio.modroll.initiative.encounter.Encounter;
 import studio.modroll.initiative.encounter.EncounterManager;
 import studio.modroll.initiative.turn.AiFreeze;
 
-/**
- * Neutral mobs that turn hostile. A panda carries the plain target-acquisition case (it is not a
- * {@code NeutralMob}; its hurt-by-target goal simply picks a target), a wolf the persistent-anger
- * case, and a cow the passive control that must stay in real time however hard it is farmed.
- * Freeze stays off: membership and the turn order are what these prove.
- */
 public final class ProvocationScenarios {
 
-    private static final EncounterConfig PROVOKED =
-            new EncounterConfig(true, true, true, true, true, true, true, true, 6.0, 30.0, true);
-    private static final EncounterConfig PROVOKED_OFF =
-            new EncounterConfig(true, true, true, false, true, true, true, true, 6.0, 30.0, true);
-    private static final TurnConfig TURNS =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, false, Set.of(), true, true, true, 120);
-    private static final TurnConfig TURNS_FREEZING =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, true, false, false, Set.of(), true, true, true, 120);
-    private static final ActionConfig ACTIONS = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, true, true, true, true, true, true, true, true, 3.0, 10, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
+    private static final EncounterConfig PROVOKED = TestConfigs.encounters()
+            .with("trigger_radius", 6.0)
+            .with("leave_radius", 30.0)
+            .build();
+    private static final EncounterConfig PROVOKED_OFF = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("trigger_radius", 6.0)
+            .with("leave_radius", 30.0)
+            .build();
+    private static final TurnConfig TURNS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 1000)
+            .with("freeze_enabled", false)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .build();
+    private static final TurnConfig TURNS_FREEZING = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 1000)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .build();
+    private static final ActionConfig ACTIONS = TestConfigs.actions()
+            .with("movement_budget_blocks", 6.0)
+            .with("end_turn_when_spent", true)
+            .with("hide_observer_perception_bonus", 10)
+            .build();
 
-    /** Drawn in join order (player, then the mob), so (20, 1) puts the player's turn first. */
     private static final List<Integer> PLAYER_FIRST = List.of(20, 1);
 
     private static final int PROVOCATION_TICKS = 10;
 
-    /**
-     * A mob hurt on its very first tick stamps the hurt at tick 0, which is where its hurt-by-target
-     * goal starts too — so the goal reads it as already handled and the mob never fights back. Let
-     * it tick before hitting it, the way a mob a player walked up to has.
-     */
     private static final int SETTLE_TICKS = 2;
 
     private ProvocationScenarios() {}
 
-    /**
-     * The bug this exists for: the hit itself lands in real time, exactly as it always has, and the
-     * encounter forms right after off the panda's own decision to fight back.
-     */
     public static void hittingANeutralMobStartsAnEncounter(GameTestHelper helper) {
         prepare(helper, PROVOKED, ScenarioSupport.ACTIONS_OFF);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -87,7 +86,6 @@ public final class ProvocationScenarios {
                 .thenSucceed();
     }
 
-    /** Once in, a former neutral is an ordinary participant: turn order, driven d20, damage. */
     public static void aProvokedNeutralFightsThroughTheTurnOrder(GameTestHelper helper) {
         prepare(helper, PROVOKED, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -108,13 +106,6 @@ public final class ProvocationScenarios {
                 .thenSucceed();
     }
 
-    /**
-     * The playtest's iron golem: a golem a participant provoked is in that fight, suppressed and
-     * frozen off its turn. Another player, too far out to be pulled in, hit it — and the hit landed
-     * as bare vanilla damage, since Critfall stands down for a suppressed entity and nothing else
-     * rolled it, while the frozen golem could never turn on the newcomer to bring it in. Trading
-     * blows with a participant is joining its fight.
-     */
     public static void anOutsiderWhoHitsAParticipantJoinsItsFight(GameTestHelper helper) {
         prepare(helper, PROVOKED, ACTIONS, TURNS_FREEZING);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -152,7 +143,6 @@ public final class ProvocationScenarios {
                 .thenSucceed();
     }
 
-    /** Farming stays real time: a cow has no target selector, so it never turns on anyone. */
     public static void farmingAPassiveMobStartsNothing(GameTestHelper helper) {
         prepare(helper, PROVOKED, ScenarioSupport.ACTIONS_OFF);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -195,11 +185,6 @@ public final class ProvocationScenarios {
                 .thenSucceed();
     }
 
-    /**
-     * The fight must stay open to the mobs not in it yet. A neutral bystander is not a participant,
-     * so the targeting gate would refuse the very swing that provokes it — and since it never turns
-     * hostile on its own, that is a deadlock no hostile mob has (those are pulled in on sight).
-     */
     public static void attackingAnotherNeutralPullsItIntoTheFight(GameTestHelper helper) {
         prepare(helper, PROVOKED, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -233,7 +218,6 @@ public final class ProvocationScenarios {
                 .thenSucceed();
     }
 
-    /** The same opening must not become a way of dragging livestock into a turn-based duel. */
     public static void livestockStaysHittableAndOutOfTheFight(GameTestHelper helper) {
         prepare(helper, PROVOKED, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -269,7 +253,6 @@ public final class ProvocationScenarios {
                 .thenSucceed();
     }
 
-    /** With the flag off the gate is the pre-provocation one again: outsiders are not targets. */
     public static void disabledFlagStillRefusesAnOutsiderSwing(GameTestHelper helper) {
         prepare(helper, PROVOKED_OFF, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -285,7 +268,6 @@ public final class ProvocationScenarios {
         helper.succeed();
     }
 
-    /** Calming down is a leave path like any other: nothing of the mob may outlive it. */
     public static void aNeutralThatCalmsDownLeavesCleanly(GameTestHelper helper) {
         prepare(helper, PROVOKED, ScenarioSupport.ACTIONS_OFF, TURNS_FREEZING);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -317,10 +299,6 @@ public final class ProvocationScenarios {
                 .thenSucceed();
     }
 
-    /**
-     * Anger outlives the target field: a wolf whose goal drops its target for a tick is still angry
-     * at the player, and dropping it out of the fight there would flip it in and out every round.
-     */
     public static void angerKeepsAWolfInTheFightWithoutATarget(GameTestHelper helper) {
         prepare(helper, PROVOKED, ScenarioSupport.ACTIONS_OFF);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -362,11 +340,6 @@ public final class ProvocationScenarios {
                 .thenSucceed();
     }
 
-    /**
-     * Forced-max dice so Critfall's real-time swing certainly connects, and i-frames cleared first:
-     * a swing swallowed by either would never set the victim's last-hurt-by, and it is the mob's
-     * reaction to being hit that is under test.
-     */
     private static void landOneHit(GameTestHelper helper, Player attacker, LivingEntity victim) {
         ScenarioSupport.forceCountedDice(true);
         victim.invulnerableTime = 0;
@@ -396,7 +369,6 @@ public final class ProvocationScenarios {
         }
     }
 
-    /** No AI, so the scenario alone decides what the mob is hostile to and for how long. */
     private static Panda spawnHeldPanda(GameTestHelper helper, int x, int z) {
         return held(helper.spawn(EntityType.PANDA, new BlockPos(x, 1, z)));
     }

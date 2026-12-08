@@ -5,7 +5,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import studio.modroll.initiative.gametest.MovementScenarios;
 
-/** Fabric registration shim: delegates to the shared {@link MovementScenarios} bodies. */
 public class MovementGameTests implements FabricGameTest {
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "movementDefault")

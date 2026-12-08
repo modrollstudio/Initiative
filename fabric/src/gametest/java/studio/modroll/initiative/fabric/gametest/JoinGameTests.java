@@ -5,7 +5,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import studio.modroll.initiative.gametest.JoinScenarios;
 
-/** Fabric registration shim: delegates to the shared {@link JoinScenarios} bodies. */
 public class JoinGameTests implements FabricGameTest {
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "joinZombie")

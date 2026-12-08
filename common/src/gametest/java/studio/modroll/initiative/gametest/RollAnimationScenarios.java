@@ -3,7 +3,6 @@ package studio.modroll.initiative.gametest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
-import java.util.Set;
 import java.util.UUID;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.LivingEntity;
@@ -29,27 +28,34 @@ import studio.modroll.initiative.roll.RollAnimation.Emphasis;
 import studio.modroll.initiative.roll.RollAnimation.Kind;
 import studio.modroll.initiative.roll.RollAnimationSync;
 
-/**
- * M6 roll animation. The animation is pure presentation, so every scenario asserts what the acting
- * player is sent — never pixels — and the disabled scenario proves the combat resolves identically
- * with the animation off. A capturing sender stands in for the network, as in the M2c HUD suite.
- */
 public final class RollAnimationScenarios {
 
-    private static final EncounterConfig TIGHT_BUBBLE =
-            new EncounterConfig(true, true, true, false, true, true, true, true, 1.0, 30.0, true);
-    private static final TurnConfig TURNS =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, false, Set.of(), true, true, true, 120);
-    private static final ActionConfig ACTIONS = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, true, true, true, true, true, true, true, true, 3.0, 0, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
-    /** Attacking spends no action, so one turn can drive the animation-on and animation-off attacks. */
-    private static final ActionConfig ACTIONS_MULTI = new ActionConfig(
-            true, 6.0, true, true, false, 4.0, true, true, true, true, true, true, true, true, 3.0, 0, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
+    private static final EncounterConfig TIGHT_BUBBLE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("trigger_radius", 1.0)
+            .with("leave_radius", 30.0)
+            .build();
+    private static final TurnConfig TURNS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 1000)
+            .with("freeze_enabled", false)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .build();
+    private static final ActionConfig ACTIONS = TestConfigs.actions()
+            .with("movement_budget_blocks", 6.0)
+            .with("end_turn_when_spent", true)
+            .build();
+    private static final ActionConfig ACTIONS_MULTI = TestConfigs.actions()
+            .with("movement_budget_blocks", 6.0)
+            .with("single_attack_per_turn", false)
+            .with("end_turn_when_spent", true)
+            .build();
 
-    private static final RollAnimationConfig ANIMATION_ON = new RollAnimationConfig(true, 10, 10, 2, true, true);
-    private static final RollAnimationConfig ANIMATION_OFF = new RollAnimationConfig(false, 10, 10, 2, true, true);
+    private static final RollAnimationConfig ANIMATION_ON =
+            TestConfigs.rollAnimation().build();
+    private static final RollAnimationConfig ANIMATION_OFF =
+            TestConfigs.rollAnimation().with("enabled", false).build();
 
     private static final List<Integer> PLAYER_FIRST = List.of(20, 1);
 
@@ -157,7 +163,6 @@ public final class RollAnimationScenarios {
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(sender, player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
-        // Critfall's crit and fumble consequences draw their own d20, so each attack scripts a spare face.
         attackWithFaces(helper, player, husk, 20, 20);
         requireEmphasis(helper, sender.lastFor(helper, player), Emphasis.CRIT);
         attackWithFaces(helper, player, husk, 1, 1);
@@ -165,7 +170,6 @@ public final class RollAnimationScenarios {
         helper.succeed();
     }
 
-    /** A mob rolls, but the player it rolls against is the one at the table — they see the dice. */
     public static void aMobsOpportunityAttackAnimatesForTheMover(GameTestHelper helper) {
         CapturingSender sender = prepare(helper, ACTIONS, ANIMATION_ON);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -186,7 +190,6 @@ public final class RollAnimationScenarios {
         helper.succeed();
     }
 
-    /** The initiative d20 is the first roll of the encounter, so the joining player watches it too. */
     public static void theInitiativeRollAnimates(GameTestHelper helper) {
         CapturingSender sender = prepare(helper, ACTIONS, ANIMATION_ON);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -200,7 +203,6 @@ public final class RollAnimationScenarios {
         helper.succeed();
     }
 
-    /** The animation is theatre: the same forced roll must resolve identically with it off. */
     public static void disabledAnimationSendsNothingAndLeavesCombatUnchanged(GameTestHelper helper) {
         CapturingSender sender = prepare(helper, ACTIONS_MULTI, ANIMATION_ON);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);

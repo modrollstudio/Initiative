@@ -9,10 +9,12 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import studio.modroll.critfall.api.dice.RollDetail;
 import studio.modroll.initiative.config.RollAnimationConfig;
+import studio.modroll.initiative.config.TestConfigs;
 
 class RollReadoutHoldTest {
 
-    private static final RollAnimationConfig CONFIG = new RollAnimationConfig(true, 10, 10, 2, true, true);
+    private static final RollAnimationConfig CONFIG =
+            TestConfigs.rollAnimation().build();
     private static final long START = 1_000L;
     private static final Component READOUT = Component.literal("d20 17+3=20 vs AC 14 — HIT");
 
@@ -77,7 +79,13 @@ class RollReadoutHoldTest {
     @Test
     void holdingIsOffWhenTheAnimationOrTheHoldIsDisabled() {
         startRoll();
-        assertFalse(RollReadoutHold.hold(READOUT, START, new RollAnimationConfig(false, 10, 10, 2, true, true)));
-        assertFalse(RollReadoutHold.hold(READOUT, START, new RollAnimationConfig(true, 10, 10, 2, false, true)));
+        assertFalse(RollReadoutHold.hold(
+                READOUT,
+                START,
+                TestConfigs.rollAnimation().with("enabled", false).build()));
+        assertFalse(RollReadoutHold.hold(
+                READOUT,
+                START,
+                TestConfigs.rollAnimation().with("hold_readout", false).build()));
     }
 }

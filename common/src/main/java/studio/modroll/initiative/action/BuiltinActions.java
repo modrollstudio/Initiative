@@ -10,11 +10,6 @@ import studio.modroll.initiative.api.ActionTargeting.Side;
 import studio.modroll.initiative.config.ActionConfig;
 import studio.modroll.initiative.config.InitiativeConfig;
 
-/**
- * Initiative's own actions, registered through the same public API a third-party mod uses. Nothing
- * here is privileged: the registry and the invocation pipeline cannot tell these apart from any
- * other registration.
- */
 public final class BuiltinActions {
 
     public static final ResourceLocation ATTACK = id("attack");
@@ -43,8 +38,6 @@ public final class BuiltinActions {
 
     public static void registerAll() {
         ActionRegistry.register(Action.builder(ATTACK)
-                // The attack is the one action whose cost is a config decision: with
-                // single_attack_per_turn off it is free and limited only by the turn itself.
                 .cost(() -> config().singleAttackPerTurn() ? ActionCost.ATTACK : ActionCost.FREE)
                 .targeting(ActionTargeting.entity(Side.ENEMY, () -> config().attackReachBlocks()))
                 .effect(ActionEconomy::performAttack)

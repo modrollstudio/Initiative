@@ -1,7 +1,6 @@
 package studio.modroll.initiative.gametest;
 
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -22,11 +21,21 @@ import studio.modroll.initiative.turn.TurnOrder;
 /** Uses vindicators, since undead shrug off poison, and ends every turn by hand. */
 public final class EffectRoundScenarios {
 
-    private static final EncounterConfig TIGHT_BUBBLE =
-            new EncounterConfig(true, true, true, false, true, true, true, true, 1.0, 8.0, true);
+    private static final EncounterConfig TIGHT_BUBBLE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("trigger_radius", 1.0)
+            .with("leave_radius", 8.0)
+            .build();
     private static final int ROUND_TICKS = 120;
-    private static final TurnConfig EFFECTS_IN_ROUNDS =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, false, Set.of(), true, true, true, ROUND_TICKS);
+    private static final TurnConfig EFFECTS_IN_ROUNDS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 1000)
+            .with("freeze_enabled", false)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .with("effects_in_rounds", true)
+            .with("effect_round_ticks", ROUND_TICKS)
+            .build();
     private static final int POISON_TICKS = 1000;
     /** Ends inside the creature's second turn. */
     private static final int WEAKNESS_TICKS = ROUND_TICKS + 10;

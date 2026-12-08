@@ -2,7 +2,6 @@ package studio.modroll.initiative.gametest;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -44,44 +43,39 @@ import studio.modroll.initiative.turn.InitiativeEntry;
 import studio.modroll.initiative.turn.SkippedTurns;
 import studio.modroll.initiative.ui.ActionUiSync;
 
-/**
- * Joining a running fight from outside, and leaving one by changing dimension.
- *
- * <p>An attack on a participant joins its attacker on that very hit, and is its turn for the round:
- * the order passes over its slot later that round with a line to the table, and from the next round
- * it acts as usual. The joining hit is that turn's attack, rolled through Critfall like any other, so
- * it can miss. Each joiner attacks a tick after the fight formed: a hit in the forming tick is part of
- * the fight starting, not an attack from outside it. With checks off, initiative bonuses come from
- * movement speed — player +2, husk and zombie +4, skeleton +5 — so a scripted natural 10 seats every
- * joiner between the player (22) and the husk (5). The joining hit's own d20 is scripted after it: a
- * natural 2, which misses every target here, or a natural 20.
- */
 public final class JoinScenarios {
 
-    private static final EncounterConfig BUBBLE =
-            new EncounterConfig(true, true, true, false, true, true, true, true, 1.0, 30.0, true);
-    /** The player stands inside the leave radius; the attackers below stand past it. */
-    private static final EncounterConfig NEAR_EDGE =
-            new EncounterConfig(true, true, true, false, true, true, true, true, 1.0, 3.0, true);
+    private static final EncounterConfig BUBBLE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("trigger_radius", 1.0)
+            .with("leave_radius", 30.0)
+            .build();
+    private static final EncounterConfig NEAR_EDGE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("trigger_radius", 1.0)
+            .with("leave_radius", 3.0)
+            .build();
 
-    private static final TurnConfig TURNS =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, true, false, false, Set.of(), true, true, true, 120);
-    private static final ActionConfig ACTIONS = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, false, true, true, true, true, true, true, true, 3.0, 0, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
+    private static final TurnConfig TURNS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 1000)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .build();
+    private static final ActionConfig ACTIONS =
+            TestConfigs.actions().with("movement_budget_blocks", 6.0).build();
 
     private static final List<Integer> PLAYER_FIRST = List.of(20, 1);
     private static final int JOINER_MIDDLE = 10;
     private static final int MISS = 2;
     private static final int HIT = 20;
-    /** Focus-fire join order is first attacker, target, second attacker — so the first player acts. */
     private static final List<Integer> ALLY_LAST = List.of(20, 5, 1);
 
     private static final int TURN_TICKS = 10;
 
     private static final NoticeSender NOTICES = new NoticeSender();
     private static final MultiplayerScenarios.RollSender ROLLS = new MultiplayerScenarios.RollSender();
-    private static final RollAnimationConfig SHOWN = new RollAnimationConfig(true, 10, 10, 2, true, true);
+    private static final RollAnimationConfig SHOWN = TestConfigs.rollAnimation().build();
 
     private JoinScenarios() {}
 
@@ -201,10 +195,6 @@ public final class JoinScenarios {
                 .thenSucceed();
     }
 
-    /**
-     * The cause of the extra real-time hits: an attacker standing past the leave radius was dropped
-     * by the sweep on the very tick its hit joined it, so its next hit joined it all over again.
-     */
     public static void anAttackerFromPastTheLeaveRadiusStaysInTheFight(GameTestHelper helper) {
         prepare(helper, NEAR_EDGE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -234,7 +224,6 @@ public final class JoinScenarios {
                 .thenSucceed();
     }
 
-    /** The opening swing is the zombie's turn attack: rolled through Critfall, and a miss deals nothing. */
     public static void aZombiesOpeningSwingRollsAndCanMiss(GameTestHelper helper) {
         prepare(helper, BUBBLE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -290,7 +279,6 @@ public final class JoinScenarios {
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
-        // Past the husk's melee reach: a ranged attack with a hostile in reach rolls with disadvantage.
         Player outsider = ScenarioSupport.spawnPlayer(helper, 0, 8);
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(outsider));
         helper.startSequence()
@@ -300,11 +288,6 @@ public final class JoinScenarios {
                 .thenSucceed();
     }
 
-    /**
-     * The loaders put Critfall's damage listener ahead of Initiative's, so a real hurt joins through
-     * Critfall's combat interaction and Initiative only rolls. When Initiative's listener runs first
-     * instead, it must join the attacker itself and roll the same attack: this calls it first.
-     */
     public static void anOpeningAttackRollsWhenInitiativesListenerRunsFirst(GameTestHelper helper) {
         prepare(helper, BUBBLE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -322,7 +305,7 @@ public final class JoinScenarios {
                             encounter,
                             zombie,
                             player,
-                            () -> canceled[0] = ActionEconomy.interceptVanillaDamage(
+                            () -> canceled[0] = ActionEconomy.replacesVanillaDamage(
                                     player, helper.getLevel().damageSources().mobAttack(zombie)));
                     if (!canceled[0]) {
                         helper.fail("the vanilla hit must be canceled once it has been rolled");
@@ -331,7 +314,6 @@ public final class JoinScenarios {
                 .thenSucceed();
     }
 
-    /** The other side of the same roll: a natural 20 lands Critfall's damage, not the vanilla 1. */
     public static void anOpeningSwingThatHitsDealsRolledDamage(GameTestHelper helper) {
         prepare(helper, BUBBLE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -360,7 +342,6 @@ public final class JoinScenarios {
                 .thenSucceed();
     }
 
-    /** Leaving by changing dimension is the disconnect exit: at once, turn passed on, bar cleared. */
     public static void aPlayerWhoChangesDimensionLeavesAtOnce(GameTestHelper helper) {
         prepare(helper, BUBBLE);
         MultiplayerScenarios.HudSender hud = new MultiplayerScenarios.HudSender();
@@ -450,7 +431,6 @@ public final class JoinScenarios {
         }
     }
 
-    /** The acting player ends their turn: the joiner's slot, next in the order, is passed over. */
     private static void requireSkippedThisRound(
             GameTestHelper helper, Encounter encounter, Player player, LivingEntity joiner, Husk husk) {
         if (!ActionEconomy.endTurn(helper.getLevel(), player)) {
@@ -476,7 +456,6 @@ public final class JoinScenarios {
         helper.fail("the table must be told the joiner already acted, but was sent " + NOTICES.sent);
     }
 
-    /** The husk and then the player end their turns: round two reaches the joiner. */
     private static void startJoinersNextTurn(
             GameTestHelper helper, Encounter encounter, Player player, Husk husk, LivingEntity joiner) {
         encounter.turnOrder().endTurn();
@@ -492,7 +471,6 @@ public final class JoinScenarios {
         ScenarioSupport.forceCountedDice(true);
     }
 
-    /** A mob ends its turn once its action is spent, so the turn moving on means it attacked. */
     private static void requireMobActedOnItsTurn(GameTestHelper helper, Encounter encounter, Husk husk) {
         RollService.resetRoller();
         requireCurrent(helper, encounter, husk, "the joiner must attack on its own turn and pass it on");
@@ -538,10 +516,6 @@ public final class JoinScenarios {
         }
     }
 
-    /**
-     * An outsider's joining hit, with the d20s it draws scripted in order: its initiative, then the
-     * attack roll it now is. Every other die rolls its highest face.
-     */
     private static ScenarioSupport.ScriptedDice opening(int attackFace, Runnable hit) {
         ScenarioSupport.ScriptedDice dice = ScenarioSupport.forceD20Faces(JOINER_MIDDLE, attackFace);
         try {
@@ -591,7 +565,6 @@ public final class JoinScenarios {
         arrow.discard();
     }
 
-    /** No AI, so only the scenario and the turn move it; aimed at the player like the mob that hit them. */
     private static <T extends Mob> T spawnHostile(
             GameTestHelper helper, EntityType<T> type, int x, int z, Player target) {
         T mob = helper.spawn(type, new BlockPos(x, 1, z));

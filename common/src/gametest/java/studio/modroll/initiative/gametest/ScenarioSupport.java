@@ -12,6 +12,7 @@ import net.minecraft.gametest.framework.GameTestInfo;
 import net.minecraft.gametest.framework.GameTestListener;
 import net.minecraft.gametest.framework.GameTestRunner;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Husk;
@@ -28,40 +29,29 @@ import studio.modroll.initiative.config.CoverConfig;
 import studio.modroll.initiative.config.GrappleConfig;
 import studio.modroll.initiative.config.RollAnimationConfig;
 
-/** Spawn/cleanup/roll-scripting helpers shared by the encounter, turn-order and freeze scenarios. */
 final class ScenarioSupport {
 
-    /**
-     * The M3 action economy stays off in the pre-M3 suites: their assertions describe encounter,
-     * turn-order, freeze and HUD semantics in isolation, and config overrides persist across
-     * batches, so every suite must pin the economy explicitly to stay order-independent.
-     */
-    static final ActionConfig ACTIONS_OFF = new ActionConfig(
-            false, 6.0, true, true, true, 4.0, true, true, true, true, true, true, true, true, 3.0, 10, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
+    static final ActionConfig ACTIONS_OFF = TestConfigs.actions()
+            .with("enabled", false)
+            .with("movement_budget_blocks", 6.0)
+            .with("end_turn_when_spent", true)
+            .with("hide_observer_perception_bonus", 10)
+            .build();
 
-    /**
-     * Pre-M5b suites drive attacks in open plots and must see exactly the no-cover, free-placement
-     * world; every suite that reaches the attack path pins this so cover stays out of their
-     * assertions regardless of batch order.
-     */
-    static final CoverConfig COVER_OFF = new CoverConfig(false, 2, 5, 0.5, 0.75, true, false, 1.0);
+    static final CoverConfig COVER_OFF = TestConfigs.cover()
+            .with("enabled", false)
+            .with("block_placement_costs_movement", false)
+            .build();
 
-    /**
-     * The M8-fix grapple defaults. Every suite that reaches the registry pins them: the bar and the
-     * gate query {@code InitiativeConfig.grapple()} for the grapple and escape entries, and config
-     * overrides persist across batches.
-     */
-    static final GrappleConfig GRAPPLE_DEFAULT = new GrappleConfig(true, 3.0, 0, 0, 5.0, true, 0, 0);
+    static final GrappleConfig GRAPPLE_DEFAULT = TestConfigs.grapple().build();
 
-    /**
-     * The GameTest runs have Checks installed, so every suite whose initiative, contests or Hide assert
-     * flat-bonus outcomes pins the integration off; the Checks suite pins it on.
-     */
-    static final ChecksConfig CHECKS_OFF = new ChecksConfig(false, true, true);
+    static final ChecksConfig CHECKS_OFF =
+            TestConfigs.checks().with("enabled", false).build();
 
-    /** For the suites that count the rolls a fight shows. */
-    static final RollAnimationConfig ANIMATION_ON = new RollAnimationConfig(true, 10, 10, 2, true, true);
+    static final int[] ACTOR_WINS_CONTEST = {15, 5};
+    static final int[] ACTOR_LOSES_CONTEST = {5, 15};
+
+    static final RollAnimationConfig ANIMATION_ON = TestConfigs.rollAnimation().build();
 
     private ScenarioSupport() {}
 
@@ -96,12 +86,14 @@ final class ScenarioSupport {
         }
     }
 
-    /** Earlier batches leave mobs in the world; a radius scan here must only ever see our own. */
+    static void clearKnockback(LivingEntity entity) {
+        entity.setDeltaMovement(0.0, 0.0, 0.0);
+    }
+
     static void discardLeftoverHostilesNearby(GameTestHelper helper) {
         discardLeftoverNearby(helper, mob -> mob instanceof Enemy);
     }
 
-    /** For the suites where a passive or neutral leftover would be swept up too. */
     static void discardLeftoverMobsNearby(GameTestHelper helper) {
         discardLeftoverNearby(helper, mob -> true);
     }
@@ -114,12 +106,6 @@ final class ScenarioSupport {
         }
     }
 
-    /**
-     * Feet in the plot floor's own layer: the player is placed inside the floor block rather than
-     * on top of it, and the floor then holds it exactly where it was put. Physics still ticks — a
-     * player moved off the plot falls — but nothing nudges one standing in the plot, which is all
-     * the scenarios need; no assertion may depend on mobs seeing or pathing to the player.
-     */
     static Player spawnPlayer(GameTestHelper helper, double x, double z) {
         return spawnPlayer(helper, x, z, GameType.SURVIVAL);
     }
@@ -138,15 +124,10 @@ final class ScenarioSupport {
         return husk;
     }
 
-    /** For the freeze scenarios: the whole point is watching real AI stop and resume. */
     static Husk spawnHuskWithAi(GameTestHelper helper, int x, int z) {
         return helper.spawn(EntityType.HUSK, new BlockPos(x, 1, z));
     }
 
-    /**
-     * The player attacks each mob in sequence. The attacker joins before the victim, so the join
-     * order — and with it the draw order of {@code naturals} — is player, mob 1, mob 2, ...
-     */
     static void formEncounter(GameTestHelper helper, Player player, List<Integer> naturals, Mob... mobs) {
         forceNaturals(helper, naturals, () -> {
             for (Mob mob : mobs) {
@@ -155,11 +136,6 @@ final class ScenarioSupport {
         });
     }
 
-    /**
-     * Two attackers focus one target: each forming hit joins its own attacker, so i-frames are
-     * cleared between them to guarantee both {@code onCombat} fire. The naturals are drawn in join
-     * order — first attacker, target, second attacker.
-     */
     static void formFocusFire(GameTestHelper helper, List<Integer> naturals, Player first, Player second, Mob target) {
         forceNaturals(helper, naturals, () -> {
             target.hurt(helper.getLevel().damageSources().playerAttack(first), 1.0f);
@@ -168,7 +144,6 @@ final class ScenarioSupport {
         });
     }
 
-    /** Forces every die to its max (or min) face and counts draws; the caller must reset the roller. */
     static ScriptedDice forceCountedDice(boolean max) {
         ScriptedDice dice = new ScriptedDice();
         RollService.setRoller(new DiceRoller(new RandomGenerator() {
@@ -188,11 +163,6 @@ final class ScenarioSupport {
         return dice;
     }
 
-    /**
-     * Scripts successive d20 faces (1..20) and counts draws; every other die rolls its max face so
-     * damage stays deterministic. Two draws for one attack prove advantage/disadvantage engaged.
-     * The caller must reset the roller.
-     */
     static ScriptedDice forceD20Faces(int... faces) {
         ScriptedDice dice = new ScriptedDice();
         Queue<Integer> queue = new ArrayDeque<>();

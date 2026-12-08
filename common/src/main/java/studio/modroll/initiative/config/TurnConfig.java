@@ -14,14 +14,6 @@ import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
 
-/**
- * The two turn timeouts are deliberately different lengths: a player's is long enough to read the
- * bar and decide, while a mob's is only a stall-breaker for one that cannot act at all — a mob with
- * an available action already ends its turn the moment it spends it. {@code customMobTurns} lets
- * mods drive their own mobs' turns; {@code mountsActWithRiders} gives a mount steered by its mob
- * rider the rider's turn. {@code effectsInRounds} keeps a participant's effects to its turns, each
- * turn passing {@code effectRoundTicks} of their duration.
- */
 public record TurnConfig(
         boolean enabled,
         int turnTimeoutTicks,

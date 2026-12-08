@@ -23,10 +23,6 @@ import studio.modroll.initiative.hud.TurnOrderSnapshot;
 import studio.modroll.initiative.turn.TurnOrder;
 import studio.modroll.initiative.ui.ActionUiSnapshot;
 
-/**
- * Membership + geometry of one encounter bubble, plus its HUD bookkeeping (id and last-sent
- * snapshot) and the acting participants' per-turn budgets; world interaction lives in the manager.
- */
 public final class Encounter {
 
     public enum Side {
@@ -45,7 +41,7 @@ public final class Encounter {
     private final Map<UUID, TurnBudget> budgets = new HashMap<>();
     private final EncounterFlags flags = new EncounterFlags();
     private final List<BooleanSupplier> holds = new ArrayList<>();
-    private UUID startedTurn;
+    private Optional<UUID> startedTurn = Optional.empty();
     private int startedRound = -1;
     private final Map<UUID, ActionUiSnapshot> lastActionUiSnapshots = new LinkedHashMap<>();
     private TurnOrderSnapshot lastHudSnapshot;
@@ -74,7 +70,6 @@ public final class Encounter {
         lastHudSnapshot = snapshot;
     }
 
-    /** The action UI is per player, so its last-sent state is remembered per participant. */
     public ActionUiSnapshot lastActionUiSnapshot(UUID participant) {
         return lastActionUiSnapshots.get(participant);
     }
@@ -103,10 +98,6 @@ public final class Encounter {
         flags.remove(participant);
     }
 
-    /**
-     * Marks a participant that attacked its way in — from outside the fight, or by a shot from
-     * outside the bubble — rather than being pulled in for standing in it.
-     */
     public void markAggressor(UUID participant) {
         aggressors.add(participant);
     }
@@ -115,16 +106,10 @@ public final class Encounter {
         return aggressors.contains(participant);
     }
 
-    /**
-     * Notes that this participant has just joined by attacking someone already here, and that the
-     * hit which joined it still has to be rolled as its turn's attack. Only good for the tick it
-     * joined in: the encounter tick forgets whatever was not rolled.
-     */
     public void markOpeningAttack(UUID participant) {
         openingAttacks.add(participant);
     }
 
-    /** Whether this participant's joining hit was waiting to be rolled; asking takes it. */
     public boolean consumeOpeningAttack(UUID participant) {
         return openingAttacks.remove(participant);
     }
@@ -133,18 +118,15 @@ public final class Encounter {
         openingAttacks.clear();
     }
 
-    /** Ties a projectile in flight to the ranged attack it belongs to. */
     public void recordShot(UUID projectile, RangedShot shot) {
         shots.put(projectile, shot);
     }
 
-    /** The ranged attack this projectile was fired as, or null when it was fired as none. */
-    public RangedShot shot(UUID projectile) {
-        return shots.get(projectile);
+    public Optional<RangedShot> shotOf(UUID projectile) {
+        return Optional.ofNullable(shots.get(projectile));
     }
 
-    /** The attack this shooter fired on this tick, which a second arrow of the same volley belongs to. */
-    public Optional<RangedShot> volley(UUID shooter, long gameTime) {
+    public Optional<RangedShot> shotLoosedOnTick(UUID shooter, long gameTime) {
         return shots.values().stream()
                 .filter(shot -> shot.shooter().equals(shooter) && shot.firedAt() == gameTime)
                 .findFirst();
@@ -154,12 +136,6 @@ public final class Encounter {
         shots.keySet().removeIf(projectileGone);
     }
 
-    /**
-     * Whether the participant joined on an earlier tick. The encounter-forming hit joins its
-     * attacker and victim mid-hurt, in a listener whose order against other mods' damage listeners
-     * is loader-dependent — so rules that react to participant damage must key on membership as of
-     * the previous tick to behave the same on every loader.
-     */
     public boolean joinedBefore(UUID participant, long gameTime) {
         Long joined = joinedAtGameTime.get(participant);
         return joined != null && joined < gameTime;
@@ -173,17 +149,10 @@ public final class Encounter {
         return participants.get(participant);
     }
 
-    /**
-     * The budget of a participant acting on the current turn — its holder, or a mount acting with
-     * it — made the first time it is asked for and dropped when the (round, turn) key changes. Making
-     * one starts that participant's turn for the per-turn flags: its own dodge/disengage lapse and
-     * any Help it granted expires.
-     */
     public TurnBudget budgetFor(UUID actor, double movementBudget) {
         return budgetFor(actor, budget -> budget.reset(movementBudget));
     }
 
-    /** As {@link #budgetFor(UUID, double)}, with the turn rules other mods give {@code actor}. */
     public TurnBudget budgetFor(LivingEntity actor, double movementBudget) {
         return budgetFor(
                 actor.getUUID(),
@@ -208,7 +177,6 @@ public final class Encounter {
         });
     }
 
-    /** The turn holder's budget, as of the last time one was asked for. */
     public TurnBudget budget() {
         return budgets.getOrDefault(budgetTurn, new TurnBudget());
     }
@@ -217,8 +185,7 @@ public final class Encounter {
         return flags;
     }
 
-    /** Whose turn the turn listeners were last told started, or null. */
-    public UUID startedTurn() {
+    public Optional<UUID> startedTurn() {
         return startedTurn;
     }
 
@@ -226,17 +193,19 @@ public final class Encounter {
         return startedRound;
     }
 
-    public void startTurn(UUID participant, int round) {
+    public void startTurn(Optional<UUID> participant, int round) {
         startedTurn = participant;
         startedRound = round;
     }
 
-    /** Holds the fight until {@code landed} answers true. */
-    public void hold(BooleanSupplier landed) {
-        holds.add(landed);
+    public void clearStartedTurn() {
+        startedTurn = Optional.empty();
     }
 
-    /** Whether a hit on its way still holds the fight: no turn ends and no one acts until it lands. */
+    public void holdTurnsUntil(BooleanSupplier released) {
+        holds.add(released);
+    }
+
     public boolean held() {
         holds.removeIf(BooleanSupplier::getAsBoolean);
         return !holds.isEmpty();
@@ -250,12 +219,10 @@ public final class Encounter {
         movementAnchor = anchor;
     }
 
-    /** The acting participant teleported this tick, so the movement it is charged for was not a walk. */
     public void noteTeleport() {
         teleported = true;
     }
 
-    /** Whether the acting participant teleported since the last ask; asking clears it. */
     public boolean consumeTeleport() {
         boolean noted = teleported;
         teleported = false;

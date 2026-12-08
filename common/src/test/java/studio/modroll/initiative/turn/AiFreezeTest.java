@@ -58,10 +58,6 @@ class AiFreezeTest {
         assertEquals(Set.of(first, second), AiFreeze.frozenUuids());
     }
 
-    /**
-     * The mixin reads this set from every mob's AI step server-wide, so a reader must never see a
-     * set mid-mutation. A plain HashSet throws ConcurrentModificationException here.
-     */
     @Test
     void readsAreSafeWhileTheSetIsBeingMutated() throws InterruptedException {
         AtomicReference<Throwable> failure = new AtomicReference<>();

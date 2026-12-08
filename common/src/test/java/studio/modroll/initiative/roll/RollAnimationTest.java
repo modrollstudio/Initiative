@@ -114,7 +114,6 @@ class RollAnimationTest {
         assertEquals(animation, RollAnimation.STREAM_CODEC.decode(buf));
     }
 
-    /** Everyone in the encounter watches, so the wire must say whose die each one is. */
     @Test
     void everySidesRollerSurvivesTheWire() {
         ContestResult result = new ContestResult(20, 20, 3, 3, RollDetail.normal(20), RollDetail.normal(3));

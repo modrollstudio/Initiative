@@ -96,7 +96,7 @@ class EncounterFlagsTest {
     @Test
     void everyoneStartsWithTheirReaction() {
         EncounterFlags flags = new EncounterFlags();
-        assertTrue(flags.hasReaction(UUID.randomUUID()));
+        assertTrue(flags.reactionAvailable(UUID.randomUUID()));
     }
 
     @Test
@@ -105,11 +105,11 @@ class EncounterFlagsTest {
         UUID reactor = UUID.randomUUID();
         UUID other = UUID.randomUUID();
         flags.useReaction(reactor);
-        assertFalse(flags.hasReaction(reactor));
+        assertFalse(flags.reactionAvailable(reactor));
         flags.beginTurn(other);
-        assertFalse(flags.hasReaction(reactor));
+        assertFalse(flags.reactionAvailable(reactor));
         flags.beginTurn(reactor);
-        assertTrue(flags.hasReaction(reactor));
+        assertTrue(flags.reactionAvailable(reactor));
     }
 
     @Test
@@ -118,7 +118,7 @@ class EncounterFlagsTest {
         UUID reactor = UUID.randomUUID();
         flags.useReaction(reactor);
         flags.remove(reactor);
-        assertTrue(flags.hasReaction(reactor));
+        assertTrue(flags.reactionAvailable(reactor));
     }
 
     @Test
@@ -171,7 +171,6 @@ class EncounterFlagsTest {
         assertTrue(flags.hiddenStealth().isEmpty());
     }
 
-    /** A flat Hide has no Stealth total, so it must not inherit one from an earlier Checks Hide. */
     @Test
     void aFlatHideReplacesAStoredStealthTotal() {
         EncounterFlags flags = new EncounterFlags();
@@ -182,11 +181,6 @@ class EncounterFlagsTest {
         assertTrue(flags.hiddenStealth().isEmpty());
     }
 
-    /**
-     * The leak check for per-participant state: every flag this class can hold is raised, in both
-     * directions where a flag names two participants, and removal must leave nothing behind. A field
-     * added to EncounterFlags without a matching line in remove() fails here.
-     */
     @Test
     void removeClearsEveryFlagInBothDirections() {
         EncounterFlags flags = new EncounterFlags();
@@ -207,7 +201,7 @@ class EncounterFlagsTest {
         assertFalse(flags.isDisengaged(leaver));
         assertFalse(flags.isHidden(leaver));
         assertTrue(flags.hiddenStealth().isEmpty());
-        assertTrue(flags.hasReaction(leaver));
+        assertTrue(flags.reactionAvailable(leaver));
         assertFalse(flags.hasHelpAdvantage(leaver));
         assertFalse(flags.hasHelpAdvantage(other));
         assertFalse(flags.isGrappled(leaver));

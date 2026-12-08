@@ -8,7 +8,6 @@ import studio.modroll.initiative.config.RollAnimationConfig;
 import studio.modroll.initiative.roll.RollAnimationClientCache;
 import studio.modroll.initiative.roll.RollReadoutHold;
 
-/** The client's whole roll presentation for one frame: draw the dice, then reveal a held readout. */
 public final class RollHud {
 
     private RollHud() {}
