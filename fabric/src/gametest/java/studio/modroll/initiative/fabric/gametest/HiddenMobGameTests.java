@@ -5,7 +5,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import studio.modroll.initiative.gametest.HiddenMobScenarios;
 
-/** Fabric registration shim: delegates to the shared {@link HiddenMobScenarios} bodies. */
 public class HiddenMobGameTests implements FabricGameTest {
 
     @GameTest(

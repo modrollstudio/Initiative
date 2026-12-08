@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
 
 class ActionBarLayoutTest {
@@ -33,8 +34,8 @@ class ActionBarLayoutTest {
     void hitTestFindsTheSlotUnderTheCursor() {
         ActionBarLayout layout = ActionBarLayout.pack(List.of(40, 40), 200, 180);
         ActionBarLayout.Slot second = layout.slots().get(1);
-        assertEquals(1, layout.slotAt(second.x() + 1, second.y() + 1));
-        assertEquals(-1, layout.slotAt(second.x() + 41, second.y() + 1));
-        assertEquals(-1, layout.slotAt(second.x() + 1, second.y() - 1));
+        assertEquals(OptionalInt.of(1), layout.slotAt(second.x() + 1, second.y() + 1));
+        assertEquals(OptionalInt.empty(), layout.slotAt(second.x() + 41, second.y() + 1));
+        assertEquals(OptionalInt.empty(), layout.slotAt(second.x() + 1, second.y() - 1));
     }
 }

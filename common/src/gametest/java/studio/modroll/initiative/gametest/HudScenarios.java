@@ -2,7 +2,6 @@ package studio.modroll.initiative.gametest;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.LivingEntity;
@@ -19,17 +18,20 @@ import studio.modroll.initiative.hud.TurnOrderSnapshot;
 import studio.modroll.initiative.hud.TurnOrderSnapshots;
 import studio.modroll.initiative.hud.TurnOrderSync;
 
-/**
- * M2c HUD snapshot scenarios. Same deterministic setup as M2a/M2b (trigger radius 1, explicit
- * attacks, scripted d20s, AI off); a capturing sender stands in for the network so every
- * server-side trigger is asserted without a real client.
- */
 public final class HudScenarios {
 
-    private static final EncounterConfig TIGHT_BUBBLE =
-            new EncounterConfig(true, true, true, false, true, true, true, true, 1.0, 8.0, true);
-    private static final TurnConfig TURNS =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, false, Set.of(), true, true, true, 120);
+    private static final EncounterConfig TIGHT_BUBBLE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("trigger_radius", 1.0)
+            .with("leave_radius", 8.0)
+            .build();
+    private static final TurnConfig TURNS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 1000)
+            .with("freeze_enabled", false)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .build();
 
     private HudScenarios() {}
 
@@ -207,7 +209,6 @@ public final class HudScenarios {
                 .thenSucceed();
     }
 
-    /** Since M9 the strip carries the countdown, so an otherwise unchanged turn resends once a second. */
     public static void unchangedStateResendsOnlyTheClock(GameTestHelper helper) {
         CapturingSender sender = prepare(helper, new HudConfig(true));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);

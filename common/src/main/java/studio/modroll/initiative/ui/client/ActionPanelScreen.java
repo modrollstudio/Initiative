@@ -1,5 +1,7 @@
 package studio.modroll.initiative.ui.client;
 
+import java.util.Optional;
+import java.util.OptionalInt;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -7,11 +9,6 @@ import studio.modroll.initiative.ui.ActionBarLayout;
 import studio.modroll.initiative.ui.ActionUiClientCache;
 import studio.modroll.initiative.ui.ActionUiSnapshot;
 
-/**
- * Frees the cursor so the bar can be clicked. It draws the same bar the HUD does — the HUD stands
- * down while this is open — and closes the moment the turn does, so a timed-out turn cannot leave a
- * player staring at a panel of dead buttons.
- */
 public final class ActionPanelScreen extends Screen {
 
     ActionPanelScreen() {
@@ -23,36 +20,38 @@ public final class ActionPanelScreen extends Screen {
         return false;
     }
 
-    /** No dimming: combat carries on behind the panel and the player must keep watching it. */
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {}
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        ActionUiSnapshot snapshot = ActionUiClientCache.current().orElse(null);
-        if (snapshot == null) {
+    public void tick() {
+        if (ActionUiClientCache.current().isEmpty()) {
             onClose();
+        }
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        Optional<ActionUiSnapshot> snapshot = ActionUiClientCache.current();
+        if (snapshot.isEmpty()) {
             return;
         }
         super.render(graphics, mouseX, mouseY, partialTick);
-        ActionBarRenderer.render(graphics, snapshot, hovered(snapshot, mouseX, mouseY));
+        ActionBarRenderer.render(graphics, snapshot.get(), hovered(snapshot.get(), mouseX, mouseY));
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        ActionUiSnapshot snapshot = ActionUiClientCache.current().orElse(null);
-        if (snapshot == null) {
+        Optional<ActionUiSnapshot> snapshot = ActionUiClientCache.current();
+        OptionalInt index = snapshot.isPresent() ? hovered(snapshot.get(), mouseX, mouseY) : OptionalInt.empty();
+        if (index.isEmpty()) {
             return super.mouseClicked(mouseX, mouseY, button);
         }
-        int index = hovered(snapshot, mouseX, mouseY);
-        if (index < 0) {
-            return super.mouseClicked(mouseX, mouseY, button);
-        }
-        ActionUiInput.choose(snapshot.entries().get(index));
+        ActionUiInput.choose(snapshot.get().entries().get(index.getAsInt()));
         return true;
     }
 
-    private int hovered(ActionUiSnapshot snapshot, double mouseX, double mouseY) {
+    private OptionalInt hovered(ActionUiSnapshot snapshot, double mouseX, double mouseY) {
         ActionBarLayout layout = ActionBarRenderer.layout(width, height, snapshot);
         return layout.slotAt(mouseX, mouseY);
     }

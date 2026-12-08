@@ -5,7 +5,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import studio.modroll.initiative.gametest.RangedScenarios;
 
-/** Fabric registration shim: delegates to the shared {@link RangedScenarios} bodies. */
 public class RangedGameTests implements FabricGameTest {
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "rangedPull")

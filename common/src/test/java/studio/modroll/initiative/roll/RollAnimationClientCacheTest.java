@@ -8,10 +8,12 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import studio.modroll.critfall.api.dice.RollDetail;
 import studio.modroll.initiative.config.RollAnimationConfig;
+import studio.modroll.initiative.config.TestConfigs;
 
 class RollAnimationClientCacheTest {
 
-    private static final RollAnimationConfig CONFIG = new RollAnimationConfig(true, 10, 10, 2, true, true);
+    private static final RollAnimationConfig CONFIG =
+            TestConfigs.rollAnimation().build();
     private static final long START = 1_000L;
 
     @AfterEach

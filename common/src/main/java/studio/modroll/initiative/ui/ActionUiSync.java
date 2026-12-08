@@ -6,12 +6,8 @@ import net.minecraft.world.entity.player.Player;
 import studio.modroll.initiative.action.ActionEconomy;
 import studio.modroll.initiative.config.InitiativeConfig;
 import studio.modroll.initiative.encounter.Encounter;
+import studio.modroll.initiative.encounter.Participants;
 
-/**
- * Sends each player participant its own action UI, diffed against the last one it received, at the
- * same reconcile point that drives freeze and the turn-order bar. Per-player from the start: a
- * second player in the encounter simply gets its own snapshot.
- */
 public final class ActionUiSync {
 
     public interface Sender {
@@ -23,17 +19,14 @@ public final class ActionUiSync {
 
     private ActionUiSync() {}
 
-    /** Loader wiring installs the real network send here at mod init. */
     public static void setSender(Sender networkSender) {
         sender = networkSender;
     }
 
-    /** Test-scope only, mirroring Critfall's {@code RollService.setRoller} convention. */
     public static void overrideSenderForTesting(Sender override) {
         senderOverride = override;
     }
 
-    /** Test-scope only. */
     public static void clearSenderOverrideForTesting() {
         senderOverride = null;
     }
@@ -61,18 +54,9 @@ public final class ActionUiSync {
         }
     }
 
-    /**
-     * The player is found through the player list first: one who left by changing dimension is no
-     * longer in {@code level}, and their bar must still clear.
-     */
     public static void participantRemoved(ServerLevel level, Encounter encounter, UUID participant) {
-        Player player = level.getServer().getPlayerList().getPlayer(participant);
-        if (player == null && level.getEntity(participant) instanceof Player inLevel) {
-            player = inLevel;
-        }
-        if (player != null) {
-            send(encounter, player, ActionUiSnapshot.INACTIVE);
-        }
+        Participants.playerAnywhere(level, participant)
+                .ifPresent(player -> send(encounter, player, ActionUiSnapshot.INACTIVE));
     }
 
     private static void send(Encounter encounter, Player player, ActionUiSnapshot snapshot) {

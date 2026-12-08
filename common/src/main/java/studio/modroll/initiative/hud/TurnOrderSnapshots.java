@@ -14,10 +14,6 @@ import studio.modroll.initiative.encounter.Encounter;
 import studio.modroll.initiative.turn.InitiativeEntry;
 import studio.modroll.initiative.turn.TurnTimeout;
 
-/**
- * Builds the HUD's immutable view of an encounter; entries follow the turn order, less the mobs
- * hidden from the players, whose turns pass with nobody shown acting.
- */
 public final class TurnOrderSnapshots {
 
     private TurnOrderSnapshots() {}

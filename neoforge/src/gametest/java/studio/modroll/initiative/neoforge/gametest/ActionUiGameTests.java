@@ -7,69 +7,68 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import studio.modroll.initiative.Initiative;
 import studio.modroll.initiative.gametest.ActionUiScenarios;
 
-/** NeoForge registration shim: delegates to the shared {@link ActionUiScenarios} bodies. */
 @GameTestHolder(Initiative.MOD_ID)
 @PrefixGameTestTemplate(false)
 public class ActionUiGameTests {
 
     private static final String TEMPLATE = "empty";
 
-    @GameTest(template = TEMPLATE, batch = "m8UiBar")
+    @GameTest(template = TEMPLATE, batch = "uiBar")
     public void barMirrorsTheRegistryForTheActingPlayer(GameTestHelper helper) {
         ActionUiScenarios.barMirrorsTheRegistryForTheActingPlayer(helper);
     }
 
-    @GameTest(template = TEMPLATE, batch = "m8UiSpent")
+    @GameTest(template = TEMPLATE, batch = "uiSpent")
     public void spendingTheActionGreysTheActionsItPaysFor(GameTestHelper helper) {
         ActionUiScenarios.spendingTheActionGreysTheActionsItPaysFor(helper);
     }
 
-    @GameTest(template = TEMPLATE, batch = "m8UiDisabledAction")
+    @GameTest(template = TEMPLATE, batch = "uiDisabledAction")
     public void disabledActionLeavesTheBarEntirely(GameTestHelper helper) {
         ActionUiScenarios.disabledActionLeavesTheBarEntirely(helper);
     }
 
-    @GameTest(template = TEMPLATE, batch = "m8UiReach")
+    @GameTest(template = TEMPLATE, batch = "uiReach")
     public void reachDecidesWhichTargetsAButtonOffers(GameTestHelper helper) {
         ActionUiScenarios.reachDecidesWhichTargetsAButtonOffers(helper);
     }
 
-    @GameTest(template = TEMPLATE, batch = "m8UiNoTarget")
+    @GameTest(template = TEMPLATE, batch = "uiNoTarget")
     public void anActionWithNoTargetInReachIsGreyed(GameTestHelper helper) {
         ActionUiScenarios.anActionWithNoTargetInReachIsGreyed(helper);
     }
 
-    @GameTest(template = TEMPLATE, batch = "m8UiExternal")
+    @GameTest(template = TEMPLATE, batch = "uiExternal")
     public void externalActionRunsThroughTheClickPath(GameTestHelper helper) {
         ActionUiScenarios.externalActionRunsThroughTheClickPath(helper);
     }
 
-    @GameTest(template = TEMPLATE, batch = "m8UiParity")
+    @GameTest(template = TEMPLATE, batch = "uiParity")
     public void clickAndCommandShareTheGate(GameTestHelper helper) {
         ActionUiScenarios.clickAndCommandShareTheGate(helper);
     }
 
-    @GameTest(template = TEMPLATE, batch = "m8UiEndTurn")
+    @GameTest(template = TEMPLATE, batch = "uiEndTurn")
     public void endTurnButtonEndsTheTurn(GameTestHelper helper) {
         ActionUiScenarios.endTurnButtonEndsTheTurn(helper);
     }
 
-    @GameTest(template = TEMPLATE, batch = "m8UiNoAutoEnd")
+    @GameTest(template = TEMPLATE, batch = "uiNoAutoEnd")
     public void aSpentActionNoLongerEndsThePlayersTurn(GameTestHelper helper) {
         ActionUiScenarios.aSpentActionNoLongerEndsThePlayersTurn(helper);
     }
 
-    @GameTest(template = TEMPLATE, batch = "m8UiBudget")
+    @GameTest(template = TEMPLATE, batch = "uiBudget")
     public void budgetAndClockTrackTheTurn(GameTestHelper helper) {
         ActionUiScenarios.budgetAndClockTrackTheTurn(helper);
     }
 
-    @GameTest(template = TEMPLATE, batch = "m8UiWaiting")
+    @GameTest(template = TEMPLATE, batch = "uiWaiting")
     public void aWaitingPlayerGetsNoBar(GameTestHelper helper) {
         ActionUiScenarios.aWaitingPlayerGetsNoBar(helper);
     }
 
-    @GameTest(template = TEMPLATE, batch = "m8UiOff")
+    @GameTest(template = TEMPLATE, batch = "uiOff")
     public void disabledUiSendsNothingAndRefusesClicks(GameTestHelper helper) {
         ActionUiScenarios.disabledUiSendsNothingAndRefusesClicks(helper);
     }

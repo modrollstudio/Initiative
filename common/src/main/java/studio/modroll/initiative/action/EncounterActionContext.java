@@ -18,7 +18,6 @@ import studio.modroll.initiative.encounter.Encounter;
 import studio.modroll.initiative.roll.RollAnimation;
 import studio.modroll.initiative.roll.RollAnimationSync;
 
-/** The live view an action effect gets: its actor, its target, and the encounter around them. */
 record EncounterActionContext(
         ServerLevel level,
         Encounter encounter,
@@ -62,7 +61,6 @@ record EncounterActionContext(
         return List.copyOf(living);
     }
 
-    /** The budget belongs to whoever is acting, so a reaction — taken off-turn — cannot touch it. */
     @Override
     public boolean spendMovement(double blocks) {
         if (budget == null || budget.movementRemaining() < blocks) {
@@ -89,7 +87,6 @@ record EncounterActionContext(
         RollAnimationSync.play(actor, opponent, RollAnimation.contest(result, nameOf(actor), nameOf(opponent)));
     }
 
-    /** A miss that rolled nothing has no dice to show. */
     @Override
     public AttackResult attack(LivingEntity target, AttackContext attack) {
         AttackResult result = ActionEconomy.attackFor(level, encounter, actor, target, attack);
@@ -101,7 +98,7 @@ record EncounterActionContext(
 
     @Override
     public Optional<AttackContext> prepareAttack(LivingEntity target, AttackContext attack) {
-        return Optional.ofNullable(ActionEconomy.prepareAttack(level, encounter, actor, target, attack));
+        return ActionEconomy.prepareAttack(level, encounter, actor, target, attack);
     }
 
     @Override

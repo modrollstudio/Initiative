@@ -7,12 +7,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 
-/**
- * Immutable server-built view of one encounter's turn order for the HUD. The current actor is
- * keyed by entity network id, never by list index — removals shift indices but not ids. The
- * countdown rides along so every player watching the strip sees how long the acting one has left,
- * not only the player holding the turn.
- */
 public record TurnOrderSnapshot(UUID encounterId, List<Entry> entries, int currentActorId, int secondsRemaining) {
 
     public static final int NO_ACTOR = -1;

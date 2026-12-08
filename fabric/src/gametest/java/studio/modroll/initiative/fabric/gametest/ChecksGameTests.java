@@ -5,7 +5,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import studio.modroll.initiative.gametest.ChecksScenarios;
 
-/** Fabric registration shim: delegates to the shared {@link ChecksScenarios} bodies. */
 public class ChecksGameTests implements FabricGameTest {
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "checksSkills")

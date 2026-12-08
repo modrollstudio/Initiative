@@ -1,13 +1,13 @@
 package studio.modroll.initiative.action;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Predicate;
 import net.minecraft.world.entity.Mob;
 import studio.modroll.initiative.api.MobTurn;
 import studio.modroll.initiative.config.InitiativeConfig;
 
-/** The turn handlers and hiding rules mods register through {@code MobTurns}. */
 public final class CustomMobTurns {
 
     private record Handler(Predicate<Mob> handles, MobTurn turn) {}
@@ -21,7 +21,7 @@ public final class CustomMobTurns {
         HANDLERS.add(new Handler(handles, turn));
     }
 
-    public static void joinsHidden(Predicate<Mob> hides) {
+    public static void addJoinsHidden(Predicate<Mob> hides) {
         HIDERS.add(hides);
     }
 
@@ -29,25 +29,17 @@ public final class CustomMobTurns {
         return ActionEconomy.active() && InitiativeConfig.turns().customMobTurns();
     }
 
-    /** The first handler that takes this mob, or null for Initiative's own turn. */
-    static MobTurn handlerFor(Mob mob) {
+    static Optional<MobTurn> handlerFor(Mob mob) {
         if (!enabled()) {
-            return null;
+            return Optional.empty();
         }
-        for (Handler handler : HANDLERS) {
-            if (handler.handles().test(mob)) {
-                return handler.turn();
-            }
-        }
-        return null;
+        return HANDLERS.stream()
+                .filter(handler -> handler.handles().test(mob))
+                .map(Handler::turn)
+                .findFirst();
     }
 
     public static boolean joinsHidden(Mob mob) {
-        for (Predicate<Mob> hides : HIDERS) {
-            if (hides.test(mob)) {
-                return true;
-            }
-        }
-        return false;
+        return HIDERS.stream().anyMatch(hides -> hides.test(mob));
     }
 }

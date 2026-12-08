@@ -25,15 +25,6 @@ import studio.modroll.initiative.config.ActionConfig;
 import studio.modroll.initiative.config.GrappleConfig;
 import studio.modroll.initiative.config.InitiativeConfig;
 
-/**
- * The contested melee actions. Shove, Reel and Grapple all resolve through Critfall's
- * {@code RollService.contest} (actor is the initiator, target the opponent); with Checks active,
- * Shove, Grapple and Escape roll the participants' Athletics and Acrobatics through Checks instead
- * of the flat config bonuses. Shove and Reel apply vanilla knockback so falls, lava and cliffs
- * behave naturally, while Grapple applies a condition that holds the target in place until it
- * escapes or the hold breaks. They are ordinary registry
- * entries; the methods here are the callers' front door and narrow the registry status back down.
- */
 public final class NativeActions {
 
     private NativeActions() {}
@@ -75,7 +66,6 @@ public final class NativeActions {
         return ActionRegistry.invoke(level, actor, id, request);
     }
 
-    /** Shove: contested roll; on a win knock the target back away from the shover, spending the action either way. */
     static ActionResult performShove(ActionContext context) {
         ActionConfig actions = InitiativeConfig.actions();
         LivingEntity target = context.target().orElseThrow();
@@ -86,11 +76,6 @@ public final class NativeActions {
         return ActionResult.performed(won);
     }
 
-    /**
-     * Ender-pearl blink: consume a pearl and teleport up to the configured distance along facing. The
-     * blink is paid for with the action, so the turn's movement picks up from where it lands rather
-     * than charging — or refusing — the jump as a walk.
-     */
     static ActionResult performBlink(ActionContext context) {
         ActionConfig actions = InitiativeConfig.actions();
         if (!consumeOne(context.actor(), Items.ENDER_PEARL)) {
@@ -102,7 +87,6 @@ public final class NativeActions {
         return ActionResult.performed();
     }
 
-    /** Reel: the fishing-rod pull. Contested roll; on a win the target is dragged toward the actor. */
     static ActionResult performReel(ActionContext context) {
         ActionConfig actions = InitiativeConfig.actions();
         LivingEntity actor = context.actor();
@@ -119,11 +103,6 @@ public final class NativeActions {
         return ActionResult.performed(won);
     }
 
-    /**
-     * Grapple: the unarmed hold. A free hand and a won contest put the target in a grapple, which
-     * leaves it no movement on its turn until it escapes or the hold breaks. The contest is spent
-     * either way, like every other contested action.
-     */
     static ActionResult performGrapple(ActionContext context) {
         GrappleConfig grapple = InitiativeConfig.grapple();
         LivingEntity actor = context.actor();
@@ -138,18 +117,14 @@ public final class NativeActions {
         return ActionResult.performed(won);
     }
 
-    /**
-     * Escape: the grappled participant's own contest against whoever holds it. A win frees it and
-     * hands back the movement its turn started without, since its speed is its own again.
-     */
     static ActionResult performEscape(ActionContext context) {
         GrappleConfig grapple = InitiativeConfig.grapple();
         LivingEntity actor = context.actor();
-        LivingEntity grappler = Grapples.grapplerOf(context.level(), actor);
-        if (grappler == null) {
+        Optional<LivingEntity> grappler = Grapples.grapplerOf(context.level(), actor);
+        if (grappler.isEmpty()) {
             return ActionResult.rejected(ActionStatus.INVALID_TARGET);
         }
-        boolean won = escapeContestWon(context, grappler, grapple);
+        boolean won = escapeContestWon(context, grappler.get(), grapple);
         if (won) {
             Grapples.release(context.level(), actor);
             context.grantMovement(MovementSpeed.fullBudget(actor));
@@ -157,7 +132,6 @@ public final class NativeActions {
         return ActionResult.performed(won);
     }
 
-    /** The grapple needs one hand free to hold with; a full grip cannot take hold of anything. */
     private static boolean hasFreeHand(LivingEntity actor) {
         return actor.getItemInHand(InteractionHand.MAIN_HAND).isEmpty()
                 || actor.getItemInHand(InteractionHand.OFF_HAND).isEmpty();
@@ -180,8 +154,9 @@ public final class NativeActions {
     private static void teleportAlongFacing(LivingEntity actor, double maxBlocks) {
         Vec3 look = actor.getLookAngle();
         double horizontal = Math.sqrt(look.x * look.x + look.z * look.z);
-        if (horizontal < 1.0e-4) {
-            return; // looking straight up or down: no horizontal direction to step
+        boolean lookingStraightUpOrDown = horizontal < 1.0e-4;
+        if (lookingStraightUpOrDown) {
+            return;
         }
         double x = actor.getX() + (look.x / horizontal) * maxBlocks;
         double z = actor.getZ() + (look.z / horizontal) * maxBlocks;
@@ -230,17 +205,14 @@ public final class NativeActions {
         return result.initiatorWins();
     }
 
-    /** A Checks contest a check event listener canceled rolled nothing: it is lost, and no dice are shown. */
     private static boolean shownWon(ActionContext context, LivingEntity opponent, Optional<ContestResult> result) {
         return result.map(rolled -> shownWon(context, opponent, rolled)).orElse(false);
     }
 
-    /** Vanilla knockback pushes the target away from {@code source}. */
     private static void knockAwayFrom(LivingEntity target, Vec3 source, double strength) {
         target.knockback(strength, source.x - target.getX(), source.z - target.getZ());
     }
 
-    /** Pulling toward the actor is knockback away from the point beyond the target, opposite the actor. */
     private static void pullToward(LivingEntity target, Vec3 actor, double strength) {
         target.knockback(strength, target.getX() - actor.x, target.getZ() - actor.z);
     }

@@ -14,6 +14,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import studio.modroll.initiative.config.ActionConfig;
 import studio.modroll.initiative.config.InitiativeConfig;
+import studio.modroll.initiative.config.TestConfigs;
 import studio.modroll.initiative.encounter.Encounter;
 
 class ConcealmentTest {
@@ -68,7 +69,6 @@ class ConcealmentTest {
         assertFalse(Concealment.suppressesTarget(other));
     }
 
-    /** Off must restore ordinary targeting on the next call, not on the next reconcile. */
     @Test
     void theGateStandsDownWithTheToggleOff() {
         Concealment.conceal(hider);
@@ -108,7 +108,6 @@ class ConcealmentTest {
         assertTrue(Concealment.everyPlayerHidden(encounter));
     }
 
-    /** A hiding mob is not what ends a fight: only the players' side going unseen does. */
     @Test
     void aHidingMobDoesNotCount() {
         InitiativeConfig.overrideActionsForTesting(SUPPRESSING);
@@ -125,7 +124,6 @@ class ConcealmentTest {
         assertFalse(Concealment.everyPlayerHidden(encounter));
     }
 
-    /** The hider is a player and {@code other} a hostile, the shape of every fight here. */
     private Encounter fight() {
         Encounter encounter = new Encounter(Vec3.ZERO);
         encounter.add(hider, Encounter.Side.PLAYER, 0L);
@@ -133,10 +131,6 @@ class ConcealmentTest {
         return encounter;
     }
 
-    /**
-     * The gate is read from any mob's targeting decision server-wide while the encounter reconcile
-     * writes, the same exposure {@code AiFreeze} guards against.
-     */
     @Test
     void readsAreSafeWhileTheSetIsBeingMutated() throws InterruptedException {
         InitiativeConfig.overrideActionsForTesting(SUPPRESSING);
@@ -169,39 +163,11 @@ class ConcealmentTest {
     }
 
     private static ActionConfig actions(boolean hide, boolean suppressesTargeting) {
-        return new ActionConfig(
-                true,
-                6.0,
-                true,
-                true,
-                true,
-                4.0,
-                true,
-                true,
-                true,
-                true,
-                true,
-                true,
-                hide,
-                true,
-                3.0,
-                0,
-                0,
-                suppressesTargeting,
-                true,
-                3.0,
-                1.0,
-                0,
-                0,
-                true,
-                8.0,
-                true,
-                1.0,
-                0,
-                0,
-                true,
-                24.0,
-                64.0,
-                20);
+        return TestConfigs.actions()
+                .with("movement_budget_blocks", 6.0)
+                .with("end_turn_when_spent", true)
+                .with("hide", hide)
+                .with("hide_suppresses_targeting", suppressesTargeting)
+                .build();
     }
 }

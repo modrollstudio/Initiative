@@ -115,7 +115,6 @@ class EncounterTest {
         assertTrue(encounter.budgetFor(actor, 6.0).actionAvailable());
     }
 
-    /** A mount acting on its rider's turn spends from a budget of its own. */
     @Test
     void eachParticipantActingOnATurnHasItsOwnBudget() {
         UUID rider = UUID.randomUUID();
@@ -173,12 +172,6 @@ class EncounterTest {
         assertNull(encounter.movementAnchor());
     }
 
-    /**
-     * The leak check for per-encounter state: a participant that leaves must take everything the
-     * encounter held about it — membership, join time, its turn-order slot, its last action-UI
-     * snapshot and its flags. A map added to Encounter without a matching line in remove() fails
-     * here, which is what keeps a long-running server from accumulating dead participants.
-     */
     @Test
     void removingAParticipantDropsEveryTraceOfIt() {
         Encounter encounter = new Encounter(CENTER);

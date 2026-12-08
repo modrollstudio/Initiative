@@ -6,7 +6,6 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import studio.modroll.initiative.Initiative;
 
-/** Server to client: a roll that has already resolved, for the client to replay as dice. */
 public record RollAnimationPayload(RollAnimation animation) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<RollAnimationPayload> TYPE =

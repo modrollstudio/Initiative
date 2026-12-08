@@ -1,7 +1,6 @@
 package studio.modroll.initiative.gametest;
 
 import java.util.List;
-import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
@@ -22,41 +21,41 @@ import studio.modroll.initiative.encounter.Encounter;
 import studio.modroll.initiative.encounter.EncounterManager;
 import studio.modroll.initiative.turn.AiFreeze;
 
-/**
- * Ranged attackers. The shooter stands eight blocks out — past the trigger radius, and in the
- * suites below past the leave radius too — so nothing but its own arrow can put it in the fight or
- * keep it there. Turns and freeze are on: the point of pulling it in is that its next shot waits
- * for its turn.
- */
 public final class RangedScenarios {
 
-    private static final EncounterConfig OUT_OF_REACH =
-            new EncounterConfig(true, true, true, true, true, true, true, true, 4.0, 5.0, true);
-    private static final EncounterConfig HOLD_OFF =
-            new EncounterConfig(true, true, true, true, false, true, true, true, 4.0, 5.0, true);
-    private static final EncounterConfig TWO_BUBBLES =
-            new EncounterConfig(true, true, true, true, true, true, true, true, 1.0, 30.0, true);
-    private static final TurnConfig TURNS =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, true, false, false, Set.of(), true, true, true, 120);
-    private static final ActionConfig ACTIONS = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, true, true, true, true, true, true, true, true, 3.0, 10, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
+    private static final EncounterConfig OUT_OF_REACH = TestConfigs.encounters()
+            .with("trigger_radius", 4.0)
+            .with("leave_radius", 5.0)
+            .build();
+    private static final EncounterConfig HOLD_OFF = TestConfigs.encounters()
+            .with("hold_ranged_attackers", false)
+            .with("trigger_radius", 4.0)
+            .with("leave_radius", 5.0)
+            .build();
+    private static final EncounterConfig TWO_BUBBLES = TestConfigs.encounters()
+            .with("trigger_radius", 1.0)
+            .with("leave_radius", 30.0)
+            .build();
+    private static final TurnConfig TURNS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 1000)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .build();
+    private static final ActionConfig ACTIONS = TestConfigs.actions()
+            .with("movement_budget_blocks", 6.0)
+            .with("end_turn_when_spent", true)
+            .with("hide_observer_perception_bonus", 10)
+            .build();
 
-    /** Drawn in join order (player, then the husk), so (20, 1) puts the player's turn first. */
     private static final List<Integer> PLAYER_FIRST = List.of(20, 1);
 
-    /** The shooter joins after both, so its own natural has to leave the player's turn alone. */
     private static final List<Integer> SHOOTER_LAST = List.of(1);
 
     private static final int SETTLE_TICKS = 3;
 
     private RangedScenarios() {}
 
-    /**
-     * The bug this exists for: distance used to be a hiding place. The arrow lands in real time,
-     * the shooter is in the fight from the tick after, and its next arrow is the turn order's to
-     * hand out — even though it never came anywhere near the bubble.
-     */
     public static void aRangedHitFromOutsideBindsTheShooterToTheTurnOrder(GameTestHelper helper) {
         prepare(helper, OUT_OF_REACH);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -92,7 +91,6 @@ public final class RangedScenarios {
                 .thenSucceed();
     }
 
-    /** The one-encounter guard: the shooter joins the fight it shot into, never a second one. */
     public static void theShooterJoinsTheFightItShotInto(GameTestHelper helper) {
         prepare(helper, OUT_OF_REACH);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -112,7 +110,6 @@ public final class RangedScenarios {
                 .thenSucceed();
     }
 
-    /** A shooter already fighting elsewhere keeps that fight, and neither one is corrupted. */
     public static void aShooterInAnotherFightStaysThere(GameTestHelper helper) {
         prepare(helper, TWO_BUBBLES);
         Player sniped = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -138,7 +135,6 @@ public final class RangedScenarios {
                 .thenSucceed();
     }
 
-    /** A dispenser's arrow has no combatant behind it, and a dead shooter is no longer one. */
     public static void anArrowWithNoLivingShooterAddsNothing(GameTestHelper helper) {
         prepare(helper, OUT_OF_REACH);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -163,7 +159,6 @@ public final class RangedScenarios {
                 .thenSucceed();
     }
 
-    /** PvP is still out: an arrow between players forms no hostile and pulls nobody in. */
     public static void aPlayersArrowIntoAPlayerFormsNoHostile(GameTestHelper helper) {
         prepare(helper, OUT_OF_REACH);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -187,7 +182,6 @@ public final class RangedScenarios {
                 .thenSucceed();
     }
 
-    /** A shooter that drops its sights has stopped fighting, and the leave radius takes it back. */
     public static void aShooterThatLosesItsTargetLeaves(GameTestHelper helper) {
         prepare(helper, OUT_OF_REACH);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -213,7 +207,6 @@ public final class RangedScenarios {
                 .thenSucceed();
     }
 
-    /** Flag off: the shot still pulls the shooter in, and the leave radius drops it as it always did. */
     public static void disabledFlagLeavesTheShooterToTheLeaveRadius(GameTestHelper helper) {
         prepare(helper, HOLD_OFF);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -235,15 +228,10 @@ public final class RangedScenarios {
                 .thenSucceed();
     }
 
-    /**
-     * The shot lands as plain vanilla damage, exactly like the melee hit that forms an encounter:
-     * the shooter joins mid-hurt, so the scripted natural here is its initiative roll.
-     */
     private static void shoot(GameTestHelper helper, Skeleton shooter, Player target) {
         ScenarioSupport.forceNaturals(helper, SHOOTER_LAST, () -> shootWithoutJoining(helper, shooter, target));
     }
 
-    /** For the shots that join nobody, and so roll no initiative to script. */
     private static void shootWithoutJoining(GameTestHelper helper, Skeleton shooter, Player target) {
         hurtWithArrow(helper, target, arrow(helper, shooter), shooter);
     }
@@ -261,7 +249,6 @@ public final class RangedScenarios {
         return arrow;
     }
 
-    /** No AI, so only the scenario moves it or changes what it is shooting at. */
     private static Skeleton spawnShooter(GameTestHelper helper, Player target) {
         Skeleton shooter = helper.spawn(EntityType.SKELETON, new BlockPos(2, 1, 10));
         shooter.setNoAi(true);

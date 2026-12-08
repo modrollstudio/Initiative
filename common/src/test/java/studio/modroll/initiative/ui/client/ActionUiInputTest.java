@@ -15,7 +15,6 @@ import studio.modroll.initiative.ui.ActionInvokePayload;
 import studio.modroll.initiative.ui.ActionUiClientCache;
 import studio.modroll.initiative.ui.ActionUiSnapshot;
 
-/** The End Turn key sends exactly what the End Turn button sends, and only when the button would. */
 class ActionUiInputTest {
 
     private final List<ActionInvokePayload> sent = new ArrayList<>();

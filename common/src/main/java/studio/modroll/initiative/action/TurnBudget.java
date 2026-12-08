@@ -3,41 +3,34 @@ package studio.modroll.initiative.action;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 
-/**
- * One participant's per-turn resources: a movement budget, one action, one bonus action and the
- * attacks its Attack action opened, reset at the start of each turn, with how far into the turn it
- * is driven. Another mod can add an extra action for some actions only, or slow the turn: an action or
- * a bonus action, not both, and one attack. Only those acting on the current turn ever have one, which is why the reaction — spent
- * off-turn — lives per-participant on {@link EncounterFlags} instead.
- */
 public final class TurnBudget {
 
     private double movementRemaining;
     private boolean actionAvailable;
     private boolean bonusActionAvailable;
     private int attacksLeft;
-    private Set<ResourceLocation> extraAction = Set.of();
+    private Set<ResourceLocation> extraActions = Set.of();
     private boolean extraActionUsed;
     private boolean slowed;
     private int ticks;
     private int nextAttackTick;
-    private boolean done;
+    private boolean customTurnFinished;
 
     public void reset(double movementBudget) {
         reset(movementBudget, Set.of(), false);
     }
 
-    public void reset(double movementBudget, Set<ResourceLocation> extraAction, boolean slowed) {
+    public void reset(double movementBudget, Set<ResourceLocation> extraActions, boolean slowed) {
         movementRemaining = movementBudget;
         actionAvailable = true;
         bonusActionAvailable = true;
         attacksLeft = 0;
-        this.extraAction = extraAction;
+        this.extraActions = extraActions;
         extraActionUsed = false;
         this.slowed = slowed;
         ticks = 0;
         nextAttackTick = 0;
-        done = false;
+        customTurnFinished = false;
     }
 
     public double movementRemaining() {
@@ -48,7 +41,6 @@ public final class TurnBudget {
         movementRemaining = Math.max(0.0, movementRemaining - distance);
     }
 
-    /** Dash: grants extra movement this turn on top of whatever is left. */
     public void addMovement(double distance) {
         movementRemaining += distance;
     }
@@ -61,16 +53,14 @@ public final class TurnBudget {
         return actionAvailable;
     }
 
-    /** Whether action {@code id} can be taken: with the action, or with an extra action that allows it. */
-    public boolean actionAvailable(ResourceLocation id) {
+    public boolean actionAvailableFor(ResourceLocation id) {
         return actionAvailable || extraActionFor(id);
     }
 
     private boolean extraActionFor(ResourceLocation id) {
-        return !extraActionUsed && extraAction.contains(id);
+        return !extraActionUsed && extraActions.contains(id);
     }
 
-    /** The action, or once it is spent the extra action. */
     public void useAction() {
         if (!actionAvailable) {
             extraActionUsed = true;
@@ -93,7 +83,6 @@ public final class TurnBudget {
         }
     }
 
-    /** Whether the Attack action has an attack left: the action itself, one it opened, or an extra action's one. */
     public boolean attackAvailable() {
         return actionAvailable || attacksLeft > 0 || extraActionFor(BuiltinActions.ATTACK);
     }
@@ -102,22 +91,18 @@ public final class TurnBudget {
         return attacksLeft;
     }
 
-    /**
-     * One of the opened attacks, or else the action, which opens the rest of its {@code attacksPerAction}, one in all
-     * when slowed, or else the extra action's one attack.
-     */
     public void useAttack(int attacksPerAction) {
         if (attacksLeft > 0) {
             attacksLeft--;
             return;
         }
-        boolean extra = !actionAvailable;
+        boolean spendsTheExtraAction = !actionAvailable;
         useAction();
-        attacksLeft = extra || slowed ? 0 : attacksPerAction - 1;
+        boolean getsFollowUpAttacks = !spendsTheExtraAction && !slowed;
+        attacksLeft = getsFollowUpAttacks ? attacksPerAction - 1 : 0;
     }
 
-    /** How far into the turn this tick is, 0 on its first; each call is the next tick. */
-    int nextTick() {
+    int advanceTick() {
         return ticks++;
     }
 
@@ -129,12 +114,11 @@ public final class TurnBudget {
         nextAttackTick = tick;
     }
 
-    /** A turn handler said its mob is done; the shared turn may still be waiting on the other half. */
-    boolean done() {
-        return done;
+    boolean customTurnFinished() {
+        return customTurnFinished;
     }
 
-    void finish() {
-        done = true;
+    void finishCustomTurn() {
+        customTurnFinished = true;
     }
 }

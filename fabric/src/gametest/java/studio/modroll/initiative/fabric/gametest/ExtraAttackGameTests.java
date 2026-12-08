@@ -5,7 +5,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import studio.modroll.initiative.gametest.ExtraAttackScenarios;
 
-/** Fabric registration shim: delegates to the shared {@link ExtraAttackScenarios} bodies. */
 public class ExtraAttackGameTests implements FabricGameTest {
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "extraAttackALevelFiveFighterAttacksTwice")

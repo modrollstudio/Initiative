@@ -124,7 +124,6 @@ class ActionConfigTest {
         assertFalse(config.teleportsCostMovement());
     }
 
-    /** A config written before movement followed speed and teleports cost it gets both, on. */
     @Test
     void missingMovementTogglesDefaultToOn() {
         ConfigSource source = source(complete("6.0")
@@ -146,7 +145,6 @@ class ActionConfigTest {
         assertEquals(48.0, config.rangedLongRangeBlocks());
     }
 
-    /** A config written before ranged attacks were rolled gets them on, at 24 and 64 blocks. */
     @Test
     void missingRangedFieldsDefaultToOnAtTheBuiltInRanges() {
         ConfigSource source = source(complete("6.0").replaceAll(",\\s*\"ranged_[a-z_]+\": [0-9.a-z]+", ""));
@@ -158,7 +156,6 @@ class ActionConfigTest {
         assertReported(source, ConfigIssue.Kind.MISSING, "actions.ranged_long_range_blocks");
     }
 
-    /** Only the built-in pair is known to agree, so a long range below the normal one reverts both. */
     @Test
     void aLongRangeBelowTheNormalRangeRevertsBoth() {
         ConfigSource source = source(
@@ -172,7 +169,7 @@ class ActionConfigTest {
     }
 
     @Test
-    void parsesTheM4bFields() {
+    void parsesTheHideAndOpportunityAttackFields() {
         ActionConfig config = ActionConfig.fromJson(source(complete("6.0")));
         assertTrue(config.hide());
         assertTrue(config.opportunityAttack());
@@ -182,7 +179,6 @@ class ActionConfigTest {
         assertTrue(config.hideSuppressesTargeting());
     }
 
-    /** A config written before the targeting layer existed keeps Hide, and gets the new default. */
     @Test
     void missingTargetingSuppressionDefaultsToOn() {
         ConfigSource source = source(complete("6.0").replace("\"hide_suppresses_targeting\": true,\n", ""));
@@ -213,7 +209,7 @@ class ActionConfigTest {
     }
 
     @Test
-    void parsesTheM5aNativeActionFields() {
+    void parsesTheShoveBlinkAndReelFields() {
         ActionConfig config = ActionConfig.fromJson(source(complete("6.0")));
         assertTrue(config.shove());
         assertEquals(3.0, config.shoveReachBlocks());
@@ -247,7 +243,6 @@ class ActionConfigTest {
         assertReported(source, ConfigIssue.Kind.INVALID, "actions.shove_reach_blocks");
     }
 
-    /** A literal too large for a double overflows to infinity, which passes every range check. */
     @Test
     void overflowingMovementBudgetFallsBackToItsDefault() {
         ConfigSource source = source(complete("1e400"));
@@ -265,7 +260,6 @@ class ActionConfigTest {
         assertReported(source, ConfigIssue.Kind.INVALID, "actions.blink_max_blocks");
     }
 
-    /** {@code null} is the easy typo, and it used to take the whole file down with it. */
     @Test
     void aMalformedToggleFallsBackToItsDefaultAlone() {
         ConfigSource source = source(complete("6.0").replace("\"dash\": true", "\"dash\": null"));
@@ -275,7 +269,6 @@ class ActionConfigTest {
         assertReported(source, ConfigIssue.Kind.INVALID, "actions.dash");
     }
 
-    /** Renamed at M8; a file from before it keeps every other action setting it specifies. */
     @Test
     void theOldFishingRodKeyIsReportedAsUnknown() {
         ConfigSource source =
@@ -287,7 +280,6 @@ class ActionConfigTest {
         assertReported(source, ConfigIssue.Kind.MISSING, "actions.fishing_rod_reel");
     }
 
-    /** A file from before mobs made several attacks spaces them by the default roll animation's length. */
     @Test
     void aFileWithoutMobAttackSpacingUsesTheDefault() {
         ConfigSource source = source(complete("6.0").replace("\"mob_attack_spacing_ticks\": 7,\n", ""));

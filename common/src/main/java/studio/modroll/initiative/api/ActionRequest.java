@@ -4,7 +4,6 @@ import java.util.Optional;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
-/** What an invocation points the action at: an entity, a position, or neither. */
 public record ActionRequest(Optional<LivingEntity> target, Optional<Vec3> position) {
 
     private static final ActionRequest NONE = new ActionRequest(Optional.empty(), Optional.empty());

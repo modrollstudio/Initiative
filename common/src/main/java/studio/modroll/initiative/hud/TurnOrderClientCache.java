@@ -2,11 +2,6 @@ package studio.modroll.initiative.hud;
 
 import java.util.Optional;
 
-/**
- * Latest snapshot for the local player's encounter. Deliberately free of client-only imports:
- * payload registration references it on both dists, so it must be classloadable on a dedicated
- * server.
- */
 public final class TurnOrderClientCache {
 
     private static volatile TurnOrderSnapshot current;

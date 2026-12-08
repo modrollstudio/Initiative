@@ -5,9 +5,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.ToIntFunction;
 import net.minecraft.world.entity.LivingEntity;
 
-/** The sources registered through {@code Attacks}: how many attacks one Attack action makes. */
 public final class AttackSources {
 
+    private static final int ONE_ATTACK = 1;
     private static final List<ToIntFunction<LivingEntity>> SOURCES = new CopyOnWriteArrayList<>();
 
     private AttackSources() {}
@@ -20,9 +20,8 @@ public final class AttackSources {
         return highest(SOURCES, creature);
     }
 
-    /** Extra Attack features don't stack, so the highest answer counts rather than the sum. */
     static int highest(List<ToIntFunction<LivingEntity>> sources, LivingEntity creature) {
-        int attacks = 1;
+        int attacks = ONE_ATTACK;
         for (ToIntFunction<LivingEntity> source : sources) {
             attacks = Math.max(attacks, source.applyAsInt(creature));
         }

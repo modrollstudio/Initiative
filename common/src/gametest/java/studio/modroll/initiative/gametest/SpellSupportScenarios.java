@@ -40,22 +40,25 @@ import studio.modroll.initiative.encounter.Encounter;
 import studio.modroll.initiative.encounter.EncounterManager;
 import studio.modroll.initiative.ui.ActionUiSnapshots;
 
-/**
- * What 0.3.3 adds for a mod such as Critfall: Spells: an unlisted action, the gate's answer without performing, turn
- * listeners, a fight another mod starts, a teleport that costs nothing and an attack prepared to land later.
- */
 public final class SpellSupportScenarios {
 
     private static final ResourceLocation STEP = ResourceLocation.fromNamespaceAndPath("initiativetest", "step");
     private static final ResourceLocation AIM = ResourceLocation.fromNamespaceAndPath("initiativetest", "aim");
 
-    private static final EncounterConfig TIGHT_BUBBLE =
-            new EncounterConfig(true, true, true, false, true, true, true, true, 1.0, 30.0, true);
-    private static final TurnConfig LONG_TURNS =
-            new TurnConfig(true, 1000, 60, 20.0, 12, false, false, false, Set.of(), true, true, true, 120);
-    private static final ActionConfig ACTIONS = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, false, true, true, true, true, true, true, true, 3.0, 0, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
+    private static final EncounterConfig TIGHT_BUBBLE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("trigger_radius", 1.0)
+            .with("leave_radius", 30.0)
+            .build();
+    private static final TurnConfig LONG_TURNS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 60)
+            .with("freeze_enabled", false)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .build();
+    private static final ActionConfig ACTIONS =
+            TestConfigs.actions().with("movement_budget_blocks", 6.0).build();
 
     private static final List<String> TURNS = new ArrayList<>();
     private static Vec3 stepTo = Vec3.ZERO;
@@ -92,7 +95,6 @@ public final class SpellSupportScenarios {
 
     private SpellSupportScenarios() {}
 
-    /** An unlisted action has no button, the gate answers for it without performing, and its teleport costs nothing. */
     public static void anUnlistedActionChecksAndStepsForFree(GameTestHelper helper) {
         prepare(helper);
         Player player = ScenarioSupport.spawnPlayer(helper, 1.5, 1.5);
@@ -136,7 +138,6 @@ public final class SpellSupportScenarios {
                 .thenSucceed();
     }
 
-    /** The listeners hear a turn end, then the next one start, once the turn passes. */
     public static void turnListenersFollowTheTurns(GameTestHelper helper) {
         prepare(helper);
         Player player = ScenarioSupport.spawnPlayer(helper, 1.5, 1.5);
@@ -159,7 +160,6 @@ public final class SpellSupportScenarios {
                 .thenSucceed();
     }
 
-    /** A fight another mod starts takes in both, by the rules a vanilla hit follows. */
     public static void engageStartsAFight(GameTestHelper helper) {
         prepare(helper);
         Player player = ScenarioSupport.spawnPlayer(helper, 1.5, 1.5);
@@ -175,7 +175,6 @@ public final class SpellSupportScenarios {
         helper.succeed();
     }
 
-    /** Spending a creature's reaction takes it until its next turn, and only once. */
     public static void spendReactionTakesItsReaction(GameTestHelper helper) {
         prepare(helper);
         Player player = ScenarioSupport.spawnPlayer(helper, 1.5, 1.5);
@@ -186,20 +185,19 @@ public final class SpellSupportScenarios {
         }
         ScenarioSupport.formEncounter(helper, player, List.of(20, 1), husk);
         Encounter encounter = encounter(helper, player);
-        if (!Encounters.spendReaction(husk) || encounter.flags().hasReaction(husk.getUUID())) {
+        if (!Encounters.spendReaction(husk) || encounter.flags().reactionAvailable(husk.getUUID())) {
             helper.fail("the husk's reaction must be spent");
         }
         if (Encounters.spendReaction(husk)) {
             helper.fail("a spent reaction can't be spent again");
         }
         encounter.flags().beginTurn(husk.getUUID());
-        if (!encounter.flags().hasReaction(husk.getUUID())) {
+        if (!encounter.flags().reactionAvailable(husk.getUUID())) {
             helper.fail("the husk's reaction must come back as its turn starts");
         }
         helper.succeed();
     }
 
-    /** A prepared attack carries the fight's rules: against a dodging creature it rolls with disadvantage. */
     public static void aPreparedAttackCarriesTheFightsRules(GameTestHelper helper) {
         prepare(helper);
         Player player = ScenarioSupport.spawnPlayer(helper, 1.5, 1.5);
@@ -218,7 +216,6 @@ public final class SpellSupportScenarios {
         helper.succeed();
     }
 
-    /** An incapacitated creature can't react, and its turn passes as it starts. The gametest tag holds Bad Luck. */
     public static void anIncapacitatedCreaturePassesItsTurn(GameTestHelper helper) {
         prepare(helper);
         Player player = ScenarioSupport.spawnPlayer(helper, 1.5, 1.5);
@@ -252,7 +249,6 @@ public final class SpellSupportScenarios {
                 .thenSucceed();
     }
 
-    /** An immobilized creature's turn has no movement, and its Dodge stops counting. The gametest tag holds Hero of the Village. */
     public static void anImmobilizedCreatureHasNoMovementOrDodge(GameTestHelper helper) {
         prepare(helper);
         Player player = ScenarioSupport.spawnPlayer(helper, 1.5, 1.5);
@@ -303,7 +299,6 @@ public final class SpellSupportScenarios {
                 .thenSucceed();
     }
 
-    /** A hasted player takes one more Dash, and nothing else, once its action is spent. */
     public static void anExtraActionTakesOnlyItsActions(GameTestHelper helper) {
         prepare(helper);
         Player player = ScenarioSupport.spawnPlayer(helper, 1.5, 1.5);
@@ -328,7 +323,6 @@ public final class SpellSupportScenarios {
         helper.succeed();
     }
 
-    /** A slowed player takes an action or a bonus action, not both, and has no reaction. */
     public static void aSlowedTurnTakesAnActionOrABonusAction(GameTestHelper helper) {
         prepare(helper);
         Player player = ScenarioSupport.spawnPlayer(helper, 1.5, 1.5);

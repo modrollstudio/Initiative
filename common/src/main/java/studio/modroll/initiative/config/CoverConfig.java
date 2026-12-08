@@ -7,13 +7,6 @@ import static studio.modroll.initiative.config.ConfigValue.NON_NEGATIVE_INTEGER;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonSyntaxException;
 
-/**
- * Line-of-sight cover and the build economy that feeds it. Cover is positional: every driven attack
- * raycasts the attacker's line to the target and grants the defender an AC bonus by tier. The
- * block-placement fields make building for cover cost turn movement. Each toggle is independent;
- * {@code enabled} off restores the plain uncovered attack, {@code block_placement_costs_movement}
- * off restores free placement.
- */
 public record CoverConfig(
         boolean enabled,
         int halfCoverAcBonus,

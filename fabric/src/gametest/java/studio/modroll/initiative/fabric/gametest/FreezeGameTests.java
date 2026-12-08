@@ -5,30 +5,29 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import studio.modroll.initiative.gametest.FreezeScenarios;
 
-/** Fabric registration shim: delegates to the shared {@link FreezeScenarios} bodies. */
 public class FreezeGameTests implements FabricGameTest {
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "m2bHold")
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "hold")
     public void frozenMobHoldsStillAndActsOnItsTurn(GameTestHelper helper) {
         FreezeScenarios.frozenMobHoldsStillAndActsOnItsTurn(helper);
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "m2bExits")
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "exits")
     public void everyExitPathThawsFrozenState(GameTestHelper helper) {
         FreezeScenarios.everyExitPathThawsFrozenState(helper);
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "m2bDamage")
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "damage")
     public void frozenMobStillTakesDamage(GameTestHelper helper) {
         FreezeScenarios.frozenMobStillTakesDamage(helper);
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "m2bExclude")
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "exclude")
     public void excludedTypeIsNeverFrozenButKeepsItsTurnSlot(GameTestHelper helper) {
         FreezeScenarios.excludedTypeIsNeverFrozenButKeepsItsTurnSlot(helper);
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "m2bEffects")
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "effects")
     public void frozenMobStillTicksStatusEffects(GameTestHelper helper) {
         FreezeScenarios.frozenMobStillTicksStatusEffects(helper);
     }
@@ -48,7 +47,7 @@ public class FreezeGameTests implements FabricGameTest {
         FreezeScenarios.aFrozenCreepersFuseWaitsForItsTurn(helper);
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "m2bToggle")
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "freezeToggle")
     public void freezeFlagOffThawsAndFreezesNothing(GameTestHelper helper) {
         FreezeScenarios.freezeFlagOffThawsAndFreezesNothing(helper);
     }

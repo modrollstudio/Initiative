@@ -1,5 +1,6 @@
 package studio.modroll.initiative.neoforge;
 
+import java.util.Optional;
 import net.minecraft.Util;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -55,14 +56,10 @@ import studio.modroll.initiative.ui.ActionUiPayload;
 import studio.modroll.initiative.ui.ActionUiSnapshot;
 import studio.modroll.initiative.ui.ActionUiSync;
 
-/**
- * The NeoForge server-side wiring: every listener here translates one NeoForge event into a call on
- * the loader-agnostic code in {@code common} and does nothing else. Where NeoForge has no event —
- * the mob AI step, the overlay message, every player teleport, the rest of an arrow's hit — a mixin
- * in {@code neoforge.mixin} stands in and says why.
- */
 @Mod(Initiative.MOD_ID)
 public final class InitiativeNeoForge {
+
+    private static final String NETWORK_VERSION = "2";
 
     public InitiativeNeoForge(IEventBus modBus) {
         Initiative.init(FMLPaths.CONFIGDIR.get());
@@ -98,7 +95,7 @@ public final class InitiativeNeoForge {
     }
 
     private static void onRegisterPayloadHandlers(RegisterPayloadHandlersEvent event) {
-        event.registrar("2")
+        event.registrar(NETWORK_VERSION)
                 .playToClient(
                         TurnOrderPayload.TYPE,
                         TurnOrderPayload.STREAM_CODEC,
@@ -121,11 +118,6 @@ public final class InitiativeNeoForge {
         }
     }
 
-    /**
-     * A connection that never registered Initiative's payloads cannot take one, and NeoForge throws
-     * mid-tick rather than drop it. Only a GameTest's mock player reaches that today, since a real
-     * client without Initiative is refused at login, but a HUD update is not worth the server tick.
-     */
     private static boolean canReceive(ServerPlayer player, CustomPacketPayload.Type<?> type) {
         return player.connection.hasChannel(type);
     }
@@ -180,27 +172,19 @@ public final class InitiativeNeoForge {
     }
 
     private static void onIncomingDamage(LivingIncomingDamageEvent event) {
-        if (ActionEconomy.interceptVanillaDamage(event.getEntity(), event.getSource())) {
+        if (ActionEconomy.replacesVanillaDamage(event.getEntity(), event.getSource())) {
             event.setCanceled(true);
         }
     }
 
-    /** A projectile entering the world: a participant's shot, which the turn and the action gate. */
     private static void onEntityJoinLevel(EntityJoinLevelEvent event) {
         if (!event.loadedFromDisk()
                 && event.getLevel() instanceof ServerLevel level
-                && !RangedAttacks.admits(level, event.getEntity())) {
+                && !RangedAttacks.allowsProjectile(level, event.getEntity())) {
             event.setCanceled(true);
         }
     }
 
-    /**
-     * Two jobs on one event. Refusing a hidden target covers both target types: {@code MOB_TARGET}
-     * is the {@code Mob.setTarget} goal path and {@code BEHAVIOR_TARGET} the brain path, which never
-     * reaches {@code setTarget} and so has no Fabric counterpart. Provocation stays on
-     * {@code MOB_TARGET} alone — that is the call Fabric mixes into, so both loaders report the same
-     * transition — and is only asked about a target that was actually allowed.
-     */
     private static void onChangeTarget(LivingChangeTargetEvent event) {
         if (!(event.getEntity() instanceof Mob mob)) {
             return;
@@ -238,7 +222,7 @@ public final class InitiativeNeoForge {
             OffTurnRestriction.sendRefusal(player);
             return;
         }
-        if (!BlockPlacement.onPlaceAttempt(level, player)) {
+        if (!BlockPlacement.allowsPlacement(level, player)) {
             event.setCanceled(true);
             player.displayClientMessage(Component.translatable("initiative.action.no_movement_to_build"), true);
         }
@@ -254,7 +238,6 @@ public final class InitiativeNeoForge {
         }
     }
 
-    /** Every way a player reaches into the world off-turn: swinging at a block, using an item, an entity. */
     private static <T extends PlayerInteractEvent & ICancellableEvent> void onInteract(T event) {
         if (!(event.getLevel() instanceof ServerLevel level)) {
             return;
@@ -265,10 +248,6 @@ public final class InitiativeNeoForge {
         }
     }
 
-    /**
-     * Using an item off turn, which unlike the other reaches may load a crossbow; and drawing or
-     * firing a ranged weapon, which waits for your turn and needs your action.
-     */
     private static void onUseItem(PlayerInteractEvent.RightClickItem event) {
         if (!(event.getLevel() instanceof ServerLevel level)) {
             return;
@@ -278,10 +257,11 @@ public final class InitiativeNeoForge {
             OffTurnRestriction.refuseItemUse(event.getEntity());
             return;
         }
-        ActionEconomy.AttackStatus refused = RangedAttacks.refusesUse(level, event.getEntity(), event.getItemStack());
-        if (refused != null) {
+        Optional<ActionEconomy.AttackStatus> refused =
+                RangedAttacks.useRefusal(level, event.getEntity(), event.getItemStack());
+        if (refused.isPresent()) {
             event.setCanceled(true);
-            RangedAttacks.refuseUse(event.getEntity(), refused);
+            RangedAttacks.refuseUse(event.getEntity(), refused.get());
         }
     }
 

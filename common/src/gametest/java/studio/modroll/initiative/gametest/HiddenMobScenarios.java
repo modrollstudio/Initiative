@@ -46,30 +46,47 @@ import studio.modroll.initiative.turn.InitiativeEntry;
 import studio.modroll.initiative.ui.ActionUiSnapshot;
 import studio.modroll.initiative.ui.ActionUiSnapshots;
 
-/**
- * Mobs that start a fight hidden: a mod's hider joining one, and an ambush starting one. Husks stand
- * in without Checks; with Checks a spider (Stealth +4) hides from the player (passive Perception 10),
- * so a scripted Stealth die decides whether it is found. Initiative dice are scripted in join order.
- */
 public final class HiddenMobScenarios {
 
     private static final boolean WITHOUT_CHECKS = Boolean.getBoolean("initiative.gametest.withoutChecks");
     private static final ResourceLocation POUNCE = ResourceLocation.fromNamespaceAndPath("initiativetest", "pounce");
 
-    /** Wide enough that the hider standing off to the side is swept into the fight as it forms. */
-    private static final EncounterConfig WIDE_BUBBLE =
-            new EncounterConfig(true, true, true, false, true, true, false, false, 6.0, 30.0, true);
+    private static final EncounterConfig WIDE_BUBBLE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("require_line_of_sight", false)
+            .with("end_when_all_hidden", false)
+            .with("trigger_radius", 6.0)
+            .with("leave_radius", 30.0)
+            .build();
 
-    private static final EncounterConfig NO_SURPRISE =
-            new EncounterConfig(true, true, true, false, true, true, false, false, 6.0, 30.0, false);
-    private static final EncounterConfig ENCOUNTERS_OFF =
-            new EncounterConfig(false, true, true, false, true, true, false, false, 6.0, 30.0, true);
-    private static final TurnConfig TURNS =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, false, Set.of(), true, true, true, 120);
-    private static final ActionConfig ACTIONS = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, false, true, true, true, true, true, true, false, 3.0, 0, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
-    private static final ChecksConfig CHECKS_ON = new ChecksConfig(true, true, true);
+    private static final EncounterConfig NO_SURPRISE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("require_line_of_sight", false)
+            .with("end_when_all_hidden", false)
+            .with("trigger_radius", 6.0)
+            .with("leave_radius", 30.0)
+            .with("surprise", false)
+            .build();
+    private static final EncounterConfig ENCOUNTERS_OFF = TestConfigs.encounters()
+            .with("enabled", false)
+            .with("trigger_on_provoked_neutral", false)
+            .with("require_line_of_sight", false)
+            .with("end_when_all_hidden", false)
+            .with("trigger_radius", 6.0)
+            .with("leave_radius", 30.0)
+            .build();
+    private static final TurnConfig TURNS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 1000)
+            .with("freeze_enabled", false)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .build();
+    private static final ActionConfig ACTIONS = TestConfigs.actions()
+            .with("movement_budget_blocks", 6.0)
+            .with("opportunity_attack", false)
+            .build();
+    private static final ChecksConfig CHECKS_ON = TestConfigs.checks().build();
 
     private static final Set<UUID> HIDERS = ConcurrentHashMap.newKeySet();
     private static final Map<UUID, MobTurn> HANDLERS = new ConcurrentHashMap<>();
@@ -97,10 +114,6 @@ public final class HiddenMobScenarios {
 
     private HiddenMobScenarios() {}
 
-    /**
-     * The hider is swept into the player's fight with the husk and comes in hidden: off the strip,
-     * off the acting marker and off the player's targets, until its own attack, with advantage, ends it.
-     */
     public static void aHiddenJoinerIsKeptFromThePlayersUntilItAttacks(GameTestHelper helper) {
         prepare(helper, WIDE_BUBBLE, ScenarioSupport.CHECKS_OFF);
         Player player = ScenarioSupport.spawnPlayer(helper, 2.0, 2.5);
@@ -154,7 +167,6 @@ public final class HiddenMobScenarios {
                 .thenSucceed();
     }
 
-    /** The player can still swing at where the hidden mob stands: with disadvantage, and a hit finds it. */
     public static void aHitFindsAHiddenMob(GameTestHelper helper) {
         prepare(helper, WIDE_BUBBLE, ScenarioSupport.CHECKS_OFF);
         Player player = ScenarioSupport.spawnPlayer(helper, 2.0, 2.5);
@@ -179,7 +191,6 @@ public final class HiddenMobScenarios {
         helper.succeed();
     }
 
-    /** With Checks a hider that rolled low on Stealth is found by the player's passive Perception on the player's turn. */
     public static void withChecksAKeenEyeFindsAHiddenMob(GameTestHelper helper) {
         if (!prepareWithChecks(helper)) {
             return;
@@ -189,7 +200,6 @@ public final class HiddenMobScenarios {
         Mob lowRoller = spawnStill(helper, EntityType.SPIDER, 2, 1);
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk, lowRoller));
         HIDERS.add(lowRoller.getUUID());
-        // Player, husk, then the spider's Stealth (1 + 4, under the player's 10) and its initiative.
         ScenarioSupport.formEncounter(helper, player, List.of(20, 1, 1, 1), husk);
         if (!MobTurns.hidden(lowRoller)) {
             helper.fail("the spider must join hidden");
@@ -203,7 +213,6 @@ public final class HiddenMobScenarios {
                 .thenSucceed();
     }
 
-    /** The husk springs the fight: it joins hidden and the player's initiative keeps the lower of two d20s. */
     public static void anAmbushCatchesThePlayerBySurprise(GameTestHelper helper) {
         prepare(helper, WIDE_BUBBLE, ScenarioSupport.CHECKS_OFF);
         Player player = ScenarioSupport.spawnPlayer(helper, 2.0, 2.5);
@@ -239,7 +248,6 @@ public final class HiddenMobScenarios {
         helper.succeed();
     }
 
-    /** With Checks, a player whose passive Perception (10) meets the spider's Stealth (1 + 4) isn't surprised. */
     public static void withChecksASharpPlayerIsNotSurprised(GameTestHelper helper) {
         if (!prepareWithChecks(helper)) {
             return;
@@ -265,7 +273,6 @@ public final class HiddenMobScenarios {
         helper.succeed();
     }
 
-    /** The natural the player's initiative kept, read back from its total. */
     private static void requireInitiative(
             GameTestHelper helper, Encounter encounter, Player player, int natural, String what) {
         InitiativeEntry entry = encounter.turnOrder().order().stream()
@@ -338,7 +345,6 @@ public final class HiddenMobScenarios {
         }
     }
 
-    /** In a run without Checks this passes the scenario untested and answers false. */
     private static boolean prepareWithChecks(GameTestHelper helper) {
         prepare(helper, WIDE_BUBBLE, CHECKS_ON);
         if (WITHOUT_CHECKS) {

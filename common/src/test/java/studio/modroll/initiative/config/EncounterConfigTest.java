@@ -46,7 +46,6 @@ class EncounterConfigTest {
         assertNothingReported(source);
     }
 
-    /** The key a file written before ranged attackers were held does not have. */
     @Test
     void missingRangedHoldKeyFallsBackToOn() {
         ConfigSource source = source("""
@@ -63,7 +62,6 @@ class EncounterConfigTest {
         assertReported(source, ConfigIssue.Kind.MISSING, "encounters.hold_ranged_attackers");
     }
 
-    /** The key a file written before nearby players were pulled into the fight does not have. */
     @Test
     void missingPullNearbyPlayersKeyFallsBackToOn() {
         ConfigSource source = source("""
@@ -81,7 +79,6 @@ class EncounterConfigTest {
         assertReported(source, ConfigIssue.Kind.MISSING, "encounters.pull_nearby_players");
     }
 
-    /** The key a file written before encounters checked line of sight does not have. */
     @Test
     void missingLineOfSightKeyFallsBackToOn() {
         ConfigSource source = source("""
@@ -100,7 +97,6 @@ class EncounterConfigTest {
         assertReported(source, ConfigIssue.Kind.MISSING, "encounters.require_line_of_sight");
     }
 
-    /** The key a file written before a fight could end on everyone hiding does not have. */
     @Test
     void missingAllHiddenKeyFallsBackToOn() {
         ConfigSource source = source(complete("12.0", "20.0").replace("\"end_when_all_hidden\": false,\n", ""));
@@ -160,7 +156,6 @@ class EncounterConfigTest {
         assertReported(source, ConfigIssue.Kind.INVALID, "encounters.trigger_radius");
     }
 
-    /** Neither radius is usable on its own once they disagree: only the built-in pair is known to. */
     @Test
     void leaveRadiusSmallerThanTriggerRadiusRevertsBoth() {
         ConfigSource source = source(complete("15.0", "8.0"));
@@ -170,7 +165,6 @@ class EncounterConfigTest {
         assertReported(source, ConfigIssue.Kind.INVALID, "encounters.leave_radius");
     }
 
-    /** A literal too large for a double overflows to infinity, which passes every range check. */
     @Test
     void overflowingTriggerRadiusFallsBackToItsDefault() {
         ConfigSource source = source(complete("1e400", "25.0"));
@@ -189,7 +183,6 @@ class EncounterConfigTest {
         assertReported(source, ConfigIssue.Kind.INVALID, "encounters.leave_radius");
     }
 
-    /** A file from before ambushes catches its players by surprise, as a fresh install does. */
     @Test
     void missingSurpriseKeyFallsBackToOn() {
         ConfigSource source = source(complete("12.0", "20.0").replace("\"surprise\": false,\n", ""));

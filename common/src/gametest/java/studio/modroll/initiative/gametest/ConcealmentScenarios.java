@@ -24,39 +24,46 @@ import studio.modroll.initiative.config.TurnConfig;
 import studio.modroll.initiative.encounter.Encounter;
 import studio.modroll.initiative.encounter.EncounterManager;
 
-/**
- * Hidden participants are suppressed from mob targeting. The mobs here have their AI off and the
- * scenarios call {@code setTarget} themselves: that call is the funnel every targeting goal ends in
- * and the one both loaders hook, so driving it directly tests the gate without depending on a mob
- * pathing or seeing anything — neither of which is reliable in a plot millions of blocks out.
- */
 public final class ConcealmentScenarios {
 
-    /**
-     * Most scenarios here hide the fight's only player to watch concealment inside the fight, so the
-     * fight must not end on everyone hiding; {@link #ALL_HIDDEN_ENDS} is the one that lets it.
-     */
-    private static final EncounterConfig TIGHT_BUBBLE =
-            new EncounterConfig(true, true, true, false, true, true, true, false, 1.0, 8.0, true);
+    private static final EncounterConfig TIGHT_BUBBLE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("end_when_all_hidden", false)
+            .with("trigger_radius", 1.0)
+            .with("leave_radius", 8.0)
+            .build();
 
-    private static final EncounterConfig ALL_HIDDEN_ENDS =
-            new EncounterConfig(true, true, true, false, true, true, true, true, 1.0, 8.0, true);
-    private static final EncounterConfig PROVOKED =
-            new EncounterConfig(true, true, true, true, true, true, true, false, 6.0, 30.0, true);
-    private static final TurnConfig TURNS =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, false, Set.of(), true, true, true, 120);
-    private static final ActionConfig ACTIONS = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, true, true, true, true, true, true, true, true, 3.0, 0, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
-    private static final ActionConfig SUPPRESSION_OFF = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, true, true, true, true, true, true, true, true, 3.0, 0, 0, false, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
+    private static final EncounterConfig ALL_HIDDEN_ENDS = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("trigger_radius", 1.0)
+            .with("leave_radius", 8.0)
+            .build();
+    private static final EncounterConfig PROVOKED = TestConfigs.encounters()
+            .with("end_when_all_hidden", false)
+            .with("trigger_radius", 6.0)
+            .with("leave_radius", 30.0)
+            .build();
+    private static final TurnConfig TURNS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 1000)
+            .with("freeze_enabled", false)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .build();
+    private static final ActionConfig ACTIONS = TestConfigs.actions()
+            .with("movement_budget_blocks", 6.0)
+            .with("end_turn_when_spent", true)
+            .build();
+    private static final ActionConfig SUPPRESSION_OFF = TestConfigs.actions()
+            .with("movement_budget_blocks", 6.0)
+            .with("end_turn_when_spent", true)
+            .with("hide_suppresses_targeting", false)
+            .build();
 
     private static final List<Integer> PLAYER_FIRST = List.of(20, 1);
     private static final List<Integer> HUSK_FIRST = List.of(1, 20);
     private static final List<Integer> HIDER_ALLY_HUSK = List.of(20, 1, 19);
 
-    /** One tick for the encounter reconcile to mirror the hidden flag, one for margin. */
     private static final int RECONCILE_TICKS = 2;
 
     private ConcealmentScenarios() {}
@@ -77,10 +84,6 @@ public final class ConcealmentScenarios {
                 .thenSucceed();
     }
 
-    /**
-     * Refusing the assignment is not enough on its own: the mob keeps whatever it had, and its
-     * targeting goal re-asserts that remembered target every tick.
-     */
     public static void hidingTakesAwayATargetTheMobAlreadyHeld(GameTestHelper helper) {
         prepare(helper, TIGHT_BUBBLE, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -112,7 +115,7 @@ public final class ConcealmentScenarios {
                 .thenExecuteAfter(RECONCILE_TICKS, () -> {
                     husk.setTarget(player);
                     requireNoTarget(helper, husk, "the hider must be untargetable before the break");
-                    ScenarioSupport.forceD20Faces(5, 15); // hidden grants advantage: two faces
+                    ScenarioSupport.forceD20Faces(5, 15);
                     try {
                         AttackAttempt attempt = ActionEconomy.attack(helper.getLevel(), player, husk);
                         ScenarioSupport.requireAttack(
@@ -136,7 +139,6 @@ public final class ConcealmentScenarios {
                 .thenSucceed();
     }
 
-    /** Leaving the bubble and the encounter ending are separate exits; neither may leak. */
     public static void everyExitPathRevealsTheHider(GameTestHelper helper) {
         prepare(helper, TIGHT_BUBBLE, ACTIONS);
         Player hider = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -177,7 +179,6 @@ public final class ConcealmentScenarios {
                 .thenSucceed();
     }
 
-    /** Off is the pre-branch behaviour exactly: targeting untouched, the roll effects still there. */
     public static void theToggleOffLeavesTargetingAlone(GameTestHelper helper) {
         prepare(helper, TIGHT_BUBBLE, SUPPRESSION_OFF);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -213,11 +214,6 @@ public final class ConcealmentScenarios {
                 .thenSucceed();
     }
 
-    /**
-     * A neutral is in the fight only while it is hostile to someone in it, and concealment is what
-     * takes its target away — so it must not be read as the mob calming down and let out of the
-     * fight the hider is still in. Once the hider is seen again the ordinary leave path resumes.
-     */
     public static void aHiddenPlayerHoldsAProvokedNeutralInTheFight(GameTestHelper helper) {
         prepare(helper, PROVOKED, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -251,14 +247,8 @@ public final class ConcealmentScenarios {
                 .thenSucceed();
     }
 
-    /**
-     * The spider bug: hiding took the mob's AI target away, but its driven turn still picked the
-     * nearest enemy and swung. Seen again, the same mob in the same spot attacks on its next tick,
-     * which is what proves the hider stood in its reach the whole time.
-     */
     public static void aHiddenParticipantIsNeverAttackedOnAMobTurn(GameTestHelper helper) {
         prepare(helper, TIGHT_BUBBLE, ACTIONS);
-        // Inside the husk's melee reach: it spawns at the block center (2.5, 1.5).
         Player player = ScenarioSupport.spawnPlayer(helper, 2.0, 2.5);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1);
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
@@ -286,7 +276,6 @@ public final class ConcealmentScenarios {
                 .thenSucceed();
     }
 
-    /** Every player hiding ends the fight, and its mobs cannot pick the hiders back up. */
     public static void everyPlayerHidingEndsTheFightAndTheMobsLoseTrack(GameTestHelper helper) {
         prepare(helper, ALL_HIDDEN_ENDS, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -318,7 +307,6 @@ public final class ConcealmentScenarios {
                 .thenSucceed();
     }
 
-    /** Lost track is bound to where the fight was: walking off leaves nobody looking for you. */
     public static void walkingAwayFromTheLostFightEndsTheConcealment(GameTestHelper helper) {
         prepare(helper, ALL_HIDDEN_ENDS, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);

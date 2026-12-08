@@ -1,7 +1,6 @@
 package studio.modroll.initiative.gametest;
 
 import java.util.List;
-import java.util.Set;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -23,24 +22,29 @@ import studio.modroll.initiative.config.TurnConfig;
 import studio.modroll.initiative.encounter.Encounter;
 import studio.modroll.initiative.encounter.EncounterManager;
 
-/**
- * A player's Attack action makes as many attacks as their Checks class gives at their level. Every
- * swing goes in through the attack hook the loaders call, and every d20 is a natural 1, so they
- * miss. A run without Checks has no classes: there every player attacks once, and the scenarios that
- * need a class pass untested.
- */
 public final class ExtraAttackScenarios {
 
     private static final boolean WITHOUT_CHECKS = Boolean.getBoolean("initiative.gametest.withoutChecks");
-    private static final EncounterConfig TIGHT_BUBBLE =
-            new EncounterConfig(true, true, true, false, true, true, true, false, 1.0, 30.0, true);
-    private static final TurnConfig TURNS =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, false, Set.of(), true, true, true, 120);
-    private static final ActionConfig ACTIONS = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, false, true, true, true, true, true, true, false, 3.0, 0, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
-    private static final ChecksConfig CHECKS_ON = new ChecksConfig(true, true, true);
-    private static final ChecksConfig EXTRA_ATTACK_OFF = new ChecksConfig(true, true, false);
+    private static final EncounterConfig TIGHT_BUBBLE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("end_when_all_hidden", false)
+            .with("trigger_radius", 1.0)
+            .with("leave_radius", 30.0)
+            .build();
+    private static final TurnConfig TURNS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 1000)
+            .with("freeze_enabled", false)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .build();
+    private static final ActionConfig ACTIONS = TestConfigs.actions()
+            .with("movement_budget_blocks", 6.0)
+            .with("opportunity_attack", false)
+            .build();
+    private static final ChecksConfig CHECKS_ON = TestConfigs.checks().build();
+    private static final ChecksConfig EXTRA_ATTACK_OFF =
+            TestConfigs.checks().with("extra_attack", false).build();
     private static final List<Integer> PLAYER_FIRST = List.of(20, 1);
 
     private ExtraAttackScenarios() {}
@@ -87,7 +91,6 @@ public final class ExtraAttackScenarios {
         helper.succeed();
     }
 
-    /** A swing spends the action and opens the second attack, which an arrow then takes. */
     public static void aShotCanBeTheSecondAttack(GameTestHelper helper) {
         if (!prepareWithChecks(helper, CHECKS_ON)) {
             return;
@@ -121,7 +124,6 @@ public final class ExtraAttackScenarios {
         helper.succeed();
     }
 
-    /** Runs with and without Checks: a player who made no character has no class to give a second attack. */
     public static void aPlayerWithNoClassAttacksOnce(GameTestHelper helper) {
         prepare(helper, CHECKS_ON);
         ServerPlayer player = player(helper);
@@ -152,7 +154,6 @@ public final class ExtraAttackScenarios {
         }
     }
 
-    /** Passes the husk's turn by hand, so the player's next turn starts with a fresh action. */
     private static void nextTurnOf(GameTestHelper helper, ServerPlayer player) {
         Encounter encounter = encounter(helper, player);
         encounter.turnOrder().endTurn();
@@ -162,7 +163,6 @@ public final class ExtraAttackScenarios {
         }
     }
 
-    /** In the husk's reach, as the mob turn scenarios stand them. */
     private static ServerPlayer player(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         Vec3 spawn = helper.absoluteVec(new Vec3(2.0, 1, 2.5));
@@ -193,7 +193,6 @@ public final class ExtraAttackScenarios {
         }
     }
 
-    /** In a run without Checks this passes the scenario untested and answers false. */
     private static boolean prepareWithChecks(GameTestHelper helper, ChecksConfig checks) {
         prepare(helper, checks);
         if (WITHOUT_CHECKS) {

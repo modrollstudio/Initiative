@@ -2,7 +2,6 @@ package studio.modroll.initiative.gametest;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.LivingEntity;
@@ -33,34 +32,46 @@ import studio.modroll.initiative.turn.InitiativeEntry;
 import studio.modroll.initiative.ui.ActionUiSnapshot;
 import studio.modroll.initiative.ui.ActionUiSnapshots;
 
-/**
- * M9: the encounter with more than one human in it. Everything asserted here is server state or the
- * packets a player is sent — the shared die, the countdown every client reads, the turn passing
- * between two players, and the exit paths that must not leave a condition behind when one of them
- * drops out.
- */
 public final class MultiplayerScenarios {
 
-    private static final EncounterConfig TIGHT_BUBBLE =
-            new EncounterConfig(true, true, true, false, true, true, true, true, 1.0, 30.0, true);
-    /** Wide enough that the radius sweep reaches a player standing beside the one who attacked. */
-    private static final EncounterConfig PARTY_BUBBLE =
-            new EncounterConfig(true, true, true, false, true, true, true, true, 4.0, 30.0, true);
+    private static final EncounterConfig TIGHT_BUBBLE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("trigger_radius", 1.0)
+            .with("leave_radius", 30.0)
+            .build();
+    private static final EncounterConfig PARTY_BUBBLE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("trigger_radius", 4.0)
+            .with("leave_radius", 30.0)
+            .build();
 
-    private static final EncounterConfig PARTY_PULL_OFF =
-            new EncounterConfig(true, true, true, false, true, false, true, true, 4.0, 30.0, true);
-    private static final TurnConfig TURNS =
-            new TurnConfig(true, 200, 200, 20.0, 12, false, false, false, Set.of(), true, true, true, 120);
-    private static final TurnConfig SHORT_TURNS =
-            new TurnConfig(true, 20, 20, 20.0, 12, true, false, false, Set.of(), true, true, true, 120);
-    private static final ActionConfig ACTIONS = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, false, true, true, true, true, true, true, true, 3.0, 0, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
+    private static final EncounterConfig PARTY_PULL_OFF = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("pull_nearby_players", false)
+            .with("trigger_radius", 4.0)
+            .with("leave_radius", 30.0)
+            .build();
+    private static final TurnConfig TURNS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 200)
+            .with("mob_turn_timeout_ticks", 200)
+            .with("freeze_enabled", false)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .build();
+    private static final TurnConfig SHORT_TURNS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 20)
+            .with("mob_turn_timeout_ticks", 20)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .build();
+    private static final ActionConfig ACTIONS =
+            TestConfigs.actions().with("movement_budget_blocks", 6.0).build();
 
-    private static final RollAnimationConfig SHARED = new RollAnimationConfig(true, 10, 10, 2, true, true);
-    private static final RollAnimationConfig NOT_SHARED = new RollAnimationConfig(true, 10, 10, 2, true, false);
+    private static final RollAnimationConfig SHARED =
+            TestConfigs.rollAnimation().build();
+    private static final RollAnimationConfig NOT_SHARED =
+            TestConfigs.rollAnimation().with("shared_visibility", false).build();
 
-    /** Focus-fire join order is first attacker, target, second attacker — so the first player acts. */
     private static final List<Integer> ALLY_LAST = List.of(20, 5, 1);
 
     private MultiplayerScenarios() {}
@@ -101,7 +112,6 @@ public final class MultiplayerScenarios {
         }
     }
 
-    /** The communal moment: one die, every player in the encounter, and nobody outside it. */
     public static void everyPlayerInTheEncounterWatchesTheSameRoll(GameTestHelper helper) {
         RollSender sender = prepareRolls(helper, SHARED);
         Player actor = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -120,7 +130,6 @@ public final class MultiplayerScenarios {
         helper.succeed();
     }
 
-    /** A mob's swing at one player has to read to the other, so the die says whose it is. */
     public static void theAnimationNamesItsRoller(GameTestHelper helper) {
         RollSender sender = prepareRolls(helper, SHARED);
         Player actor = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -151,7 +160,6 @@ public final class MultiplayerScenarios {
         helper.succeed();
     }
 
-    /** Sharing off is exactly M6 again: the roll goes to the one player at the exchange. */
     public static void sharedVisibilityOffKeepsTheRollAtTheExchange(GameTestHelper helper) {
         RollSender sender = prepareRolls(helper, NOT_SHARED);
         Player actor = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -169,7 +177,6 @@ public final class MultiplayerScenarios {
         helper.succeed();
     }
 
-    /** A second player attacking in joins the same encounter, in initiative order, with its own UI. */
     public static void aSecondPlayerJoinsTheOrderAndGetsItsOwnUi(GameTestHelper helper) {
         prepareServerState(helper, ACTIONS, TURNS);
         Player first = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -197,7 +204,6 @@ public final class MultiplayerScenarios {
         helper.succeed();
     }
 
-    /** Each player's bar is its own: what one spends never shows on the other's readout. */
     public static void eachPlayersUiShowsOnlyItsOwnBudget(GameTestHelper helper) {
         prepareServerState(helper, ACTIONS, TURNS);
         Player first = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -225,7 +231,6 @@ public final class MultiplayerScenarios {
         helper.succeed();
     }
 
-    /** PvP stays out of encounters: two players are one side, so only ally actions reach across. */
     public static void playersAreAlliesAndCannotFightEachOther(GameTestHelper helper) {
         prepareServerState(helper, ACTIONS, TURNS);
         Player first = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -255,7 +260,6 @@ public final class MultiplayerScenarios {
         helper.succeed();
     }
 
-    /** A player who drops out must take everything of theirs with them and pass the turn on. */
     public static void aDisconnectedPlayerLeavesNothingBehind(GameTestHelper helper) {
         prepareServerState(helper, ACTIONS, TURNS);
         Player leaves = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -301,7 +305,6 @@ public final class MultiplayerScenarios {
         helper.succeed();
     }
 
-    /** The stall-breaker with humans on the clock: the turn ends on time and passes on. */
     public static void theTurnTimerEndsAPlayersTurnAndAdvances(GameTestHelper helper) {
         prepareServerState(helper, ACTIONS, SHORT_TURNS);
         Player first = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -335,7 +338,6 @@ public final class MultiplayerScenarios {
                 .thenSucceed();
     }
 
-    /** The waiting players read the clock off the strip, which is why it rides on the snapshot. */
     public static void theTurnStripCountsDownForEveryPlayer(GameTestHelper helper) {
         prepareServerState(helper, ACTIONS, TURNS);
         HudSender sender = new HudSender();
@@ -372,7 +374,6 @@ public final class MultiplayerScenarios {
                 .thenSucceed();
     }
 
-    /** One encounter per entity: a hostile already fighting is not dragged into a second bubble. */
     public static void aHostileAlreadyFightingJoinsNoSecondEncounter(GameTestHelper helper) {
         prepareServerState(helper, ACTIONS, TURNS);
         Player first = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -394,11 +395,6 @@ public final class MultiplayerScenarios {
         helper.succeed();
     }
 
-    /**
-     * The other half of the one-encounter-per-entity rule: when a disconnect ends an encounter, the
-     * mobs it held must be free to fight someone else. A membership that outlived its encounter
-     * would leave them permanently unable to join anyone.
-     */
     public static void aMobFreedByADisconnectJoinsAnotherPlayersEncounter(GameTestHelper helper) {
         prepareServerState(helper, ACTIONS, TURNS);
         Player leaves = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -422,7 +418,6 @@ public final class MultiplayerScenarios {
                         helper.fail("a released mob must be back on Critfall's real-time pipeline");
                     }
                     freed.invulnerableTime = 0;
-                    // Its initiative, then the attack roll its joining hit now is: a natural 2 misses.
                     ScenarioSupport.forceNaturals(
                             helper,
                             List.of(10, 2),
@@ -441,11 +436,6 @@ public final class MultiplayerScenarios {
                 .thenSucceed();
     }
 
-    /**
-     * The whole party rolls initiative: a player standing beside the one who struck is pulled in by
-     * the same sweep that pulls the hostiles, and rolls into the order. A creative or spectator
-     * player in the same spot is not — not when the fight forms, and not on any tick after.
-     */
     public static void aNearbyPlayerRollsInWhenTheFightStarts(GameTestHelper helper) {
         prepareServerState(helper, ACTIONS, TURNS);
         InitiativeConfig.overrideEncountersForTesting(PARTY_BUBBLE);
@@ -455,7 +445,6 @@ public final class MultiplayerScenarios {
         Player spectator = ScenarioSupport.spawnPlayer(helper, 3, 1, GameType.SPECTATOR);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
         ScenarioSupport.cleanUpWhenDone(helper, () -> discard(striker, beside, creative, spectator, husk));
-        // Join order: the striker, the husk it hit, then the sweep — which only the bystander passes.
         ScenarioSupport.formEncounter(helper, striker, List.of(20, 1, 10), husk);
         Encounter encounter = encounterOf(helper, striker);
         if (!encounter.contains(beside.getUUID())) {
@@ -473,11 +462,6 @@ public final class MultiplayerScenarios {
                 .thenSucceed();
     }
 
-    /**
-     * A player who walks into a running fight joins it mid-encounter through the same late-join path
-     * a hostile takes: an initiative roll, inserted into the order by that roll, and the turn that is
-     * running stays where it is.
-     */
     public static void aPlayerWalkingInJoinsTheRunningOrder(GameTestHelper helper) {
         prepareServerState(helper, ACTIONS, TURNS);
         InitiativeConfig.overrideEncountersForTesting(PARTY_BUBBLE);
@@ -492,7 +476,6 @@ public final class MultiplayerScenarios {
                     requireOutOfEveryEncounter(helper, latecomer, "a player outside trigger_radius");
                     Vec3 inside = helper.absoluteVec(new Vec3(2, 1, 3));
                     latecomer.setPos(inside.x, inside.y, inside.z);
-                    // Run the encounter tick here so the join's roll draws from the scripted dice.
                     ScenarioSupport.forceNaturals(helper, List.of(10), () -> EncounterManager.tick(helper.getLevel()));
                     if (!encounter.contains(latecomer.getUUID())) {
                         helper.fail("a player who walks into trigger_radius must join the running encounter");
@@ -505,7 +488,6 @@ public final class MultiplayerScenarios {
                 .thenSucceed();
     }
 
-    /** With pull_nearby_players off, attacking or being attacked is the only way a player joins. */
     public static void pullNearbyPlayersOffLeavesABystanderOut(GameTestHelper helper) {
         prepareServerState(helper, ACTIONS, TURNS);
         InitiativeConfig.overrideEncountersForTesting(PARTY_PULL_OFF);

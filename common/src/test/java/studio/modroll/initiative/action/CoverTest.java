@@ -5,10 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
 import studio.modroll.initiative.action.Cover.Tier;
 import studio.modroll.initiative.config.CoverConfig;
+import studio.modroll.initiative.config.TestConfigs;
 
 class CoverTest {
 
-    private static final CoverConfig COVER = new CoverConfig(true, 2, 5, 0.5, 0.75, true, true, 1.0);
+    private static final CoverConfig COVER = TestConfigs.cover().build();
 
     @Test
     void noObstructionIsNoCover() {
@@ -42,7 +43,10 @@ class CoverTest {
 
     @Test
     void thresholdsAreConfigDriven() {
-        CoverConfig lenient = new CoverConfig(true, 2, 5, 0.25, 0.5, true, true, 1.0);
+        CoverConfig lenient = TestConfigs.cover()
+                .with("half_cover_threshold", 0.25)
+                .with("three_quarter_cover_threshold", 0.5)
+                .build();
         assertEquals(Tier.HALF, Cover.tierOf(0.375, lenient));
         assertEquals(Tier.THREE_QUARTER, Cover.tierOf(0.5, lenient));
     }

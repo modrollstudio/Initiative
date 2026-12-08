@@ -1,7 +1,6 @@
 package studio.modroll.initiative.gametest;
 
 import java.util.List;
-import java.util.Set;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Husk;
@@ -24,28 +23,29 @@ import studio.modroll.initiative.config.TurnConfig;
 import studio.modroll.initiative.encounter.Encounter;
 import studio.modroll.initiative.encounter.EncounterManager;
 
-/**
- * M3 action economy scenarios: the Attack action drives Critfall's d20 turn-ordered inside
- * encounters. The scripted roller forces exact naturals and counts draws, so these tests prove the
- * d20 really rolled (and rolled exactly once — no double roll from the suppressed automatic
- * pipeline). Freeze stays off: economy semantics must hold without M2b in play, and the mob-turn
- * driver acts independently of mob AI.
- */
 public final class ActionScenarios {
 
-    private static final EncounterConfig TIGHT_BUBBLE =
-            new EncounterConfig(true, true, true, false, true, true, true, true, 1.0, 30.0, true);
-    private static final TurnConfig TURNS =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, false, Set.of(), true, true, true, 120);
-    private static final ActionConfig ACTIONS = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, true, true, true, true, true, true, true, true, 3.0, 10, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
-    /** Player natural drawn first (attacker joins first), so (20, 1) puts the player's turn first. */
+    private static final EncounterConfig TIGHT_BUBBLE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("trigger_radius", 1.0)
+            .with("leave_radius", 30.0)
+            .build();
+    private static final TurnConfig TURNS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 1000)
+            .with("freeze_enabled", false)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .build();
+    private static final ActionConfig ACTIONS = TestConfigs.actions()
+            .with("movement_budget_blocks", 6.0)
+            .with("end_turn_when_spent", true)
+            .with("hide_observer_perception_bonus", 10)
+            .build();
     private static final List<Integer> PLAYER_FIRST = List.of(20, 1);
 
     private static final List<Integer> HUSK_FIRST = List.of(1, 20);
 
-    /** Drawn in join order (first attacker, husk, second attacker): both players act before the husk. */
     private static final List<Integer> FOCUS_FIRE_ORDER = List.of(20, 1, 19);
 
     private ActionScenarios() {}
@@ -91,13 +91,6 @@ public final class ActionScenarios {
         helper.succeed();
     }
 
-    /**
-     * The Critfall 0.2.3 payoff: two attackers focus one target in the same round and both driven
-     * hits land full damage. The target still carries i-frames from the forming hit and from the
-     * first driven hit, so before 0.2.3 the second strike would have been swallowed. Driven damage
-     * now bypasses i-frames in Critfall. Armor reduces each hit since Critfall 0.2.18, so the test
-     * compares the health each hit took: the same roll must take the same health twice.
-     */
     public static void focusFireLandsBothDrivenHits(GameTestHelper helper) {
         prepare(helper, ACTIONS);
         Player first = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -179,7 +172,6 @@ public final class ActionScenarios {
         helper.succeed();
     }
 
-    /** A melee swing reaches as far as the config says and not a block further. */
     public static void attackBeyondReachIsRejectedWithoutARoll(GameTestHelper helper) {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -366,7 +358,6 @@ public final class ActionScenarios {
 
     public static void mobTurnDrivesItsAttackThroughTheApi(GameTestHelper helper) {
         prepare(helper, ACTIONS);
-        // Inside the husk's melee reach: it spawns at the block center (2.5, 1.5).
         Player player = ScenarioSupport.spawnPlayer(helper, 2.0, 2.5);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1);
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
@@ -391,7 +382,6 @@ public final class ActionScenarios {
                 .thenSucceed();
     }
 
-    /** The cancel rule keys on membership as of the previous tick, so the assertions wait a tick. */
     public static void vanillaDamageBetweenParticipantsIsCanceled(GameTestHelper helper) {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -418,9 +408,12 @@ public final class ActionScenarios {
     public static void actionsDisabledRestoresRealTimeWindows(GameTestHelper helper) {
         prepare(
                 helper,
-                new ActionConfig(
-                        false, 6.0, true, true, true, 4.0, true, true, true, true, true, true, true, true, 3.0, 10, 0,
-                        true, true, 3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20));
+                TestConfigs.actions()
+                        .with("enabled", false)
+                        .with("movement_budget_blocks", 6.0)
+                        .with("end_turn_when_spent", true)
+                        .with("hide_observer_perception_bonus", 10)
+                        .build());
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));

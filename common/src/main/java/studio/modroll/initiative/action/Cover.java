@@ -8,19 +8,6 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import studio.modroll.initiative.config.CoverConfig;
 
-/**
- * Line-of-sight cover. The tier is derived from the fraction of sampled rays from the attacker's
- * eye to the target's hitbox that solid blocks obstruct; the tier maps to a defender AC bonus that
- * feeds Critfall's own roll via {@code AttackContext.withDefenderAcBonus}.
- *
- * <p>Sampling: eight rays, one to each corner of the target's bounding box, pulled slightly inward so
- * a target flush against a wall is sampled by its body rather than its skin. A block obstructs a ray
- * when Minecraft's own collision clip ({@link ClipContext.Block#COLLIDER}) stops it before the
- * corner — the same physical predicate vanilla uses for line of sight and projectile travel, so any
- * block with a collision shape counts and no hand-maintained block list is needed. Entities never
- * obstruct (deferred). Eight fixed rays with no early-out; attacks are infrequent enough that the
- * per-attack cost is negligible.
- */
 public final class Cover {
 
     private static final double HITBOX_INSET = 0.1;
@@ -34,12 +21,10 @@ public final class Cover {
 
     private Cover() {}
 
-    /** The cover tier the target enjoys against this attacker right now; recomputed per attack. */
     public static Tier against(Level level, LivingEntity attacker, LivingEntity target, CoverConfig cover) {
         return against(level, attacker, attacker.getEyePosition(), target, cover);
     }
 
-    /** Traced from {@code eye} rather than where the attacker's eye is now: a shot is aimed where it was fired. */
     public static Tier against(Level level, LivingEntity attacker, Vec3 eye, LivingEntity target, CoverConfig cover) {
         if (!cover.enabled()) {
             return Tier.NONE;
@@ -81,6 +66,10 @@ public final class Cover {
             return Tier.HALF;
         }
         return Tier.NONE;
+    }
+
+    static boolean blocksAttack(Tier tier, CoverConfig cover) {
+        return tier == Tier.TOTAL && cover.totalCoverBlocksAttack();
     }
 
     static int acBonus(Tier tier, CoverConfig cover) {

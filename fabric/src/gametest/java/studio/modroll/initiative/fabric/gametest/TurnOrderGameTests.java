@@ -5,40 +5,39 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import studio.modroll.initiative.gametest.TurnOrderScenarios;
 
-/** Fabric registration shim: delegates to the shared {@link TurnOrderScenarios} bodies. */
 public class TurnOrderGameTests implements FabricGameTest {
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "m2aOrder")
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "order")
     public void forcedRollsProduceExactTurnOrder(GameTestHelper helper) {
         TurnOrderScenarios.forcedRollsProduceExactTurnOrder(helper);
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "m2aRounds")
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "rounds")
     public void endTurnWalksOrderAndRounds(GameTestHelper helper) {
         TurnOrderScenarios.endTurnWalksOrderAndRounds(helper);
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "m2aTimeout")
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "timeout")
     public void turnTimeoutAdvancesWithoutEndTurn(GameTestHelper helper) {
         TurnOrderScenarios.turnTimeoutAdvancesWithoutEndTurn(helper);
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "m2aLateJoin")
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "turnOrderLateJoin")
     public void lateJoinerInsertsWithoutStealingTheTurn(GameTestHelper helper) {
         TurnOrderScenarios.lateJoinerInsertsWithoutStealingTheTurn(helper);
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "m2aRemoval")
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "removal")
     public void removalUpdatesOrderAndCurrentTurn(GameTestHelper helper) {
         TurnOrderScenarios.removalUpdatesOrderAndCurrentTurn(helper);
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "m2aTieBreak")
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "tieBreak")
     public void equalRollsBreakTiesByJoinOrder(GameTestHelper helper) {
         TurnOrderScenarios.equalRollsBreakTiesByJoinOrder(helper);
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "m2aMobTimeout")
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "mobTimeout")
     public void aMobsTurnTimesOutFasterThanAPlayers(GameTestHelper helper) {
         TurnOrderScenarios.aMobsTurnTimesOutFasterThanAPlayers(helper);
     }

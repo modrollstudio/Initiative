@@ -1,7 +1,6 @@
 package studio.modroll.initiative.gametest;
 
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.LivingEntity;
@@ -17,19 +16,20 @@ import studio.modroll.initiative.turn.InitiativeDerivation;
 import studio.modroll.initiative.turn.InitiativeEntry;
 import studio.modroll.initiative.turn.TurnOrder;
 
-/**
- * M2a turn-order scenarios. The trigger radius is kept at 1 block so nothing is pulled by the
- * radius scan — every join happens through an explicit attack, which makes the join order (and
- * with it the scripted d20 draw order) fully deterministic: attacker first, then victim, in hurt
- * order. Each scenario runs in its own batch like the M1 scenarios.
- */
 public final class TurnOrderScenarios {
 
-    private static final EncounterConfig TIGHT_BUBBLE =
-            new EncounterConfig(true, true, true, false, true, true, true, true, 1.0, 30.0, true);
-    /** Freeze stays off here: M2a order semantics must hold without M2b's freeze in play. */
-    private static final TurnConfig TURNS =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, false, Set.of(), true, true, true, 120);
+    private static final EncounterConfig TIGHT_BUBBLE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("trigger_radius", 1.0)
+            .with("leave_radius", 30.0)
+            .build();
+    private static final TurnConfig TURNS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 1000)
+            .with("freeze_enabled", false)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .build();
 
     private TurnOrderScenarios() {}
 
@@ -79,7 +79,15 @@ public final class TurnOrderScenarios {
     }
 
     public static void turnTimeoutAdvancesWithoutEndTurn(GameTestHelper helper) {
-        prepare(helper, new TurnConfig(true, 2, 2, 20.0, 12, false, false, false, Set.of(), true, true, true, 120));
+        prepare(
+                helper,
+                TestConfigs.turns()
+                        .with("turn_timeout_ticks", 2)
+                        .with("mob_turn_timeout_ticks", 2)
+                        .with("freeze_enabled", false)
+                        .with("acting_marker_enabled", false)
+                        .with("restrict_players_off_turn", false)
+                        .build());
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
@@ -95,12 +103,16 @@ public final class TurnOrderScenarios {
                 .thenSucceed();
     }
 
-    /**
-     * The two timeouts are separate settings for a reason: a mob that cannot act must not hold the
-     * table for a player's length. The player's own turn must be untouched by the short one.
-     */
     public static void aMobsTurnTimesOutFasterThanAPlayers(GameTestHelper helper) {
-        prepare(helper, new TurnConfig(true, 200, 20, 20.0, 12, false, false, false, Set.of(), true, true, true, 120));
+        prepare(
+                helper,
+                TestConfigs.turns()
+                        .with("turn_timeout_ticks", 200)
+                        .with("mob_turn_timeout_ticks", 20)
+                        .with("freeze_enabled", false)
+                        .with("acting_marker_enabled", false)
+                        .with("restrict_players_off_turn", false)
+                        .build());
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 2);
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
@@ -226,7 +238,6 @@ public final class TurnOrderScenarios {
         }
     }
 
-    /** The entry's total must be the forced natural plus the movement-speed-derived bonus. */
     private static void requireEntry(GameTestHelper helper, TurnOrder order, LivingEntity entity, int natural) {
         InitiativeEntry entry = order.order().stream()
                 .filter(candidate -> candidate.participant().equals(entity.getUUID()))
