@@ -3,6 +3,8 @@ package studio.modroll.initiative.ui.client;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
+import java.util.OptionalInt;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -16,11 +18,6 @@ import studio.modroll.initiative.ui.ActionBarLayout;
 import studio.modroll.initiative.ui.ActionUiClientCache;
 import studio.modroll.initiative.ui.ActionUiSnapshot;
 
-/**
- * Draws the turn's action bar: one button per action the server says this player has, the budget
- * that gates them, and the turn clock. Every label comes from the action's own id, so a pack's
- * action draws itself without a line of code here.
- */
 public final class ActionBarRenderer {
 
     private static final int BOTTOM_MARGIN = 48;
@@ -40,19 +37,19 @@ public final class ActionBarRenderer {
 
     private ActionBarRenderer() {}
 
-    /** The always-on bar; it stands down while the panel screen is up, which draws the same bar. */
     public static void renderHud(GuiGraphics graphics) {
         if (Minecraft.getInstance().screen instanceof ActionPanelScreen) {
             return;
         }
-        ActionUiClientCache.current().ifPresent(snapshot -> render(graphics, snapshot, -1));
+        ActionUiClientCache.current().ifPresent(snapshot -> render(graphics, snapshot, OptionalInt.empty()));
     }
 
-    public static void render(GuiGraphics graphics, ActionUiSnapshot snapshot, int hovered) {
+    public static void render(GuiGraphics graphics, ActionUiSnapshot snapshot, OptionalInt hovered) {
         Font font = Minecraft.getInstance().font;
         ActionBarLayout layout = layout(graphics.guiWidth(), graphics.guiHeight(), snapshot);
         for (ActionBarLayout.Slot slot : layout.slots()) {
-            drawCell(graphics, font, snapshot.entries().get(slot.index()), slot, slot.index() == hovered);
+            boolean underMouse = hovered.equals(OptionalInt.of(slot.index()));
+            drawCell(graphics, font, snapshot.entries().get(slot.index()), slot, underMouse);
         }
         drawStatusLine(graphics, font, snapshot, layout.top() - font.lineHeight - LINE_GAP);
         drawHint(graphics, font, snapshot, hovered, layout.top() - (font.lineHeight + LINE_GAP) * 2);
@@ -67,7 +64,6 @@ public final class ActionBarRenderer {
         return ActionBarLayout.pack(widths, screenWidth, screenHeight - BOTTOM_MARGIN);
     }
 
-    /** A pack's own lang file names its action; without one the id's path is shown as written. */
     public static Component label(ResourceLocation id) {
         return Component.translatableWithFallback(
                 "action." + id.getNamespace() + "." + id.getPath(), id.getPath().replace('_', ' '));
@@ -93,7 +89,6 @@ public final class ActionBarRenderer {
         return entry.id().equals(BuiltinActions.END_TURN) ? END_TURN_BACKGROUND : BACKGROUND;
     }
 
-    /** Action / bonus / reaction, what is left of the movement, and the turn clock, in one line. */
     private static void drawStatusLine(GuiGraphics graphics, Font font, ActionUiSnapshot snapshot, int y) {
         ActionUiSnapshot.Budget budget = snapshot.budget();
         Component line = Component.empty()
@@ -114,26 +109,24 @@ public final class ActionBarRenderer {
         graphics.drawString(font, line, (graphics.guiWidth() - font.width(line)) / 2, y, LABEL);
     }
 
-    /** Why the hovered button is greyed, or how to point the pending action. */
-    private static void drawHint(GuiGraphics graphics, Font font, ActionUiSnapshot snapshot, int hovered, int y) {
-        Component hint = hint(snapshot, hovered);
-        if (hint == null) {
-            return;
-        }
-        graphics.drawString(font, hint, (graphics.guiWidth() - font.width(hint)) / 2, y, REASON);
+    private static void drawHint(
+            GuiGraphics graphics, Font font, ActionUiSnapshot snapshot, OptionalInt hovered, int y) {
+        hint(snapshot, hovered)
+                .ifPresent(hint ->
+                        graphics.drawString(font, hint, (graphics.guiWidth() - font.width(hint)) / 2, y, REASON));
     }
 
-    private static Component hint(ActionUiSnapshot snapshot, int hovered) {
+    private static Optional<Component> hint(ActionUiSnapshot snapshot, OptionalInt hovered) {
         if (ActionUiInput.isTargeting()) {
-            return ActionUiInput.targetingHint();
+            return Optional.of(ActionUiInput.targetingHint());
         }
-        if (hovered < 0 || hovered >= snapshot.entries().size()) {
-            return null;
+        if (hovered.isEmpty() || hovered.getAsInt() >= snapshot.entries().size()) {
+            return Optional.empty();
         }
-        ActionUiSnapshot.Entry entry = snapshot.entries().get(hovered);
-        return entry.unavailable()
+        ActionUiSnapshot.Entry entry = snapshot.entries().get(hovered.getAsInt());
+        return Optional.of(entry.unavailable()
                 .<Component>map(status -> Component.translatable(ActionFeedback.rejectionKey(status)))
-                .orElseGet(() -> cost(entry.cost()));
+                .orElseGet(() -> cost(entry.cost())));
     }
 
     private static Component cost(ActionCost cost) {

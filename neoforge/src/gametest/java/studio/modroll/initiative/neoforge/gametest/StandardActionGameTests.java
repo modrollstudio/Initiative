@@ -7,54 +7,53 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import studio.modroll.initiative.Initiative;
 import studio.modroll.initiative.gametest.StandardActionScenarios;
 
-/** NeoForge registration shim: delegates to the shared {@link StandardActionScenarios} bodies. */
 @GameTestHolder(Initiative.MOD_ID)
 @PrefixGameTestTemplate(false)
 public class StandardActionGameTests {
 
     private static final String TEMPLATE = "empty";
 
-    @GameTest(template = TEMPLATE, batch = "m4aDash")
+    @GameTest(template = TEMPLATE, batch = "dash")
     public void dashExtendsMovementAndStillStops(GameTestHelper helper) {
         StandardActionScenarios.dashExtendsMovementAndStillStops(helper);
     }
 
-    @GameTest(template = TEMPLATE, batch = "m4aDodge")
+    @GameTest(template = TEMPLATE, batch = "dodge")
     public void dodgingTargetIsAttackedWithDisadvantage(GameTestHelper helper) {
         StandardActionScenarios.dodgingTargetIsAttackedWithDisadvantage(helper);
     }
 
-    @GameTest(template = TEMPLATE, batch = "m4aMobDodge")
+    @GameTest(template = TEMPLATE, batch = "mobDodge")
     public void mobAttackingADodgingPlayerRollsWithDisadvantage(GameTestHelper helper) {
         StandardActionScenarios.mobAttackingADodgingPlayerRollsWithDisadvantage(helper);
     }
 
-    @GameTest(template = TEMPLATE, batch = "m4aHelp")
+    @GameTest(template = TEMPLATE, batch = "help")
     public void helpedAllyAttacksWithAdvantageAndConsumesIt(GameTestHelper helper) {
         StandardActionScenarios.helpedAllyAttacksWithAdvantageAndConsumesIt(helper);
     }
 
-    @GameTest(template = TEMPLATE, batch = "m4aDisengage")
+    @GameTest(template = TEMPLATE, batch = "disengage")
     public void disengageSetsTheFlagAndSpendsTheAction(GameTestHelper helper) {
         StandardActionScenarios.disengageSetsTheFlagAndSpendsTheAction(helper);
     }
 
-    @GameTest(template = TEMPLATE, batch = "m4aDodgeAction")
+    @GameTest(template = TEMPLATE, batch = "dodgeAction")
     public void dodgeActionSetsTheFlagAndSpendsTheAction(GameTestHelper helper) {
         StandardActionScenarios.dodgeActionSetsTheFlagAndSpendsTheAction(helper);
     }
 
-    @GameTest(template = TEMPLATE, batch = "m4aOutOfTurn")
+    @GameTest(template = TEMPLATE, batch = "standardActionOutOfTurn")
     public void outOfTurnStandardActionIsRejected(GameTestHelper helper) {
         StandardActionScenarios.outOfTurnStandardActionIsRejected(helper);
     }
 
-    @GameTest(template = TEMPLATE, batch = "m4aDisabled")
+    @GameTest(template = TEMPLATE, batch = "standardActionDisabled")
     public void disabledActionIsUnavailableWithOthersUnaffected(GameTestHelper helper) {
         StandardActionScenarios.disabledActionIsUnavailableWithOthersUnaffected(helper);
     }
 
-    @GameTest(template = TEMPLATE, batch = "m4aFlagClear")
+    @GameTest(template = TEMPLATE, batch = "flagClear")
     public void dodgeClearsAtTheDodgersNextTurn(GameTestHelper helper) {
         StandardActionScenarios.dodgeClearsAtTheDodgersNextTurn(helper);
     }

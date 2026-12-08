@@ -12,21 +12,21 @@ class ReactionsTest {
 
     @Test
     void leavingReachProvokes() {
-        assertTrue(Reactions.leftReach(new Vec3(2, 0, 0), new Vec3(5, 0, 0), REACTOR, 3.0));
+        assertTrue(Reactions.movedOutOfReach(new Vec3(2, 0, 0), new Vec3(5, 0, 0), REACTOR, 3.0));
     }
 
     @Test
     void stayingInReachDoesNotProvoke() {
-        assertFalse(Reactions.leftReach(new Vec3(1, 0, 0), new Vec3(2.5, 0, 0), REACTOR, 3.0));
+        assertFalse(Reactions.movedOutOfReach(new Vec3(1, 0, 0), new Vec3(2.5, 0, 0), REACTOR, 3.0));
     }
 
     @Test
     void alreadyOutOfReachDoesNotProvoke() {
-        assertFalse(Reactions.leftReach(new Vec3(4, 0, 0), new Vec3(6, 0, 0), REACTOR, 3.0));
+        assertFalse(Reactions.movedOutOfReach(new Vec3(4, 0, 0), new Vec3(6, 0, 0), REACTOR, 3.0));
     }
 
     @Test
     void verticalDistanceIsIgnored() {
-        assertFalse(Reactions.leftReach(new Vec3(2, 0, 0), new Vec3(2, 40, 0), REACTOR, 3.0));
+        assertFalse(Reactions.movedOutOfReach(new Vec3(2, 0, 0), new Vec3(2, 40, 0), REACTOR, 3.0));
     }
 }

@@ -3,13 +3,21 @@ package studio.modroll.initiative.gametest;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.monster.Witch;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.phys.Vec3;
 import studio.modroll.initiative.config.EncounterConfig;
 import studio.modroll.initiative.config.InitiativeConfig;
@@ -20,29 +28,36 @@ import studio.modroll.initiative.turn.AiFreeze;
 import studio.modroll.initiative.turn.InitiativeEntry;
 import studio.modroll.initiative.turn.TurnOrder;
 
-/**
- * M2b freeze/thaw scenarios. Trigger radius 1 keeps joins explicit-attack-only (deterministic
- * scripted d20 order: attacker first, then victims in hurt order); husks here have their AI ON —
- * the point is watching real AI stop and resume. The player always rolls a natural 20, so the
- * first turn is the player's and every husk starts frozen. One batch per scenario, like M1/M2a.
- */
 public final class FreezeScenarios {
 
-    private static final EncounterConfig TIGHT_BUBBLE =
-            new EncounterConfig(true, true, true, false, true, true, true, true, 1.0, 8.0, true);
-    private static final TurnConfig FREEZE_ON =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, true, false, false, Set.of(), true, true);
+    private static final EncounterConfig TIGHT_BUBBLE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("trigger_radius", 1.0)
+            .with("leave_radius", 8.0)
+            .build();
+    private static final TurnConfig FREEZE_ON = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 1000)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .build();
+    private static final TurnConfig FREEZE_ON_EFFECTS_IN_REAL_TIME = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 1000)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .with("effects_in_rounds", false)
+            .build();
+    /** A hurt witch drinks a healing potion on one tick in twenty: ten seconds is all but sure to see one. */
+    private static final int DRINK_WINDOW_TICKS = 200;
+    /** A potion takes 32 ticks to drink. */
+    private static final int DRINK_TICKS = 40;
+
+    private static final int FUSE_CHECK_TICKS = 20;
+    private static final int FUSE_RESUME_TICKS = 5;
 
     private FreezeScenarios() {}
 
-    /**
-     * "Acting" is observed through the AI-step machinery itself: a look order arms two ticks of
-     * head rotation and a walk order arms the navigation, and both only take effect inside
-     * {@code serverAiStep} (look control and navigation tick there) — exactly the code M2b gates.
-     * A frozen mob must ignore both orders; the same mob must turn its head on its own turn.
-     * Head rotation (not walking) is the thaw signal because gametest plots sit millions of
-     * blocks out, where float precision breaks vanilla pathfinding — angle math is unaffected.
-     */
     public static void frozenMobHoldsStillAndActsOnItsTurn(GameTestHelper helper) {
         prepare(helper, FREEZE_ON);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -53,8 +68,6 @@ public final class FreezeScenarios {
         Vec3[] baseline = new Vec3[1];
         float[] headYaw = new float[1];
         helper.startSequence()
-                // The triggering hit knocks the husk into a short airborne arc; the hold-still
-                // baseline is only meaningful once that momentum has fully settled.
                 .thenWaitUntil(() -> {
                     if (!husk.onGround() || husk.getDeltaMovement().horizontalDistanceSqr() > 1.0E-6) {
                         helper.fail("waiting for the knockback of the triggering hit to settle");
@@ -84,9 +97,6 @@ public final class FreezeScenarios {
                     headYaw[0] = husk.getYHeadRot();
                     orderAboutFace(husk);
                 })
-                // Sampled two ticks after the order: the look plays out for exactly two armed
-                // ticks and then vanilla re-aligns the head to the body, so a later sample would
-                // see the head back at its starting angle.
                 .thenExecuteAfter(2, () -> {
                     float turned = Math.abs(Mth.degreesDifference(headYaw[0], husk.getYHeadRot()));
                     if (turned < 8.0f) {
@@ -97,7 +107,6 @@ public final class FreezeScenarios {
                 .thenSucceed();
     }
 
-    /** Orders a look (and a walk, for the frozen phase) directly behind the mob's current heading. */
     private static void orderAboutFace(Husk husk) {
         double yaw = Math.toRadians(husk.getYHeadRot());
         Vec3 behind = husk.position().add(Math.sin(yaw) * 10, husk.getEyeHeight(), -Math.cos(yaw) * 10);
@@ -179,7 +188,13 @@ public final class FreezeScenarios {
     public static void excludedTypeIsNeverFrozenButKeepsItsTurnSlot(GameTestHelper helper) {
         prepare(
                 helper,
-                new TurnConfig(true, 1000, 1000, 20.0, 12, true, false, false, Set.of("minecraft:husk"), true, true));
+                TestConfigs.turns()
+                        .with("turn_timeout_ticks", 1000)
+                        .with("mob_turn_timeout_ticks", 1000)
+                        .with("acting_marker_enabled", false)
+                        .with("restrict_players_off_turn", false)
+                        .with("no_freeze_types", Set.of("minecraft:husk"))
+                        .build());
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHuskWithAi(helper, 3, 3);
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
@@ -201,7 +216,7 @@ public final class FreezeScenarios {
     }
 
     public static void frozenMobStillTicksStatusEffects(GameTestHelper helper) {
-        prepare(helper, FREEZE_ON);
+        prepare(helper, FREEZE_ON_EFFECTS_IN_REAL_TIME);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHuskWithAi(helper, 3, 3);
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
@@ -209,7 +224,6 @@ public final class FreezeScenarios {
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
                     requireFrozen(helper, husk, "the husk off its turn");
-                    // Fire resistance, not regeneration: undead cannot receive healing effects.
                     husk.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 100));
                 })
                 .thenExecuteAfter(20, () -> {
@@ -226,6 +240,87 @@ public final class FreezeScenarios {
                 .thenSucceed();
     }
 
+    /** Hurt only once frozen, so it has no reason to drink before the freeze. */
+    public static void aFrozenWitchDrinksNothing(GameTestHelper helper) {
+        prepare(helper, FREEZE_ON);
+        Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
+        Witch witch = helper.spawn(EntityType.WITCH, new BlockPos(3, 1, 3));
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, witch));
+        ScenarioSupport.formEncounter(helper, player, List.of(20, 1), witch);
+        witch.setHealth(witch.getMaxHealth());
+        helper.startSequence()
+                .thenExecuteAfter(2, () -> {
+                    requireFrozen(helper, witch, "the witch off its turn");
+                    witch.setHealth(witch.getMaxHealth() - 4.0f);
+                })
+                .thenExecuteFor(DRINK_WINDOW_TICKS, () -> {
+                    if (witch.isDrinkingPotion() || !witch.getMainHandItem().isEmpty()) {
+                        helper.fail("a frozen witch must not drink");
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /** A mob that froze while using an item finishes it on its own turn, not before. */
+    public static void aFrozenMobFinishesNoItemUntilItsTurn(GameTestHelper helper) {
+        prepare(helper, FREEZE_ON);
+        Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
+        Husk husk = ScenarioSupport.spawnHusk(helper, 3, 3);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
+        ScenarioSupport.formEncounter(helper, player, List.of(20, 1), husk);
+        helper.startSequence()
+                .thenExecuteAfter(2, () -> {
+                    requireFrozen(helper, husk, "the husk off its turn");
+                    husk.setItemInHand(
+                            InteractionHand.MAIN_HAND,
+                            PotionContents.createItemStack(Items.POTION, Potions.FIRE_RESISTANCE));
+                    husk.startUsingItem(InteractionHand.MAIN_HAND);
+                })
+                .thenExecuteAfter(DRINK_TICKS, () -> {
+                    if (husk.hasEffect(MobEffects.FIRE_RESISTANCE) || !husk.isUsingItem()) {
+                        helper.fail("a frozen mob must not finish using an item");
+                    }
+                    turnOrder(helper, player).endTurn();
+                })
+                .thenExecuteAfter(DRINK_TICKS, () -> {
+                    if (!husk.hasEffect(MobEffects.FIRE_RESISTANCE)) {
+                        helper.fail("a mob must finish using its item on its own turn");
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /** Lit once it has landed, since landing adds to a creeper's fuse, and checked before the fuse could run out. */
+    public static void aFrozenCreepersFuseWaitsForItsTurn(GameTestHelper helper) {
+        prepare(helper, FREEZE_ON);
+        Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
+        Creeper creeper = helper.spawn(EntityType.CREEPER, new BlockPos(3, 1, 3));
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, creeper));
+        ScenarioSupport.formEncounter(helper, player, List.of(20, 1), creeper);
+        float[] lit = new float[1];
+        helper.startSequence()
+                .thenIdle(2)
+                .thenWaitUntil(() -> helper.assertTrue(creeper.onGround(), "the creeper must land"))
+                .thenExecute(() -> {
+                    requireFrozen(helper, creeper, "the creeper off its turn");
+                    creeper.setTarget(player);
+                    creeper.setSwellDir(1);
+                    lit[0] = creeper.getSwelling(1.0F);
+                })
+                .thenExecuteAfter(FUSE_CHECK_TICKS, () -> {
+                    if (!creeper.isAlive() || creeper.getSwelling(1.0F) != lit[0] || creeper.getSwellDir() != 0) {
+                        helper.fail("a frozen creeper's fuse must not burn");
+                    }
+                    turnOrder(helper, player).endTurn();
+                })
+                .thenExecuteAfter(FUSE_RESUME_TICKS, () -> {
+                    if (creeper.getSwelling(1.0F) <= lit[0]) {
+                        helper.fail("a creeper's fuse must burn again on its own turn");
+                    }
+                })
+                .thenSucceed();
+    }
+
     public static void freezeFlagOffThawsAndFreezesNothing(GameTestHelper helper) {
         prepare(helper, FREEZE_ON);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -235,8 +330,13 @@ public final class FreezeScenarios {
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
                     requireFrozen(helper, husk, "the husk while the freeze flag is on");
-                    InitiativeConfig.overrideTurnsForTesting(
-                            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, false, Set.of(), true, true));
+                    InitiativeConfig.overrideTurnsForTesting(TestConfigs.turns()
+                            .with("turn_timeout_ticks", 1000)
+                            .with("mob_turn_timeout_ticks", 1000)
+                            .with("freeze_enabled", false)
+                            .with("acting_marker_enabled", false)
+                            .with("restrict_players_off_turn", false)
+                            .build());
                 })
                 .thenExecuteAfter(2, () -> {
                     if (AiFreeze.isFrozen(husk.getUUID())) {

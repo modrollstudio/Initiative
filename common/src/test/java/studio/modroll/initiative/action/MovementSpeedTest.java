@@ -9,7 +9,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import org.junit.jupiter.api.Test;
 import studio.modroll.initiative.turn.OffTurnRestriction;
 
-/** Vanilla's own amounts: Swiftness and Slowness are +20% and -15% of the total per level. */
 class MovementSpeedTest {
 
     private static final double WALKING = 0.1;
@@ -31,7 +30,6 @@ class MovementSpeedTest {
         assertEquals(0.85, MovementSpeed.factor(WALKING, List.of(effect("slowness", -0.15))), EPSILON);
     }
 
-    /** The root is on a player in the tick its turn starts; reading it would start the turn with nothing. */
     @Test
     void theOffTurnRootIsNotTheCreaturesSpeed() {
         AttributeModifier root =

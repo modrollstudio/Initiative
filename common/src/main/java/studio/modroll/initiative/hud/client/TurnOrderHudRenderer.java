@@ -11,17 +11,10 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
+import studio.modroll.initiative.client.TextFit;
 import studio.modroll.initiative.hud.TurnOrderLayout;
 import studio.modroll.initiative.hud.TurnOrderSnapshot;
 
-/**
- * Draws the initiative bar top-center: one cell per entry (icon + name), the current actor
- * highlighted by entity id and carrying the turn countdown, so every player — not only the one
- * acting — sees whose turn it is and how long is left. A big encounter wraps onto further rows
- * instead of running off the screen, and long names are cut to keep cells narrow. Players show their
- * skin face when their entity is loaded; mobs show their spawn-egg item; anything unresolved falls
- * back to name-only.
- */
 public final class TurnOrderHudRenderer {
 
     private static final int TOP_MARGIN = 4;
@@ -32,7 +25,6 @@ public final class TurnOrderHudRenderer {
     private static final int ICON_SIZE = 16;
     private static final int ICON_TEXT_GAP = 3;
     private static final int MAX_NAME_WIDTH = 54;
-    private static final String ELLIPSIS = "…";
     private static final int BACKGROUND = 0x90101010;
     private static final int HIGHLIGHT_BACKGROUND = 0xC0355E2B;
     private static final int HIGHLIGHT_BORDER = 0xFF7FE05A;
@@ -60,28 +52,20 @@ public final class TurnOrderHudRenderer {
             int x = (graphics.guiWidth() - row.width()) / 2;
             for (int index = row.firstIndex(); index < row.firstIndex() + row.count(); index++) {
                 TurnOrderSnapshot.Entry entry = snapshot.entries().get(index);
-                boolean current = entry.entityId() == snapshot.currentActorId();
-                drawCell(graphics, font, entry, names.get(index), x, y, widths.get(index), cellHeight, current);
+                boolean acting = entry.entityId() == snapshot.currentActorId();
+                drawCell(graphics, font, entry, names.get(index), x, y, widths.get(index), cellHeight, acting);
                 x += widths.get(index) + CELL_GAP;
             }
             y += cellHeight + ROW_GAP;
         }
     }
 
-    /** The acting cell carries the countdown, which is how a waiting player reads the turn clock. */
     private static String label(Font font, TurnOrderSnapshot.Entry entry, TurnOrderSnapshot snapshot) {
-        String name = shorten(font, entry.displayName());
+        String name = TextFit.shorten(font, entry.displayName(), MAX_NAME_WIDTH);
         if (entry.entityId() != snapshot.currentActorId()) {
             return name;
         }
         return name + " " + snapshot.secondsRemaining() + "s";
-    }
-
-    private static String shorten(Font font, String displayName) {
-        if (font.width(displayName) <= MAX_NAME_WIDTH) {
-            return displayName;
-        }
-        return font.plainSubstrByWidth(displayName, MAX_NAME_WIDTH - font.width(ELLIPSIS)) + ELLIPSIS;
     }
 
     private static int cellWidth(Font font, String name) {
@@ -97,9 +81,9 @@ public final class TurnOrderHudRenderer {
             int y,
             int width,
             int height,
-            boolean current) {
-        graphics.fill(x, y, x + width, y + height, current ? HIGHLIGHT_BACKGROUND : BACKGROUND);
-        if (current) {
+            boolean acting) {
+        graphics.fill(x, y, x + width, y + height, acting ? HIGHLIGHT_BACKGROUND : BACKGROUND);
+        if (acting) {
             graphics.renderOutline(x, y, width, height, HIGHLIGHT_BORDER);
         }
         drawIcon(graphics, entry, x + CELL_PADDING, y + CELL_PADDING);

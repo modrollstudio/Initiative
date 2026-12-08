@@ -1,7 +1,9 @@
 package studio.modroll.initiative.ui.client;
 
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -17,12 +19,6 @@ import studio.modroll.initiative.ui.ActionInvokePayload;
 import studio.modroll.initiative.ui.ActionUiClientCache;
 import studio.modroll.initiative.ui.ActionUiSnapshot;
 
-/**
- * The client half of a button press. An action that needs nothing pointed at it goes straight to
- * the server; one that declares a target puts the player into targeting mode, where the next attack
- * click confirms and a use click cancels. Which mode an action enters is read from its declared
- * targeting, so a pack's action targets like a built-in without being known here.
- */
 public final class ActionUiInput {
 
     public interface Sender {
@@ -38,7 +34,6 @@ public final class ActionUiInput {
 
     private ActionUiInput() {}
 
-    /** Loader client wiring installs the real network send here. */
     public static void setSender(Sender networkSender) {
         sender = networkSender;
     }
@@ -49,7 +44,6 @@ public final class ActionUiInput {
         }
     }
 
-    /** A click on a button: run it now, or start pointing it somewhere. */
     public static void choose(ActionUiSnapshot.Entry entry) {
         if (!entry.isAvailable()) {
             return;
@@ -65,10 +59,6 @@ public final class ActionUiInput {
         }
     }
 
-    /**
-     * The End Turn key: the same press as the End Turn button, and refused where the button is
-     * greyed. It drops any aim in progress, which the turn it belonged to no longer needs.
-     */
     public static void endTurn() {
         ActionUiClientCache.current()
                 .flatMap(snapshot -> snapshot.entry(BuiltinActions.END_TURN))
@@ -89,7 +79,6 @@ public final class ActionUiInput {
         pendingTargets = List.of();
     }
 
-    /** Consumes the targeting clicks before vanilla sees them, so aiming never swings or places. */
     public static void tick(Minecraft minecraft) {
         if (!isTargeting()) {
             return;
@@ -98,64 +87,63 @@ public final class ActionUiInput {
             cancel();
             return;
         }
-        boolean confirm = false;
-        while (minecraft.options.keyAttack.consumeClick()) {
-            confirm = true;
-        }
-        boolean abort = false;
-        while (minecraft.options.keyUse.consumeClick()) {
-            abort = true;
-        }
-        if (confirm) {
+        boolean attackPressed = consumePresses(minecraft.options.keyAttack);
+        boolean usePressed = consumePresses(minecraft.options.keyUse);
+        if (attackPressed) {
             confirm(minecraft);
-        } else if (abort) {
+        } else if (usePressed) {
             cancel();
         }
     }
 
-    /** What the prompt above the bar says while the player is aiming. */
+    private static boolean consumePresses(KeyMapping key) {
+        boolean pressed = false;
+        while (key.consumeClick()) {
+            pressed = true;
+        }
+        return pressed;
+    }
+
     public static Component targetingHint() {
         Minecraft minecraft = Minecraft.getInstance();
         if (pendingKind == ActionUiSnapshot.TargetKind.POSITION) {
             return Component.translatable("initiative.ui.pick_position", ActionBarRenderer.label(pendingAction));
         }
-        Entity target = pickEntity(minecraft);
-        if (target == null) {
+        Optional<Entity> target = pickEntity(minecraft);
+        if (target.isEmpty()) {
             return Component.translatable("initiative.ui.pick_target", ActionBarRenderer.label(pendingAction));
         }
-        return Component.translatable("initiative.ui.target_ready", target.getDisplayName())
+        return Component.translatable("initiative.ui.target_ready", target.get().getDisplayName())
                 .withStyle(ChatFormatting.GREEN);
     }
 
     private static void confirm(Minecraft minecraft) {
-        ActionInvokePayload payload = pendingKind == ActionUiSnapshot.TargetKind.POSITION
+        Optional<ActionInvokePayload> payload = pendingKind == ActionUiSnapshot.TargetKind.POSITION
                 ? atLookedAtBlock(minecraft)
                 : atLookedAtEntity(minecraft);
-        if (payload == null) {
+        if (payload.isEmpty()) {
             minecraft.player.displayClientMessage(
                     Component.translatable("initiative.action.invalid_target").withStyle(ChatFormatting.RED), true);
             return;
         }
-        sender.send(payload);
+        sender.send(payload.get());
         cancel();
     }
 
-    private static ActionInvokePayload atLookedAtEntity(Minecraft minecraft) {
-        Entity target = pickEntity(minecraft);
-        return target == null ? null : ActionInvokePayload.on(pendingAction, target.getId());
+    private static Optional<ActionInvokePayload> atLookedAtEntity(Minecraft minecraft) {
+        return pickEntity(minecraft).map(target -> ActionInvokePayload.on(pendingAction, target.getId()));
     }
 
-    private static ActionInvokePayload atLookedAtBlock(Minecraft minecraft) {
+    private static Optional<ActionInvokePayload> atLookedAtBlock(Minecraft minecraft) {
         HitResult hit = minecraft.hitResult;
         if (!(hit instanceof BlockHitResult block) || hit.getType() == HitResult.Type.MISS) {
-            return null;
+            return Optional.empty();
         }
-        return ActionInvokePayload.at(
-                pendingAction, Vec3.atCenterOf(block.getBlockPos().above()));
+        return Optional.of(ActionInvokePayload.at(
+                pendingAction, Vec3.atCenterOf(block.getBlockPos().above())));
     }
 
-    /** Only the server's valid targets are pickable, so an aim that lands is one the gate accepts. */
-    private static Entity pickEntity(Minecraft minecraft) {
+    private static Optional<Entity> pickEntity(Minecraft minecraft) {
         Vec3 eye = minecraft.player.getEyePosition();
         Vec3 end = eye.add(minecraft.player.getViewVector(1.0f).scale(PICK_RANGE));
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(
@@ -165,6 +153,6 @@ public final class ActionUiInput {
                 new AABB(eye, end).inflate(1.0),
                 entity -> pendingTargets.contains(entity.getId()),
                 PICK_RANGE * PICK_RANGE);
-        return hit == null ? null : hit.getEntity();
+        return Optional.ofNullable(hit).map(EntityHitResult::getEntity);
     }
 }

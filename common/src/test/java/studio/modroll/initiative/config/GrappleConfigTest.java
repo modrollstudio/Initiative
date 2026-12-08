@@ -49,7 +49,6 @@ class GrappleConfigTest {
         assertReported(source, ConfigIssue.Kind.INVALID, "grapple.reach_blocks");
     }
 
-    /** Neither distance is usable once they disagree: only the built-in pair is known to agree. */
     @Test
     void breakDistanceBelowReachRevertsBoth() {
         ConfigSource source = source(complete("4.0", "2.0"));
@@ -80,7 +79,6 @@ class GrappleConfigTest {
         assertReported(source, ConfigIssue.Kind.MISSING, "grapple");
     }
 
-    /** A literal too large for a double overflows to infinity, which passes every range check. */
     @Test
     void overflowingReachFallsBackToItsDefault() {
         ConfigSource source = source(complete("1e400", "1e400"));

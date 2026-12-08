@@ -25,11 +25,6 @@ import studio.modroll.initiative.ui.ActionUiClientCache;
 import studio.modroll.initiative.ui.client.ActionBarRenderer;
 import studio.modroll.initiative.ui.client.ActionUiInput;
 
-/**
- * The NeoForge client wiring: HUD layers, the action-panel and End Turn keys, and the tick that lets a targeting
- * click be consumed before vanilla sees it. The drawing itself lives in {@code common}'s
- * {@code client} packages.
- */
 @Mod(value = Initiative.MOD_ID, dist = Dist.CLIENT)
 public final class InitiativeNeoForgeClient {
 
@@ -56,14 +51,9 @@ public final class InitiativeNeoForgeClient {
         NeoForge.EVENT_BUS.addListener(InitiativeNeoForgeClient::onComputeFovModifier);
     }
 
-    /**
-     * Vanilla scales the field of view by the player's movement speed, so the off-turn root — which
-     * takes that speed to zero — would zoom the camera all the way in. A held player is standing
-     * still, and standing still is exactly the unmodified view.
-     */
     private static void onComputeFovModifier(ComputeFovModifierEvent event) {
         if (OffTurnRestriction.isRooted(event.getPlayer())) {
-            event.setNewFovModifier(1.0f);
+            event.setNewFovModifier(OffTurnRestriction.UNCHANGED_FIELD_OF_VIEW);
         }
     }
 
@@ -85,7 +75,6 @@ public final class InitiativeNeoForgeClient {
         event.register(END_TURN);
     }
 
-    /** Runs before vanilla reads the keybinds, which is what lets a targeting click be consumed. */
     private static void onClientTick(ClientTickEvent.Pre event) {
         ActionUiInput.tick(Minecraft.getInstance());
         while (ACTION_PANEL.consumeClick()) {

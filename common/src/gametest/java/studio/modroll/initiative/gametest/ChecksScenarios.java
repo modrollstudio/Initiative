@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
@@ -54,36 +53,34 @@ import studio.modroll.initiative.roll.RollAnimationSync;
 import studio.modroll.initiative.turn.InitiativeDerivation;
 import studio.modroll.initiative.turn.InitiativeEntry;
 
-/**
- * Initiative, Shove, Grapple, Escape and Hide with Checks installed. The GameTest datapack profiles
- * pin every modifier these scenarios read, so each scripted face lands on a known total:
- *
- * <ul>
- *   <li>player: Dexterity +2, Athletics +4, Acrobatics +2, Stealth +5
- *   <li>spider (nimble, dull): Athletics +0, Acrobatics +6, passive Perception 7
- *   <li>vindicator (strong, keen): Dexterity -1, Athletics +3, Acrobatics -1, passive Perception 17
- * </ul>
- *
- * The flat config bonuses are all 0, so the faces are picked where the flat roll and the Checks roll
- * disagree on the winner. A run started with {@code -PwithoutChecks} has no Checks to roll: the
- * scenarios that need it pass there without testing anything, and the flat ones run for real.
- */
 public final class ChecksScenarios {
 
-    /** The Hide scenarios need the lone hider's fight to run on to the watcher's turn. */
-    private static final EncounterConfig TIGHT_BUBBLE =
-            new EncounterConfig(true, true, true, false, true, true, true, false, 1.0, 40.0, true);
+    private static final EncounterConfig TIGHT_BUBBLE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("end_when_all_hidden", false)
+            .with("trigger_radius", 1.0)
+            .with("leave_radius", 40.0)
+            .build();
 
-    private static final TurnConfig TURNS =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, false, Set.of(), true, true);
-    private static final ActionConfig ACTIONS = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, false, true, true, true, true, true, true, false, 3.0, 0, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
-    /** The rest scenarios need the player by the fire pulled into a fight they took no part in. */
-    private static final EncounterConfig PULLING_BUBBLE =
-            new EncounterConfig(true, true, true, false, true, true, false, false, 12.0, 40.0, true);
+    private static final TurnConfig TURNS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 1000)
+            .with("freeze_enabled", false)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .build();
+    private static final ActionConfig ACTIONS = TestConfigs.actions()
+            .with("movement_budget_blocks", 6.0)
+            .with("opportunity_attack", false)
+            .build();
+    private static final EncounterConfig PULLING_BUBBLE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("require_line_of_sight", false)
+            .with("end_when_all_hidden", false)
+            .with("leave_radius", 40.0)
+            .build();
 
-    private static final ChecksConfig CHECKS_ON = new ChecksConfig(true, true, true);
+    private static final ChecksConfig CHECKS_ON = TestConfigs.checks().build();
     private static final BlockPos FIRE = new BlockPos(1, 1, 1);
     private static final Vec3 BY_THE_FIRE = new Vec3(1.5, 1, 2.5);
     private static final String REST_BLOCKED = "checks.rest.reason.blocked";
@@ -103,7 +100,6 @@ public final class ChecksScenarios {
 
     private ChecksScenarios() {}
 
-    /** The defender, and an escaper, roll whichever of Athletics and Acrobatics is higher. */
     public static void contestsRollTheRightSkills(GameTestHelper helper) {
         if (!prepareWithChecks(helper)) {
             return;
@@ -139,7 +135,6 @@ public final class ChecksScenarios {
         helper.succeed();
     }
 
-    /** 12 + 4 ties 10 + 6, and a tie goes to the defender; the flat roll would have won. */
     public static void shoveRollsSkillsAndShowsTheContest(GameTestHelper helper) {
         if (!prepareWithChecks(helper)) {
             return;
@@ -164,7 +159,6 @@ public final class ChecksScenarios {
         helper.succeed();
     }
 
-    /** 10 + 4 beats 10 + 3; the flat roll would have tied and lost. */
     public static void grappleRollsSkills(GameTestHelper helper) {
         if (!prepareWithChecks(helper)) {
             return;
@@ -185,7 +179,6 @@ public final class ChecksScenarios {
         helper.succeed();
     }
 
-    /** 8 + 4 beats the grappler's 11 + 0: it rolls Athletics, not its far better Acrobatics. */
     public static void escapeRollsSkills(GameTestHelper helper) {
         if (!prepareWithChecks(helper)) {
             return;
@@ -232,7 +225,6 @@ public final class ChecksScenarios {
         helper.succeed();
     }
 
-    /** Advantage from a check event listener: both d20s show, the higher kept, and the mode is the one rolled. */
     public static void hideShowsTheModeRolled(GameTestHelper helper) {
         if (!prepareWithChecks(helper)) {
             return;
@@ -258,7 +250,6 @@ public final class ChecksScenarios {
         helper.succeed();
     }
 
-    /** A canceled Stealth check rolled nothing: the Hide fails, and no dice are shown. */
     public static void aCanceledHideFailsWithoutDice(GameTestHelper helper) {
         if (!prepareWithChecks(helper)) {
             return;
@@ -267,7 +258,6 @@ public final class ChecksScenarios {
         Mob spider = spawnStill(helper, EntityType.SPIDER, 6, 1);
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, spider));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, spider);
-        // Only once the encounter has formed: its initiative rolls play their own animations.
         CapturingSender sender = captureAnimations();
         Encounter encounter = encounter(helper, player);
         ScenarioSupport.ScriptedDice dice = ScenarioSupport.forceD20Faces(12);
@@ -289,7 +279,6 @@ public final class ChecksScenarios {
         helper.succeed();
     }
 
-    /** A canceled contest rolled nothing: the Shove is lost, never a 0 against 0, and no dice are shown. */
     public static void aCanceledShoveFailsWithoutDice(GameTestHelper helper) {
         if (!prepareWithChecks(helper)) {
             return;
@@ -298,7 +287,6 @@ public final class ChecksScenarios {
         Mob spider = spawnStill(helper, EntityType.SPIDER, 3, 1);
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, spider));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, spider);
-        // Only once the encounter has formed: its initiative rolls play their own animations.
         CapturingSender sender = captureAnimations();
         ScenarioSupport.ScriptedDice dice = ScenarioSupport.forceD20Faces(20, 1);
         try {
@@ -315,7 +303,6 @@ public final class ChecksScenarios {
         helper.succeed();
     }
 
-    /** Each side adds its Dexterity modifier to the d20, a negative one included. */
     public static void initiativeAddsDexterity(GameTestHelper helper) {
         if (!prepareWithChecks(helper)) {
             return;
@@ -330,22 +317,14 @@ public final class ChecksScenarios {
         helper.succeed();
     }
 
-    /** Stealth 12 + 5 = 17, met exactly by the vindicator's passive Perception 17. */
     public static void aKeenEnemyRevealsTheHiderOnItsTurn(GameTestHelper helper) {
         hideThenPassTheTurn(helper, EntityType.VINDICATOR, VINDICATOR_PASSIVE_PERCEPTION, false);
     }
 
-    /** The same Stealth 17 against the spider's passive Perception 7. */
     public static void aDullEnemyLeavesTheHiderHidden(GameTestHelper helper) {
         hideThenPassTheTurn(helper, EntityType.SPIDER, SPIDER_PASSIVE_PERCEPTION, true);
     }
 
-    /**
-     * A player resting by a campfire is pulled into a friend's fight: Checks breaks the rest, won't
-     * start another while they are in the encounter, and lets them rest once it is over. The foe is a
-     * slime, an enemy but no {@code Monster}, so Checks' own monsters nearby rule can't be what stops
-     * the rest.
-     */
     public static void anEncounterBlocksShortRests(GameTestHelper helper) {
         if (!prepareWithChecks(helper)) {
             return;
@@ -388,12 +367,12 @@ public final class ChecksScenarios {
                 .thenSucceed();
     }
 
-    /** With {@code checks.block_short_rests} off, a player in an encounter can rest as Checks allows. */
     public static void restsInAFightWhenNotBlocked(GameTestHelper helper) {
         if (!prepareWithChecks(helper)) {
             return;
         }
-        InitiativeConfig.overrideChecksForTesting(new ChecksConfig(true, false, true));
+        InitiativeConfig.overrideChecksForTesting(
+                TestConfigs.checks().with("block_short_rests", false).build());
         InitiativeConfig.overrideEncountersForTesting(PULLING_BUBBLE);
         Rester rester = rester(helper);
         Player friend = ScenarioSupport.spawnPlayer(helper, 4, 4);
@@ -414,16 +393,11 @@ public final class ChecksScenarios {
         helper.succeed();
     }
 
-    /** Checks installed but switched off: the flat bonuses come back. */
     public static void toggledOffUsesFlatBonuses(GameTestHelper helper) {
-        prepare(helper, new ChecksConfig(false, true, true));
+        prepare(helper, TestConfigs.checks().with("enabled", false).build());
         requireFlatRolls(helper);
     }
 
-    /**
-     * Checks treated as not installed: the same flat rolls, with the config left on. In a run without
-     * Checks this is the real thing.
-     */
     public static void withoutChecksUsesFlatBonuses(GameTestHelper helper) {
         prepare(helper, CHECKS_ON);
         boolean installed = ChecksIntegration.present();
@@ -465,10 +439,6 @@ public final class ChecksScenarios {
                 .thenSucceed();
     }
 
-    /**
-     * Initiative adds the movement-speed bonus, not Dexterity, and 12 against 10 with flat bonuses of
-     * 0 wins both the shove and the Hide contest.
-     */
     private static void requireFlatRolls(GameTestHelper helper) {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Mob spider = spawnStill(helper, EntityType.SPIDER, 3, 1);
@@ -501,7 +471,6 @@ public final class ChecksScenarios {
         helper.succeed();
     }
 
-    /** The shove spent the action; the Hide needs the player's next turn. */
     private static void startThePlayersNextTurn(Encounter encounter) {
         encounter.turnOrder().endTurn();
         encounter.turnOrder().endTurn();
@@ -610,10 +579,6 @@ public final class ChecksScenarios {
         }
     }
 
-    /**
-     * The flat-bonus scenarios pass with or without Checks; the rest need it installed. In a run
-     * without Checks this passes the scenario untested and answers false, so the caller returns.
-     */
     private static boolean prepareWithChecks(GameTestHelper helper) {
         prepare(helper, CHECKS_ON);
         if (WITHOUT_CHECKS) {
@@ -626,10 +591,8 @@ public final class ChecksScenarios {
         return true;
     }
 
-    /** A real server player, as vanilla's mock one, whose every sent packet lands in {@code sent}. */
     private record Rester(ServerPlayer player, List<Packet<?>> sent) {}
 
-    /** In survival by a lit campfire, empty handed: what Checks needs to start a short rest. */
     private static Rester rester(GameTestHelper helper) {
         helper.setBlock(FIRE, Blocks.CAMPFIRE.defaultBlockState());
         List<Packet<?>> sent = new ArrayList<>();
@@ -666,17 +629,12 @@ public final class ChecksScenarios {
                 new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
     }
 
-    /** Big enough that the hit forming the fight can't kill it; still and touching nobody. */
     private static Slime spawnSlime(GameTestHelper helper) {
         Slime slime = spawnStill(helper, EntityType.SLIME, 7, 4);
         slime.setSize(4, true);
         return slime;
     }
 
-    /**
-     * Exactly one chat line about rests was sent since the last call, under {@code key}, and its one
-     * argument, when {@code reason} is given, is the line under that key. Clears {@code sent}.
-     */
     private static void expectRestLine(GameTestHelper helper, List<Packet<?>> sent, String key, String... reason) {
         List<TranslatableContents> lines = sent.stream()
                 .filter(ClientboundSystemChatPacket.class::isInstance)

@@ -10,10 +10,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import studio.modroll.initiative.Initiative;
 
-/**
- * A click on an action button. Carries only what the player pointed at — the server resolves it and
- * runs the very same {@code ActionRegistry.invoke} the command does, so nothing here is trusted.
- */
 public record ActionInvokePayload(ResourceLocation actionId, int targetEntityId, Optional<Vec3> position)
         implements CustomPacketPayload {
 

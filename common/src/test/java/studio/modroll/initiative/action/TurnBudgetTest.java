@@ -43,12 +43,12 @@ class TurnBudgetTest {
         budget.reset(6.0, Set.of(BuiltinActions.DASH, BuiltinActions.ATTACK), false);
         budget.useAttack(2);
         budget.useAttack(2);
-        assertFalse(budget.actionAvailable(BuiltinActions.HELP));
-        assertTrue(budget.actionAvailable(BuiltinActions.DASH));
+        assertFalse(budget.actionAvailableFor(BuiltinActions.HELP));
+        assertTrue(budget.actionAvailableFor(BuiltinActions.DASH));
         assertTrue(budget.attackAvailable());
         budget.useAttack(2);
         assertFalse(budget.attackAvailable());
-        assertFalse(budget.actionAvailable(BuiltinActions.DASH));
+        assertFalse(budget.actionAvailableFor(BuiltinActions.DASH));
     }
 
     @Test

@@ -4,10 +4,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonSyntaxException;
 import net.minecraft.util.GsonHelper;
 
-/**
- * Reads and range-checks one config key. Throwing is how a reader reports a value it cannot use;
- * {@link ConfigSection} turns that into a fallback to the built-in default for that key alone.
- */
 @FunctionalInterface
 interface ConfigValue<T> {
 

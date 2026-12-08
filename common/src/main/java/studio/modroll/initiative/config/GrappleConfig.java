@@ -4,11 +4,6 @@ import static studio.modroll.initiative.config.ConfigValue.BOOLEAN;
 import static studio.modroll.initiative.config.ConfigValue.INTEGER;
 import static studio.modroll.initiative.config.ConfigValue.NON_NEGATIVE_DOUBLE;
 
-/**
- * The unarmed grapple and the escape from it. Its own config group rather than more fields on
- * {@code actions}, the way cover has one: a grapple is a condition with a lifetime, not a one-shot
- * knock. Contest bonuses are flat placeholders until the Checks mod exists.
- */
 public record GrappleConfig(
         boolean enabled,
         double reachBlocks,

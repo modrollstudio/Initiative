@@ -5,7 +5,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import studio.modroll.initiative.gametest.OffTurnScenarios;
 
-/** Fabric registration shim: delegates to the shared {@link OffTurnScenarios} bodies. */
 public class OffTurnGameTests implements FabricGameTest {
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "offTurnHold")

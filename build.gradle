@@ -8,8 +8,6 @@ subprojects {
     apply plugin: 'com.diffplug.spotless'
 
     group = mod_group
-    // Loader jars carry the loader in their version (0.1.0+neoforge / 0.1.0+fabric) so each
-    // loader's Modrinth upload gets its own version number, and with it its own maven coordinate.
     version = project.name in ['neoforge', 'fabric'] ? "${mod_version}+${project.name}" : mod_version
     base.archivesName = "${mod_id}-${project.name}"
 
@@ -28,7 +26,6 @@ subprojects {
             url = 'https://api.modrinth.com/maven'
             content { includeGroup 'maven.modrinth' }
         }
-        // Checks, which is only on CurseForge; see checksArtifact below.
         maven {
             name = 'CurseMaven'
             url = 'https://cursemaven.com'
@@ -36,7 +33,6 @@ subprojects {
         }
     }
 
-    // A loader's Checks jar, from CurseForge by its file id.
     ext.checksArtifact = { String loader ->
         "curse.maven:critfall-checks-${checks_curseforge_project_id}:${project.property("checks_${loader}_curseforge_file_id")}"
     }
@@ -70,8 +66,6 @@ subprojects {
         }
     }
 
-    // A shipped gametest entrypoint whose *Scenarios body is not in the jar breaks every
-    // consumer's gametest run — this guard fails the build if gametest code reaches a release jar.
     afterEvaluate {
         def releaseJar = plugins.hasPlugin('fabric-loom') ? tasks.remapJar : tasks.jar
         def guard = tasks.register('verifyNoGametestInReleaseJar') {

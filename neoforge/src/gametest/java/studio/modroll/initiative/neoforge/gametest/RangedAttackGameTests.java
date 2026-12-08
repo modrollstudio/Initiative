@@ -7,7 +7,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import studio.modroll.initiative.Initiative;
 import studio.modroll.initiative.gametest.RangedAttackScenarios;
 
-/** NeoForge registration shim: delegates to the shared {@link RangedAttackScenarios} bodies. */
 @GameTestHolder(Initiative.MOD_ID)
 @PrefixGameTestTemplate(false)
 public class RangedAttackGameTests {
@@ -72,6 +71,11 @@ public class RangedAttackGameTests {
     @GameTest(template = TEMPLATE, batch = "rangedPillager")
     public void aPillagerShootsOnceOnItsTurn(GameTestHelper helper) {
         RangedAttackScenarios.aPillagerShootsOnceOnItsTurn(helper);
+    }
+
+    @GameTest(template = TEMPLATE, batch = "rangedWitch", timeoutTicks = 300)
+    public void aWitchThrowsOnePotionOnItsTurn(GameTestHelper helper) {
+        RangedAttackScenarios.aWitchThrowsOnePotionOnItsTurn(helper);
     }
 
     @GameTest(template = TEMPLATE, batch = "rangedFlameHit")

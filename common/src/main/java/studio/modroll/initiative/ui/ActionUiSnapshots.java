@@ -20,11 +20,6 @@ import studio.modroll.initiative.encounter.Encounter;
 import studio.modroll.initiative.turn.TurnOrder;
 import studio.modroll.initiative.turn.TurnTimeout;
 
-/**
- * Builds one player's action UI from the registry: every action that exists for them, gated by the
- * very {@link ActionGate} the invocation uses. Nothing here knows what an action is — a mod's
- * registration walks this path exactly like Attack does.
- */
 public final class ActionUiSnapshots {
 
     private static final double MOVEMENT_STEP = 10.0;
@@ -37,13 +32,9 @@ public final class ActionUiSnapshots {
         }
         List<ActionUiSnapshot.Entry> entries = new ArrayList<>();
         for (Action action : ActionRegistry.all()) {
-            if (action.cost() == ActionCost.REACTION
-                    || !action.listed()
-                    || !action.enabled()
-                    || !action.availableTo(player)) {
-                continue; // reactions are triggered; a disabled or inapplicable action does not exist here
+            if (onBar(action, player)) {
+                entries.add(entry(level, encounter, player, action));
             }
-            entries.add(entry(level, encounter, player, action));
         }
         int timeoutTicks = TurnTimeout.forCurrentActor(level, encounter.turnOrder(), InitiativeConfig.turns());
         return new ActionUiSnapshot(
@@ -55,14 +46,14 @@ public final class ActionUiSnapshots {
     }
 
     private static ActionUiSnapshot.Entry entry(ServerLevel level, Encounter encounter, Player player, Action action) {
-        ActionStatus unavailable = ActionGate.availability(encounter, player, action);
+        Optional<ActionStatus> unavailable = ActionGate.unavailableReason(encounter, player, action);
         ActionTargeting targeting = action.targeting();
         List<Integer> validTargetIds = validTargetIds(level, encounter, player, targeting);
-        if (unavailable == null && targeting instanceof ActionTargeting.Entity && validTargetIds.isEmpty()) {
-            unavailable = ActionStatus.INVALID_TARGET;
+        boolean nobodyToTarget = targeting instanceof ActionTargeting.Entity && validTargetIds.isEmpty();
+        if (unavailable.isEmpty() && nobodyToTarget) {
+            unavailable = Optional.of(ActionStatus.INVALID_TARGET);
         }
-        return new ActionUiSnapshot.Entry(
-                action.id(), action.cost(), kind(targeting), Optional.ofNullable(unavailable), validTargetIds);
+        return new ActionUiSnapshot.Entry(action.id(), action.cost(), kind(targeting), unavailable, validTargetIds);
     }
 
     private static List<Integer> validTargetIds(
@@ -84,13 +75,17 @@ public final class ActionUiSnapshots {
         };
     }
 
-    /** Movement is rounded to a tenth of a block so a walking player does not resend every tick. */
+    private static boolean onBar(Action action, Player player) {
+        boolean triggeredByTheGame = action.cost() == ActionCost.REACTION;
+        return !triggeredByTheGame && action.listed() && action.enabled() && action.availableTo(player);
+    }
+
     private static ActionUiSnapshot.Budget budget(Encounter encounter, Player player) {
         TurnBudget budget = ActionEconomy.budgetOf(encounter, player);
         return new ActionUiSnapshot.Budget(
                 budget.actionAvailable(),
                 budget.bonusActionAvailable(),
-                encounter.flags().hasReaction(player.getUUID()),
+                encounter.flags().reactionAvailable(player.getUUID()),
                 Math.round(budget.movementRemaining() * MOVEMENT_STEP) / MOVEMENT_STEP,
                 MovementSpeed.fullBudget(player));
     }

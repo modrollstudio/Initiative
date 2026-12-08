@@ -1,7 +1,6 @@
 package studio.modroll.initiative.gametest;
 
 import java.util.List;
-import java.util.Set;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
@@ -21,29 +20,39 @@ import studio.modroll.initiative.config.TurnConfig;
 import studio.modroll.initiative.encounter.Encounter;
 import studio.modroll.initiative.encounter.EncounterManager;
 
-/**
- * M5a Minecraft-native actions: Shove (contested knockback) and improvised item actions (ender-pearl
- * blink, fishing-rod reel). Contests are scripted initiator-first (actor die, then target die).
- * Knockback is asserted on the target's horizontal delta-movement so no physics tick is required.
- */
 public final class NativeActionScenarios {
 
-    private static final EncounterConfig TIGHT_BUBBLE =
-            new EncounterConfig(true, true, true, false, true, true, true, true, 1.0, 30.0, true);
-    private static final TurnConfig TURNS =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, false, Set.of(), true, true);
-    private static final ActionConfig ACTIONS = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, true, true, true, true, true, true, true, true, 3.0, 0, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
-    private static final ActionConfig SHOVE_OFF = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, true, true, true, true, true, true, true, true, 3.0, 0, 0, true, false,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
-    private static final ActionConfig BLINK_OFF = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, true, true, true, true, true, true, true, true, 3.0, 0, 0, true, true,
-            3.0, 1.0, 0, 0, false, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
-    private static final ActionConfig REEL_OFF = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, true, true, true, true, true, true, true, true, 3.0, 0, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, false, 1.0, 0, 0, true, 24.0, 64.0, 20);
+    private static final EncounterConfig TIGHT_BUBBLE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("trigger_radius", 1.0)
+            .with("leave_radius", 30.0)
+            .build();
+    private static final TurnConfig TURNS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 1000)
+            .with("freeze_enabled", false)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .build();
+    private static final ActionConfig ACTIONS = TestConfigs.actions()
+            .with("movement_budget_blocks", 6.0)
+            .with("end_turn_when_spent", true)
+            .build();
+    private static final ActionConfig SHOVE_OFF = TestConfigs.actions()
+            .with("movement_budget_blocks", 6.0)
+            .with("end_turn_when_spent", true)
+            .with("shove", false)
+            .build();
+    private static final ActionConfig BLINK_OFF = TestConfigs.actions()
+            .with("movement_budget_blocks", 6.0)
+            .with("end_turn_when_spent", true)
+            .with("ender_pearl_blink", false)
+            .build();
+    private static final ActionConfig REEL_OFF = TestConfigs.actions()
+            .with("movement_budget_blocks", 6.0)
+            .with("end_turn_when_spent", true)
+            .with("fishing_rod_reel", false)
+            .build();
 
     private static final List<Integer> PLAYER_FIRST = List.of(20, 1);
     private static final List<Integer> HUSK_FIRST = List.of(1, 20);
@@ -55,12 +64,12 @@ public final class NativeActionScenarios {
     public static void shoveWinKnocksTargetBack(GameTestHelper helper) {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
-        Husk husk = ScenarioSupport.spawnHusk(helper, 3, 1); // ~2 blocks: within the 3-block reach
+        Husk husk = ScenarioSupport.spawnHusk(helper, 3, 1);
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
-        husk.setDeltaMovement(0.0, 0.0, 0.0); // clear the knockback the encounter-forming hit imparted
-        ScenarioSupport.forceD20Faces(15, 5); // actor wins the contest
+        ScenarioSupport.clearKnockback(husk);
+        ScenarioSupport.forceD20Faces(ScenarioSupport.ACTOR_WINS_CONTEST);
         try {
             NativeActions.ShoveAttempt attempt = NativeActions.shove(helper.getLevel(), player, husk);
             if (attempt.status() != ActionOutcome.PERFORMED || !attempt.knockedBack()) {
@@ -90,8 +99,8 @@ public final class NativeActionScenarios {
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
-        husk.setDeltaMovement(0.0, 0.0, 0.0); // clear the knockback the encounter-forming hit imparted
-        ScenarioSupport.forceD20Faces(5, 15); // actor loses the contest
+        ScenarioSupport.clearKnockback(husk);
+        ScenarioSupport.forceD20Faces(ScenarioSupport.ACTOR_LOSES_CONTEST);
         try {
             NativeActions.ShoveAttempt attempt = NativeActions.shove(helper.getLevel(), player, husk);
             if (attempt.status() != ActionOutcome.PERFORMED || attempt.knockedBack()) {
@@ -113,11 +122,10 @@ public final class NativeActionScenarios {
     public static void shoveOutOfReachIsRejected(GameTestHelper helper) {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
-        Husk husk = ScenarioSupport.spawnHusk(helper, 10, 1); // 9 blocks: beyond the 3-block reach
+        Husk husk = ScenarioSupport.spawnHusk(helper, 10, 1);
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
-        // No dice scripted: an out-of-reach shove must reject before any contest roll.
         NativeActions.ShoveAttempt attempt = NativeActions.shove(helper.getLevel(), player, husk);
         if (attempt.status() != ActionOutcome.OUT_OF_REACH || attempt.knockedBack()) {
             helper.fail("an out-of-reach shove must be OUT_OF_REACH but was " + attempt.status());
@@ -133,9 +141,9 @@ public final class NativeActionScenarios {
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 1);
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
-        ScenarioSupport.formEncounter(helper, player, HUSK_FIRST, husk); // husk leads: not the player's turn
+        ScenarioSupport.formEncounter(helper, player, HUSK_FIRST, husk);
         encounterOf(helper, player);
-        husk.setDeltaMovement(0.0, 0.0, 0.0); // clear the knockback the encounter-forming hit imparted
+        ScenarioSupport.clearKnockback(husk);
         NativeActions.ShoveAttempt attempt = NativeActions.shove(helper.getLevel(), player, husk);
         if (attempt.status() != ActionOutcome.NOT_YOUR_TURN) {
             helper.fail("an out-of-turn shove must be NOT_YOUR_TURN but was " + attempt.status());
@@ -157,7 +165,6 @@ public final class NativeActionScenarios {
         if (attempt.status() != ActionOutcome.DISABLED) {
             helper.fail("shove off must reject with DISABLED but was " + attempt.status());
         }
-        // A disabled shove touches nothing, so an enabled action still goes through — proof it spent no action.
         if (ActionEconomy.dodge(helper.getLevel(), player) != ActionOutcome.PERFORMED) {
             helper.fail("a disabled shove must leave the turn's action intact");
         }
@@ -183,7 +190,7 @@ public final class NativeActionScenarios {
 
     public static void blinkConsumesPearlAndAction(GameTestHelper helper) {
         prepare(helper, ACTIONS);
-        Player player = ScenarioSupport.spawnPlayer(helper, 1, 1); // spawnPlayer faces yaw 0 -> look +Z
+        Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
         Husk husk = ScenarioSupport.spawnHusk(helper, 3, 1);
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
@@ -226,7 +233,6 @@ public final class NativeActionScenarios {
         if (Math.abs(player.getZ() - startZ) > 1.0e-6) {
             helper.fail("a rejected blink must not teleport");
         }
-        // The action is untouched, so an enabled action still goes through.
         if (ActionEconomy.dodge(helper.getLevel(), player) != ActionOutcome.PERFORMED) {
             helper.fail("a rejected blink must leave the turn's action intact");
         }
@@ -258,9 +264,9 @@ public final class NativeActionScenarios {
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
-        husk.setDeltaMovement(0.0, 0.0, 0.0); // clear the knockback the encounter-forming hit imparted
+        ScenarioSupport.clearKnockback(husk);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.FISHING_ROD));
-        ScenarioSupport.forceD20Faces(15, 5); // actor wins the contest
+        ScenarioSupport.forceD20Faces(ScenarioSupport.ACTOR_WINS_CONTEST);
         try {
             NativeActions.ReelAttempt attempt = NativeActions.reel(helper.getLevel(), player, husk);
             if (attempt.status() != ActionOutcome.PERFORMED || !attempt.pulled()) {
@@ -293,9 +299,9 @@ public final class NativeActionScenarios {
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
-        husk.setDeltaMovement(0.0, 0.0, 0.0); // clear the knockback the encounter-forming hit imparted
+        ScenarioSupport.clearKnockback(husk);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.FISHING_ROD));
-        ScenarioSupport.forceD20Faces(5, 15); // actor loses the contest
+        ScenarioSupport.forceD20Faces(ScenarioSupport.ACTOR_LOSES_CONTEST);
         try {
             NativeActions.ReelAttempt attempt = NativeActions.reel(helper.getLevel(), player, husk);
             if (attempt.status() != ActionOutcome.PERFORMED || attempt.pulled()) {
@@ -323,12 +329,10 @@ public final class NativeActionScenarios {
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         encounterOf(helper, player);
-        // No rod in hand, no dice scripted: the reel must reject before any contest roll.
         NativeActions.ReelAttempt attempt = NativeActions.reel(helper.getLevel(), player, husk);
         if (attempt.status() != ActionOutcome.MISSING_ITEM || attempt.pulled()) {
             helper.fail("a reel without a rod must be MISSING_ITEM but was " + attempt.status());
         }
-        // The action is untouched, so an enabled action still goes through.
         if (ActionEconomy.dodge(helper.getLevel(), player) != ActionOutcome.PERFORMED) {
             helper.fail("a rejected reel must leave the turn's action intact");
         }

@@ -3,11 +3,6 @@ package studio.modroll.initiative.config;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 
-/**
- * One config group, read key by key against the built-in defaults. A key that is absent, or that its
- * reader refuses, falls back to its own default, so one bad line costs one setting instead of the
- * whole file.
- */
 final class ConfigSection {
 
     private final ConfigSource source;
@@ -29,7 +24,6 @@ final class ConfigSection {
         return new ConfigSection(source, name, values, defaults, false);
     }
 
-    /** A group the file does not usably have: the group was reported once, its keys stay silent. */
     static ConfigSection defaulted(ConfigSource source, String name, JsonObject defaults) {
         return new ConfigSection(source, name, defaults, defaults, true);
     }
@@ -50,7 +44,6 @@ final class ConfigSection {
         }
     }
 
-    /** For a key whose validity depends on a sibling: only the built-in pair is known to agree. */
     <T> T revertToDefault(String key, ConfigValue<T> value, String reason) {
         source.report(ConfigIssue.invalid(path(key), reason));
         return fromDefaults(key, value);

@@ -10,12 +10,6 @@ import java.nio.file.Path;
 import java.util.List;
 import studio.modroll.initiative.Initiative;
 
-/**
- * The whole of Initiative's configuration, parsed once at mod construction and read from anywhere
- * afterwards. Each group is an immutable record swapped in as a unit, so a reader never sees a
- * half-applied file. The {@code override*ForTesting} methods are test-scope only, mirroring
- * Critfall's {@code RollService.setRoller} convention.
- */
 public final class InitiativeConfig {
 
     private static final String FILE_NAME = "initiative.json";
@@ -143,7 +137,6 @@ public final class InitiativeConfig {
         report(source.issues());
     }
 
-    /** The file is never rewritten, so this log is the only trace of what the load had to change. */
     private static void report(List<ConfigIssue> issues) {
         for (ConfigIssue issue : issues) {
             if (issue.kind() == ConfigIssue.Kind.INVALID) {

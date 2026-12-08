@@ -19,12 +19,6 @@ import studio.modroll.critfall.api.combat.AttackResult;
 import studio.modroll.critfall.api.dice.DiceRoller;
 import studio.modroll.critfall.api.dice.RollResult;
 
-/**
- * The integration smoke test: drives Critfall purely through its published Maven artifact and
- * public API — dice rolls, suppression, effective-profile queries, and a full driven attack.
- * Critfall 0.2.1's test-only RNG seam ({@code RollService.setRoller}) lets these scenarios force
- * exact dice from the consumer side.
- */
 public final class CritfallApiScenarios {
 
     private static final boolean[] HIT_THEN_MISS = {true, false};

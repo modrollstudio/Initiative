@@ -5,7 +5,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import studio.modroll.initiative.gametest.SpellSupportScenarios;
 
-/** Fabric registration shim: delegates to the shared {@link SpellSupportScenarios} bodies. */
 public class SpellSupportGameTests implements FabricGameTest {
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "spellSupport_anUnlistedActionChecksAndStepsForFree")

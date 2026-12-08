@@ -1,7 +1,7 @@
 package studio.modroll.initiative.turn;
 
 import java.util.List;
-import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
@@ -10,7 +10,6 @@ import net.minecraft.world.entity.LivingEntity;
 import studio.modroll.initiative.Initiative;
 import studio.modroll.initiative.encounter.Encounter;
 
-/** The listeners {@code Turns.onTurnStart} and {@code onTurnEnd} register, told as a fight's turn passes on. */
 public final class TurnEvents {
 
     private static final List<Consumer<LivingEntity>> STARTS = new CopyOnWriteArrayList<>();
@@ -26,36 +25,37 @@ public final class TurnEvents {
         ENDS.add(listener);
     }
 
-    /** Once the turn has passed since the last tick: the old turn's end, then the new one's start. */
     public static void reconcile(ServerLevel level, Encounter encounter) {
-        UUID current = encounter.turnOrder().currentTurn().orElse(null);
+        Optional<UUID> current = encounter.turnOrder().currentTurn();
         int round = encounter.turnOrder().round();
-        if (Objects.equals(current, encounter.startedTurn()) && round == encounter.startedRound()) {
+        boolean alreadyStarted = current.equals(encounter.startedTurn()) && round == encounter.startedRound();
+        if (alreadyStarted) {
             return;
         }
-        over(level, encounter);
+        endStartedTurn(level, encounter);
         encounter.startTurn(current, round);
-        if (current != null && level.getEntity(current) instanceof LivingEntity entity) {
-            tell(STARTS, entity);
+        if (current.map(level::getEntity).orElse(null) instanceof LivingEntity entity) {
+            EffectRounds.startTurn(level, encounter, entity);
         }
+        announce(STARTS, level, current);
     }
 
-    /** The turn that started last ends, as its fight does. */
-    public static void over(ServerLevel level, Encounter encounter) {
-        UUID started = encounter.startedTurn();
-        encounter.startTurn(null, encounter.startedRound());
-        if (started != null && level.getEntity(started) instanceof LivingEntity entity) {
-            tell(ENDS, entity);
-        }
+    public static void endStartedTurn(ServerLevel level, Encounter encounter) {
+        Optional<UUID> started = encounter.startedTurn();
+        encounter.clearStartedTurn();
+        announce(ENDS, level, started);
     }
 
-    /** A listener that throws is logged and skipped, so one broken mod can't stall the fight. */
-    private static void tell(List<Consumer<LivingEntity>> listeners, LivingEntity participant) {
+    private static void announce(
+            List<Consumer<LivingEntity>> listeners, ServerLevel level, Optional<UUID> participant) {
+        if (!(participant.map(level::getEntity).orElse(null) instanceof LivingEntity entity)) {
+            return;
+        }
         for (Consumer<LivingEntity> listener : listeners) {
             try {
-                listener.accept(participant);
+                listener.accept(entity);
             } catch (RuntimeException e) {
-                Initiative.LOG.error("A turn listener failed on {}", participant, e);
+                Initiative.LOG.error("A turn listener failed on {}", entity, e);
             }
         }
     }

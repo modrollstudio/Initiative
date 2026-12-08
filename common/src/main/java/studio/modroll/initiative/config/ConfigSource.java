@@ -13,12 +13,6 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.util.GsonHelper;
 
-/**
- * A config file paired with the built-in defaults it is read against. Whatever the file leaves out,
- * gets wrong, or says about a setting this build does not have is recorded as an issue and the
- * default stands in for that key alone, so a file written against an older Initiative keeps every
- * value it does specify instead of being discarded whole.
- */
 public final class ConfigSource {
 
     static final String FORMAT_VERSION = "format_version";
@@ -42,7 +36,7 @@ public final class ConfigSource {
         return source;
     }
 
-    static String defaultsJson() {
+    public static String defaultsJson() {
         try (InputStream in = ConfigSource.class.getResourceAsStream(DEFAULTS_RESOURCE)) {
             if (in == null) {
                 throw new IllegalStateException("bundled default config resource missing");
@@ -70,7 +64,7 @@ public final class ConfigSource {
         return ConfigSection.of(this, name, present.getAsJsonObject(), sectionDefaults);
     }
 
-    List<ConfigIssue> issues() {
+    public List<ConfigIssue> issues() {
         return List.copyOf(issues);
     }
 
@@ -78,7 +72,6 @@ public final class ConfigSource {
         issues.add(issue);
     }
 
-    /** Absent on every file written before the version existed, which is exactly the file to keep. */
     private void checkFormatVersion() {
         if (!values.has(FORMAT_VERSION)) {
             return;

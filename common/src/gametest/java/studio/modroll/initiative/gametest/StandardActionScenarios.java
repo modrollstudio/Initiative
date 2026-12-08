@@ -1,7 +1,6 @@
 package studio.modroll.initiative.gametest;
 
 import java.util.List;
-import java.util.Set;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Husk;
@@ -20,29 +19,36 @@ import studio.modroll.initiative.config.TurnConfig;
 import studio.modroll.initiative.encounter.Encounter;
 import studio.modroll.initiative.encounter.EncounterManager;
 
-/**
- * M4a standard actions: Dash, Disengage, Dodge and Help. Dodge's disadvantage and Help's advantage
- * flow through Critfall's roll mode ({@code AttackContext.withMode}) — the scripted d20 faces prove
- * two dice roll and the right one is kept. The rest assert the turn/action gating and that the
- * per-turn flags are raised, spent and cleared without leaking past a turn boundary.
- */
 public final class StandardActionScenarios {
 
-    private static final EncounterConfig TIGHT_BUBBLE =
-            new EncounterConfig(true, true, true, false, true, true, true, true, 1.0, 30.0, true);
-    private static final TurnConfig TURNS =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, false, Set.of(), true, true);
-    private static final ActionConfig ACTIONS = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, true, true, true, true, true, true, true, true, 3.0, 10, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
-    /** End-turn-when-spent off so the movement assertions are not cut short by an auto-end. */
-    private static final ActionConfig DASH_ACTIONS = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, false, true, true, true, true, true, true, true, 3.0, 10, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
+    private static final EncounterConfig TIGHT_BUBBLE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("trigger_radius", 1.0)
+            .with("leave_radius", 30.0)
+            .build();
+    private static final TurnConfig TURNS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 1000)
+            .with("freeze_enabled", false)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .build();
+    private static final ActionConfig ACTIONS = TestConfigs.actions()
+            .with("movement_budget_blocks", 6.0)
+            .with("end_turn_when_spent", true)
+            .with("hide_observer_perception_bonus", 10)
+            .build();
+    private static final ActionConfig DASH_ACTIONS = TestConfigs.actions()
+            .with("movement_budget_blocks", 6.0)
+            .with("hide_observer_perception_bonus", 10)
+            .build();
 
-    private static final ActionConfig DASH_DISABLED = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, true, true, false, true, true, true, true, true, 3.0, 10, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
+    private static final ActionConfig DASH_DISABLED = TestConfigs.actions()
+            .with("movement_budget_blocks", 6.0)
+            .with("end_turn_when_spent", true)
+            .with("dash", false)
+            .with("hide_observer_perception_bonus", 10)
+            .build();
 
     private static final List<Integer> PLAYER_FIRST = List.of(20, 1);
     private static final List<Integer> HUSK_FIRST = List.of(1, 20);
@@ -267,8 +273,6 @@ public final class StandardActionScenarios {
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         requireAction(helper, ActionEconomy.dash(helper.getLevel(), player), ActionOutcome.DISABLED, "a disabled dash");
-        // A disabled Dash leaves the turn's action intact, so an enabled action still goes through
-        // and spends it — the proof that Dash consumed nothing and the others are unaffected.
         requireAction(
                 helper,
                 ActionEconomy.dodge(helper.getLevel(), player),

@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "package": "studio.modroll.initiative.neoforge.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["AbstractArrowMixin", "MobAiStepMixin", "PlayerTeleportMixin"],
+  "mixins": ["AbstractArrowMixin", "CreeperMixin", "LivingEntityMixin", "MobAiStepMixin", "MobEffectInstanceMixin", "PlayerTeleportMixin", "WitchMixin"],
   "client": ["OverlayMessageMixin"],
   "injectors": {
     "defaultRequire": 1

@@ -54,7 +54,9 @@ Example (see [examples/initiative.json](examples/initiative.json)):
     "restrict_players_off_turn": true,
     "no_freeze_types": [],
     "custom_mob_turns": true,
-    "mounts_act_with_riders": true
+    "mounts_act_with_riders": true,
+    "effects_in_rounds": true,
+    "effect_round_ticks": 120
   },
   "actions": {
     "enabled": true,
@@ -172,6 +174,8 @@ See [turns](turns.md) for the mechanics.
 | `no_freeze_types` | array of entity type ids | Entity types never frozen (see [turns](turns.md#excluding-entity-types)). Same escape hatch as the `#initiative:no_freeze` tag, without needing a datapack. |
 | `custom_mob_turns` | boolean | On (default): a mod that registered a turn handler through [`MobTurns.register`](api.md#mob-turns) drives its own mobs' turns. Off: every mob takes Initiative's own turn. |
 | `mounts_act_with_riders` | boolean | On (default): a mount steered by a mob rider in the same fight, such as a spider jockey, acts on its rider's turn and the pair moves together. Off: separate turns, on which neither can move. See [turns](turns.md#rider-and-mount). |
+| `effects_in_rounds` | boolean | On (default): in a fight, a participant's effects keep to its turns. Each lands once a round, as its turn starts, and durations count in rounds. Off: effects run in real time, as they do outside a fight. See [turns](turns.md#effects-in-rounds). |
+| `effect_round_ticks` | integer > 0 | How much of an effect's duration one round takes (default 120 = 6 seconds, a 5e round). |
 
 ## `actions`
 

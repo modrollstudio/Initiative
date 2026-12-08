@@ -7,10 +7,6 @@ import studio.modroll.initiative.api.Action;
 import studio.modroll.initiative.api.ActionResult;
 import studio.modroll.initiative.api.ActionStatus;
 
-/**
- * What a player is told about an action they took. The command front end and the turn UI share it,
- * so clicking a button and typing its command read the same line.
- */
 public final class ActionFeedback {
 
     private static final String GENERIC_SUCCESS = "initiative.command.action.done";
@@ -18,10 +14,6 @@ public final class ActionFeedback {
 
     private ActionFeedback() {}
 
-    /**
-     * Action lines go to the action bar, not chat: one transient line that the next one — or
-     * Critfall's roll readout — replaces, instead of a running column of past actions.
-     */
     public static void send(Player player, Action action, ActionResult result) {
         if (!result.isPerformed()) {
             player.displayClientMessage(

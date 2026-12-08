@@ -14,10 +14,6 @@ import studio.modroll.checks.creation.PresetChoices;
 import studio.modroll.checks.creation.PresetGrants;
 import studio.modroll.checks.level.Levelling;
 
-/**
- * Makes a player a character of a Checks class and level, the way Checks' own tests do; its API
- * only reads them. Names Checks types, so only load it in a run with Checks installed.
- */
 final class ChecksCharacters {
 
     private ChecksCharacters() {}

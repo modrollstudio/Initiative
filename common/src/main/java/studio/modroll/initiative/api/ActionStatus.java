@@ -1,6 +1,5 @@
 package studio.modroll.initiative.api;
 
-/** How an action invocation ended: performed, or the reason it was refused. */
 public enum ActionStatus {
     PERFORMED,
     INACTIVE,
@@ -16,6 +15,5 @@ public enum ActionStatus {
     MISSING_ITEM,
     HANDS_FULL,
     TOTAL_COVER,
-    /** The fight waits for a hit on its way, held by {@link Turns#holdUntil}. Since 0.3.2. */
     WAITING
 }

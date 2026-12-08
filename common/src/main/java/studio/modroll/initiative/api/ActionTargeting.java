@@ -2,11 +2,6 @@ package studio.modroll.initiative.api;
 
 import java.util.function.DoubleSupplier;
 
-/**
- * What an action needs pointed at it. Declared rather than checked inside the effect so the
- * invocation pipeline can reject a bad target before anything happens, and so a UI can know what to
- * prompt for without executing the action.
- */
 public sealed interface ActionTargeting {
 
     enum Side {
@@ -21,7 +16,6 @@ public sealed interface ActionTargeting {
 
     record Position() implements ActionTargeting {}
 
-    /** Reach resolves per invocation; NaN or negative means the action has no reach gate. */
     record Entity(Side side, DoubleSupplier reachBlocks) implements ActionTargeting {}
 
     static ActionTargeting none() {

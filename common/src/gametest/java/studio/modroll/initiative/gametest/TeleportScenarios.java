@@ -1,7 +1,6 @@
 package studio.modroll.initiative.gametest;
 
 import java.util.List;
-import java.util.Set;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -17,25 +16,25 @@ import studio.modroll.initiative.config.TurnConfig;
 import studio.modroll.initiative.encounter.Encounter;
 import studio.modroll.initiative.encounter.EncounterManager;
 
-/**
- * Teleports during an encounter. The teleporter is a mock server player, because a teleport only
- * reaches the gate through a real connection — the call that moves a player and tells its client.
- * The pearls are real ender pearls dropped onto the plot floor, landing where they were dropped.
- * The far pearl lands past the leave radius, so one that got through would carry the player out of
- * the fight exactly as it did in the playtest.
- */
 public final class TeleportScenarios {
 
-    private static final EncounterConfig TIGHT_BUBBLE =
-            new EncounterConfig(true, true, true, false, true, true, true, true, 1.0, 8.0, true);
-    private static final TurnConfig TURNS =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, true, Set.of(), true, true);
-    private static final ActionConfig ACTIONS = new ActionConfig(
-            true, 10.0, false, true, true, 4.0, false, true, true, true, true, true, true, true, 3.0, 0, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
-    private static final ActionConfig TELEPORTS_FREE = new ActionConfig(
-            true, 10.0, false, false, true, 4.0, false, true, true, true, true, true, true, true, 3.0, 0, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
+    private static final EncounterConfig TIGHT_BUBBLE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("trigger_radius", 1.0)
+            .with("leave_radius", 8.0)
+            .build();
+    private static final TurnConfig TURNS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 1000)
+            .with("freeze_enabled", false)
+            .with("acting_marker_enabled", false)
+            .build();
+    private static final ActionConfig ACTIONS =
+            TestConfigs.actions().with("movement_scales_with_speed", false).build();
+    private static final ActionConfig TELEPORTS_FREE = TestConfigs.actions()
+            .with("movement_scales_with_speed", false)
+            .with("teleports_cost_movement", false)
+            .build();
 
     private static final List<Integer> PLAYER_FIRST = List.of(20, 1);
     private static final List<Integer> HUSK_FIRST = List.of(1, 20);
@@ -49,7 +48,6 @@ public final class TeleportScenarios {
 
     private TeleportScenarios() {}
 
-    /** The bug this exists for: a pearl thrown on your turn carried you out of the fight. */
     public static void aPearlPastYourMovementIsRefused(GameTestHelper helper) {
         prepare(helper, ACTIONS);
         ServerPlayer player = spawnServerPlayer(helper);
@@ -67,7 +65,6 @@ public final class TeleportScenarios {
                 .thenSucceed();
     }
 
-    /** Inside the movement left a pearl is movement, charged by the distance it covered. */
     public static void aPearlInsideYourMovementCostsTheDistance(GameTestHelper helper) {
         prepare(helper, ACTIONS);
         ServerPlayer player = spawnServerPlayer(helper);
@@ -86,7 +83,6 @@ public final class TeleportScenarios {
                 .thenSucceed();
     }
 
-    /** Off turn a teleport is refused however short; this is the call a chorus fruit makes. */
     public static void aTeleportOffYourTurnIsRefused(GameTestHelper helper) {
         prepare(helper, ACTIONS);
         ServerPlayer player = spawnServerPlayer(helper);
@@ -102,7 +98,6 @@ public final class TeleportScenarios {
                 .thenSucceed();
     }
 
-    /** Off restores the old gate exactly: on your turn nothing stops the teleport itself. */
     public static void theToggleOffLetsATeleportThrough(GameTestHelper helper) {
         prepare(helper, TELEPORTS_FREE);
         ServerPlayer player = spawnServerPlayer(helper);
@@ -118,7 +113,6 @@ public final class TeleportScenarios {
                 .thenSucceed();
     }
 
-    /** Dropped straight down onto the floor {@code distance} blocks along +z, so it lands right there. */
     private static void dropPearl(GameTestHelper helper, ServerPlayer owner, double distance) {
         ThrownEnderpearl pearl = new ThrownEnderpearl(helper.getLevel(), owner);
         pearl.setPos(owner.getX(), owner.getY() + PEARL_DROP_HEIGHT, owner.getZ() + distance);

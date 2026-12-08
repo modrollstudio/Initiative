@@ -5,7 +5,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import studio.modroll.initiative.gametest.TurnHoldScenarios;
 
-/** Fabric registration shim: delegates to the shared {@link TurnHoldScenarios} bodies. */
 public class TurnHoldGameTests implements FabricGameTest {
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "turnHold")

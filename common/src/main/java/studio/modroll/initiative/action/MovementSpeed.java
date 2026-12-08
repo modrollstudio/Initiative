@@ -10,20 +10,12 @@ import studio.modroll.initiative.config.ActionConfig;
 import studio.modroll.initiative.config.InitiativeConfig;
 import studio.modroll.initiative.turn.OffTurnRestriction;
 
-/**
- * How far a participant may move in a turn: the configured budget, scaled by its movement speed
- * against its own unmodified walking speed, so Swiftness buys blocks and Slowness costs them. Two
- * modifiers say nothing about the creature and are left out: Initiative's off-turn root, which is
- * still on a player in the tick its turn starts, and vanilla's sprint boost, which only says whether
- * the player happened to be sprinting as the turn came round.
- */
 public final class MovementSpeed {
 
     private static final ResourceLocation SPRINTING = ResourceLocation.withDefaultNamespace("sprinting");
 
     private MovementSpeed() {}
 
-    /** The movement a full turn gives this participant; Dash and Escape grant the same again. */
     public static double fullBudget(LivingEntity entity) {
         ActionConfig actions = InitiativeConfig.actions();
         AttributeInstance speed = entity.getAttribute(Attributes.MOVEMENT_SPEED);
@@ -33,10 +25,6 @@ public final class MovementSpeed {
         return actions.movementBudgetBlocks() * factor(speed.getBaseValue(), speed.getModifiers());
     }
 
-    /**
-     * The multiple of {@code walkingSpeed} the modifiers make, combined the way vanilla combines them:
-     * flat additions, then multiples of the sum, then multiples of the total.
-     */
     static double factor(double walkingSpeed, Collection<AttributeModifier> modifiers) {
         if (walkingSpeed <= 0.0) {
             return 1.0;

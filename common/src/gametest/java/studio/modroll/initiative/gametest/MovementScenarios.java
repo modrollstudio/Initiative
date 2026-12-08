@@ -2,7 +2,6 @@ package studio.modroll.initiative.gametest;
 
 import com.google.gson.JsonObject;
 import java.util.List;
-import java.util.Set;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -19,16 +18,19 @@ import studio.modroll.initiative.config.TurnConfig;
 import studio.modroll.initiative.encounter.Encounter;
 import studio.modroll.initiative.encounter.EncounterManager;
 
-/**
- * The turn's movement budget, read with the built-in action defaults so the ten blocks under test
- * are the shipped number. The husk stands out of the player's way and never acts on it.
- */
 public final class MovementScenarios {
 
-    private static final EncounterConfig TIGHT_BUBBLE =
-            new EncounterConfig(true, true, true, false, true, true, true, true, 1.0, 8.0, true);
-    private static final TurnConfig TURNS =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, true, Set.of(), true, true);
+    private static final EncounterConfig TIGHT_BUBBLE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("trigger_radius", 1.0)
+            .with("leave_radius", 8.0)
+            .build();
+    private static final TurnConfig TURNS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 1000)
+            .with("freeze_enabled", false)
+            .with("acting_marker_enabled", false)
+            .build();
 
     private static final List<Integer> PLAYER_FIRST = List.of(20, 1);
     private static final List<Integer> HUSK_FIRST = List.of(1, 20);
@@ -59,7 +61,6 @@ public final class MovementScenarios {
                 "Slowness I, -15% speed");
     }
 
-    /** The off-turn root takes speed to zero and is still on the player as its own turn begins. */
     public static void aHeldPlayerStartsItsTurnWithItsFullBudget(GameTestHelper helper) {
         prepare(helper);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);

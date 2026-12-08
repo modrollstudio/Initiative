@@ -15,13 +15,11 @@ import studio.modroll.initiative.config.CoverConfig;
 import studio.modroll.initiative.config.InitiativeConfig;
 import studio.modroll.initiative.encounter.Encounter;
 
-/** The reaction seam: something happened on the actor's turn, resolve any eligible reactions. */
 public final class Reactions {
 
     private Reactions() {}
 
-    /** True when the mover was within horizontal {@code reach} of the reactor before the move and outside it after. */
-    static boolean leftReach(Vec3 from, Vec3 to, Vec3 reactor, double reach) {
+    static boolean movedOutOfReach(Vec3 from, Vec3 to, Vec3 reactor, double reach) {
         double reachSqr = reach * reach;
         return horizontalDistanceSqr(from, reactor) <= reachSqr && horizontalDistanceSqr(to, reactor) > reachSqr;
     }
@@ -32,12 +30,6 @@ public final class Reactions {
         return dx * dx + dz * dz;
     }
 
-    /**
-     * Resolves an opportunity attack for every eligible hostile reactor whose reach {@code mover}
-     * left this turn. A hidden mover provokes none: no reactor can see it go. Each reactor's attack is driven through {@code RollService.performAttack} in
-     * isolation — this never touches {@link studio.modroll.initiative.turn.TurnOrder}, the mover's
-     * own {@link TurnBudget}, or {@link AiFreeze}.
-     */
     public static void onMovedWithinTurn(
             ServerLevel level, Encounter encounter, LivingEntity mover, Vec3 fromPos, Vec3 toPos) {
         if (!InitiativeConfig.actions().opportunityAttack()) {
@@ -49,40 +41,35 @@ public final class Reactions {
         double reach = InitiativeConfig.actions().opportunityAttackReachBlocks();
         Encounter.Side moverSide = encounter.side(mover.getUUID());
         for (UUID candidate : encounter.participants()) {
-            // An earlier reactor's opportunity attack may have killed the mover; later reactors must not attack a
-            // corpse.
             if (!mover.isAlive()) {
                 return;
             }
             if (candidate.equals(mover.getUUID()) || encounter.side(candidate) == moverSide) {
                 continue;
             }
-            if (!encounter.flags().hasReaction(candidate)) {
+            if (!encounter.flags().reactionAvailable(candidate)) {
                 continue;
             }
             if (!(level.getEntity(candidate) instanceof LivingEntity reactor) || !reactor.isAlive()) {
                 continue;
             }
-            if (leftReach(fromPos, toPos, reactor.position(), reach)) {
+            if (movedOutOfReach(fromPos, toPos, reactor.position(), reach)) {
                 ActionRegistry.invoke(level, reactor, BuiltinActions.OPPORTUNITY_ATTACK, ActionRequest.of(mover));
             }
         }
     }
 
-    /**
-     * The opportunity attack itself. A mover in total cover suppresses it from inside the effect, so
-     * the rejection leaves the reactor's reaction unspent — the pipeline charges performed actions only.
-     */
     static ActionResult performOpportunityAttack(ActionContext context) {
         ServerLevel level = context.level();
         LivingEntity reactor = context.actor();
         LivingEntity mover = context.target().orElseThrow();
         CoverConfig cover = InitiativeConfig.cover();
         Cover.Tier tier = Cover.against(level, reactor, mover, cover);
-        if (tier == Cover.Tier.TOTAL && cover.totalCoverBlocksAttack()) {
+        if (Cover.blocksAttack(tier, cover)) {
             return ActionResult.rejected(ActionStatus.TOTAL_COVER);
         }
-        AttackResult result = ActionEconomy.drive(level, reactor, mover, RollMode.NORMAL, Cover.acBonus(tier, cover));
+        AttackResult result =
+                ActionEconomy.rollMeleeAttack(level, reactor, mover, RollMode.NORMAL, Cover.acBonus(tier, cover));
         if (result.isHit()) {
             ActionEconomy.encounterOf(level, reactor).flags().breakHidden(mover.getUUID());
         }

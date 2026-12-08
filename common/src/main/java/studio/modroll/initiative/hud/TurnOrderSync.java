@@ -5,12 +5,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import studio.modroll.initiative.config.InitiativeConfig;
 import studio.modroll.initiative.encounter.Encounter;
+import studio.modroll.initiative.encounter.Participants;
 
-/**
- * Sends turn-order snapshots to player participants. Snapshots are diffed at the same reconcile
- * point that drives freeze, so the HUD can never desync from turn state; nothing is sent while
- * the state is unchanged. Empty snapshots (bar clears) are sent only from the end paths.
- */
 public final class TurnOrderSync {
 
     public interface Sender {
@@ -22,17 +18,14 @@ public final class TurnOrderSync {
 
     private TurnOrderSync() {}
 
-    /** Loader wiring installs the real network send here at mod init. */
     public static void setSender(Sender networkSender) {
         sender = networkSender;
     }
 
-    /** Test-scope only, mirroring Critfall's {@code RollService.setRoller} convention. */
     public static void overrideSenderForTesting(Sender override) {
         senderOverride = override;
     }
 
-    /** Test-scope only. */
     public static void clearSenderOverrideForTesting() {
         senderOverride = null;
     }
@@ -60,10 +53,8 @@ public final class TurnOrderSync {
         if (encounter.lastHudSnapshot() == null) {
             return;
         }
-        Player player = resolvePlayer(level, participant);
-        if (player != null) {
-            activeSender().send(player, TurnOrderSnapshot.empty(encounter.id()));
-        }
+        Participants.playerAnywhere(level, participant)
+                .ifPresent(player -> activeSender().send(player, TurnOrderSnapshot.empty(encounter.id())));
     }
 
     private static boolean enabled() {
@@ -76,15 +67,6 @@ public final class TurnOrderSync {
                 activeSender().send(player, snapshot);
             }
         }
-    }
-
-    /** PlayerList first (survives death and dimension change), level lookup for gametest mocks. */
-    private static Player resolvePlayer(ServerLevel level, UUID participant) {
-        Player online = level.getServer().getPlayerList().getPlayer(participant);
-        if (online != null) {
-            return online;
-        }
-        return level.getEntity(participant) instanceof Player player ? player : null;
     }
 
     private static Sender activeSender() {

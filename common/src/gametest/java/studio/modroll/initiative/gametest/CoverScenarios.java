@@ -1,12 +1,12 @@
 package studio.modroll.initiative.gametest;
 
 import java.util.List;
-import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import studio.modroll.critfall.api.RollService;
@@ -25,33 +25,44 @@ import studio.modroll.initiative.config.TurnConfig;
 import studio.modroll.initiative.encounter.Encounter;
 import studio.modroll.initiative.encounter.EncounterManager;
 
-/**
- * M5b line-of-sight cover. The attacker and target are placed on a shared axis with a stone wall
- * built between them; a one-block wall occludes the target's lower hitbox corners (half of the eight
- * rays) and a two-block wall occludes all of them (total). Assertions read the {@link AttackResult}
- * Critfall echoes back so the tests prove the exact defender AC bonus reached Critfall, that the base
- * AC is untouched, and that the same forced roll flips from a hit to a miss once cover applies.
- */
 public final class CoverScenarios {
 
-    private static final EncounterConfig TIGHT_BUBBLE =
-            new EncounterConfig(true, true, true, false, true, true, true, true, 1.0, 30.0, true);
-    private static final TurnConfig TURNS =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, false, Set.of(), true, true);
-    private static final ActionConfig ACTIONS = new ActionConfig(
-            true, 6.0, true, true, true, 32.0, true, true, true, true, true, true, true, true, 3.0, 10, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
-    /** Attacking spends no action, so a scenario can drive several attacks across one turn. */
-    private static final ActionConfig ACTIONS_MULTI = new ActionConfig(
-            true, 6.0, true, true, false, 32.0, true, true, true, true, true, true, true, true, 3.0, 10, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
+    private static final EncounterConfig TIGHT_BUBBLE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("trigger_radius", 1.0)
+            .with("leave_radius", 30.0)
+            .build();
+    private static final TurnConfig TURNS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 1000)
+            .with("freeze_enabled", false)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .build();
+    private static final ActionConfig ACTIONS = TestConfigs.actions()
+            .with("movement_budget_blocks", 6.0)
+            .with("attack_reach_blocks", 32.0)
+            .with("end_turn_when_spent", true)
+            .with("hide_observer_perception_bonus", 10)
+            .build();
+    private static final ActionConfig ACTIONS_MULTI = TestConfigs.actions()
+            .with("movement_budget_blocks", 6.0)
+            .with("single_attack_per_turn", false)
+            .with("attack_reach_blocks", 32.0)
+            .with("end_turn_when_spent", true)
+            .with("hide_observer_perception_bonus", 10)
+            .build();
 
-    private static final CoverConfig COVER_DEFAULT = new CoverConfig(true, 2, 5, 0.5, 0.75, true, true, 1.0);
-    /** Thresholds lowered so the same half-blocked geometry promotes to three-quarter cover (+5). */
-    private static final CoverConfig COVER_TQ_AT_HALF = new CoverConfig(true, 2, 5, 0.25, 0.5, true, true, 1.0);
+    private static final CoverConfig COVER_DEFAULT = TestConfigs.cover().build();
+    private static final CoverConfig COVER_TQ_AT_HALF = TestConfigs.cover()
+            .with("half_cover_threshold", 0.25)
+            .with("three_quarter_cover_threshold", 0.5)
+            .build();
 
-    private static final CoverConfig COVER_DISABLED = new CoverConfig(false, 2, 5, 0.5, 0.75, true, true, 1.0);
-    private static final CoverConfig COVER_BUILD_FREE = new CoverConfig(true, 2, 5, 0.5, 0.75, true, false, 1.0);
+    private static final CoverConfig COVER_DISABLED =
+            TestConfigs.cover().with("enabled", false).build();
+    private static final CoverConfig COVER_BUILD_FREE =
+            TestConfigs.cover().with("block_placement_costs_movement", false).build();
 
     private static final List<Integer> PLAYER_FIRST = List.of(20, 1);
 
@@ -79,16 +90,16 @@ public final class CoverScenarios {
         Husk husk = spawnTarget(helper, 6);
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
-        // Probe with an open line to learn the husk's base AC and the attacker's flat bonus.
         AttackResult open = driveAttack(helper, player, husk, 10);
         int baseAc = open.baseArmorClass();
         int attackBonus = open.attackTotal() - open.natural();
-        int gapNatural = baseAc - attackBonus; // a roll whose total lands exactly on the base AC
-        if (gapNatural < 2 || gapNatural > 19) {
-            helper.fail("scenario needs a mid-range natural to sit on the base AC but computed " + gapNatural);
+        int naturalLandingOnBaseAc = baseAc - attackBonus;
+        if (naturalLandingOnBaseAc < 2 || naturalLandingOnBaseAc > 19) {
+            helper.fail(
+                    "scenario needs a mid-range natural to sit on the base AC but computed " + naturalLandingOnBaseAc);
         }
-        placeWall(helper, 5, 2, 4, 1); // one block tall: occludes the lower four hitbox corners
-        AttackResult covered = driveAttack(helper, player, husk, gapNatural);
+        placeWall(helper, HALF_COVER_HEIGHT);
+        AttackResult covered = driveAttack(helper, player, husk, naturalLandingOnBaseAc);
         if (covered.defenderAcBonus() != 2) {
             helper.fail("half cover must feed +2 to Critfall but fed +" + covered.defenderAcBonus());
         }
@@ -113,7 +124,7 @@ public final class CoverScenarios {
         Husk husk = spawnTarget(helper, 6);
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
-        placeWall(helper, 5, 2, 4, 1); // same half-blocked geometry as the +2 case
+        placeWall(helper, HALF_COVER_HEIGHT);
         AttackResult result = driveAttack(helper, player, husk, 15);
         if (result.defenderAcBonus() != 5) {
             helper.fail("with the three-quarter threshold at the half-blocked fraction the bonus must be +5 but was +"
@@ -131,7 +142,7 @@ public final class CoverScenarios {
         Husk husk = spawnTarget(helper, 6);
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
-        placeWall(helper, 5, 2, 4, 2); // two blocks tall: occludes every hitbox corner
+        placeWall(helper, TOTAL_COVER_HEIGHT);
         float before = husk.getHealth();
         ScenarioSupport.ScriptedDice dice = ScenarioSupport.forceCountedDice(true);
         try {
@@ -148,7 +159,6 @@ public final class CoverScenarios {
         if (husk.getHealth() != before) {
             helper.fail("a rejected attack must not damage the target");
         }
-        // The action is untouched, so an enabled action still goes through — proof the reject spent nothing.
         if (ActionEconomy.dodge(helper.getLevel(), player) != ActionEconomy.ActionOutcome.PERFORMED) {
             helper.fail("total cover must leave the turn's action intact");
         }
@@ -161,12 +171,12 @@ public final class CoverScenarios {
         Husk husk = spawnTarget(helper, 6);
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
-        placeWall(helper, 5, 2, 4, 1);
-        AttackResult behindWall = driveAttack(helper, player, husk, 2); // misses; leaves the husk alive
+        placeWall(helper, HALF_COVER_HEIGHT);
+        AttackResult behindWall = driveAttack(helper, player, husk, 2);
         if (behindWall.defenderAcBonus() != 2) {
             helper.fail("shooting through the wall must give half cover but gave +" + behindWall.defenderAcBonus());
         }
-        clearWallZone(helper); // the geometry changes between attacks: the wall is gone
+        clearWallZone(helper);
         AttackResult clearShot = driveAttack(helper, player, husk, 2);
         if (clearShot.defenderAcBonus() != 0) {
             helper.fail("cover must recompute from live geometry, not cache: without the wall it must be +0 but was +"
@@ -178,16 +188,15 @@ public final class CoverScenarios {
     public static void opportunityAttackRespectsTotalCover(GameTestHelper helper) {
         prepare(helper, ACTIONS, COVER_DEFAULT);
         Player player = spawnAttacker(helper, 4);
-        Husk husk = spawnTarget(helper, 6); // reactor ~2.5 blocks away: within reach
+        Husk husk = spawnTarget(helper, 6);
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
-        placeWall(helper, 5, 2, 4, 2); // total cover between the reactor and the mover
+        placeWall(helper, TOTAL_COVER_HEIGHT);
         float before = player.getHealth();
         Vec3 from = player.position();
-        // No dice scripted: total cover must suppress the opportunity attack before any roll.
         Reactions.onMovedWithinTurn(helper.getLevel(), encounter, player, from, from.add(-6, 0, 0));
-        if (!encounter.flags().hasReaction(husk.getUUID())) {
+        if (!encounter.flags().reactionAvailable(husk.getUUID())) {
             helper.fail("total cover must suppress the opportunity attack, leaving the reaction intact");
         }
         if (player.getHealth() != before) {
@@ -196,13 +205,13 @@ public final class CoverScenarios {
         helper.succeed();
     }
 
-    public static void coverOffMatchesPreM5b(GameTestHelper helper) {
+    public static void coverOffIgnoresWalls(GameTestHelper helper) {
         prepare(helper, ACTIONS, COVER_DISABLED);
         Player player = spawnAttacker(helper, 1);
         Husk husk = spawnTarget(helper, 6);
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
-        placeWall(helper, 5, 2, 4, 2); // a full wall that would be total cover if the feature were on
+        placeWall(helper, TOTAL_COVER_HEIGHT);
         AttackResult result = driveAttack(helper, player, husk, 15);
         if (result.defenderAcBonus() != 0) {
             helper.fail("cover disabled must ignore the wall entirely but gave +" + result.defenderAcBonus());
@@ -220,7 +229,7 @@ public final class CoverScenarios {
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
-        if (!BlockPlacement.onPlaceAttempt(helper.getLevel(), player)) {
+        if (!BlockPlacement.allowsPlacement(helper.getLevel(), player)) {
             helper.fail("the first placement with a full budget must be allowed");
         }
         if (Math.abs(encounter.budget().movementRemaining() - 5.0) > 1.0e-6) {
@@ -228,12 +237,12 @@ public final class CoverScenarios {
                     + encounter.budget().movementRemaining());
         }
         for (int i = 0; i < 5; i++) {
-            BlockPlacement.onPlaceAttempt(helper.getLevel(), player); // drain the remaining five
+            BlockPlacement.allowsPlacement(helper.getLevel(), player);
         }
         if (!encounter.budget().movementExhausted()) {
             helper.fail("six placements must exhaust the six-block budget");
         }
-        if (BlockPlacement.onPlaceAttempt(helper.getLevel(), player)) {
+        if (BlockPlacement.allowsPlacement(helper.getLevel(), player)) {
             helper.fail("placement with no movement left must be prevented");
         }
         helper.succeed();
@@ -246,12 +255,11 @@ public final class CoverScenarios {
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(participant, husk));
         ScenarioSupport.formEncounter(helper, participant, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, participant);
-        // One charged placement establishes the budget (5 of 6 left) to measure the untouched cases against.
-        BlockPlacement.onPlaceAttempt(helper.getLevel(), participant);
+        BlockPlacement.allowsPlacement(helper.getLevel(), participant);
         double established = encounter.budget().movementRemaining();
 
         InitiativeConfig.overrideCoverForTesting(COVER_BUILD_FREE);
-        if (!BlockPlacement.onPlaceAttempt(helper.getLevel(), participant)) {
+        if (!BlockPlacement.allowsPlacement(helper.getLevel(), participant)) {
             helper.fail("with the cost toggled off placement must always be allowed");
         }
         if (Math.abs(encounter.budget().movementRemaining() - established) > 1.0e-6) {
@@ -259,8 +267,8 @@ public final class CoverScenarios {
         }
 
         InitiativeConfig.overrideCoverForTesting(COVER_DEFAULT);
-        encounter.turnOrder().endTurn(); // hand the turn to the hostile: not the player's turn
-        if (!BlockPlacement.onPlaceAttempt(helper.getLevel(), participant)) {
+        encounter.turnOrder().endTurn();
+        if (!BlockPlacement.allowsPlacement(helper.getLevel(), participant)) {
             helper.fail("placing off your turn must be left untouched (allowed)");
         }
         if (Math.abs(encounter.budget().movementRemaining() - established) > 1.0e-6) {
@@ -269,7 +277,7 @@ public final class CoverScenarios {
 
         Player outsider = ScenarioSupport.spawnPlayer(helper, 20, 20);
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(outsider));
-        if (!BlockPlacement.onPlaceAttempt(helper.getLevel(), outsider)) {
+        if (!BlockPlacement.allowsPlacement(helper.getLevel(), outsider)) {
             helper.fail("a non-participant's placement must be left untouched (allowed)");
         }
         helper.succeed();
@@ -288,18 +296,13 @@ public final class CoverScenarios {
         }
     }
 
-    /**
-     * The "empty" plot is an enclosed box — a stone floor at rel y[1,2] and a barrier ceiling at
-     * rel y[4,5] — so combatants stand at rel y=2 (feet on the floor top), the only level where the
-     * whole hitbox and the attacker's eye clear both. Otherwise buried corners or an eye inside the
-     * ceiling read as phantom cover.
-     */
     private static final int FEET_Y = 2;
 
     private static final int WALL_X = 5;
     private static final int WALL_MIN_Z = 2;
     private static final int WALL_MAX_Z = 4;
-    private static final int WALL_MAX_HEIGHT = 2;
+    private static final int HALF_COVER_HEIGHT = 1;
+    private static final int TOTAL_COVER_HEIGHT = 2;
 
     private static Player spawnAttacker(GameTestHelper helper, double x) {
         Player player = ScenarioSupport.spawnPlayer(helper, x, 3.5);
@@ -318,23 +321,18 @@ public final class CoverScenarios {
         entity.moveTo(entity.getX(), feetY, entity.getZ(), entity.getYRot(), entity.getXRot());
     }
 
-    private static void placeWall(GameTestHelper helper, int x, int minZ, int maxZ, int height) {
-        for (int z = minZ; z <= maxZ; z++) {
-            for (int y = FEET_Y; y < FEET_Y + height; y++) {
-                helper.setBlock(new BlockPos(x, y, z), Blocks.STONE);
-            }
-        }
+    private static void placeWall(GameTestHelper helper, int height) {
+        fillWallZone(helper, height, Blocks.STONE);
     }
 
-    /**
-     * The wall footprint spills outside the small "empty" template, which the framework does not clear
-     * between tests, so each scenario resets it to air first — otherwise a prior wall leaks into an
-     * open-line-of-sight plot and reads as total cover.
-     */
     private static void clearWallZone(GameTestHelper helper) {
+        fillWallZone(helper, TOTAL_COVER_HEIGHT, Blocks.AIR);
+    }
+
+    private static void fillWallZone(GameTestHelper helper, int height, Block block) {
         for (int z = WALL_MIN_Z; z <= WALL_MAX_Z; z++) {
-            for (int y = FEET_Y; y < FEET_Y + WALL_MAX_HEIGHT; y++) {
-                helper.setBlock(new BlockPos(WALL_X, y, z), Blocks.AIR);
+            for (int y = FEET_Y; y < FEET_Y + height; y++) {
+                helper.setBlock(new BlockPos(WALL_X, y, z), block);
             }
         }
     }

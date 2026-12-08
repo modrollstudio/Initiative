@@ -5,7 +5,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import studio.modroll.initiative.gametest.RangedAttackScenarios;
 
-/** Fabric registration shim: delegates to the shared {@link RangedAttackScenarios} bodies. */
 public class RangedAttackGameTests implements FabricGameTest {
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "rangedHit")
@@ -66,6 +65,11 @@ public class RangedAttackGameTests implements FabricGameTest {
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "rangedPillager")
     public void aPillagerShootsOnceOnItsTurn(GameTestHelper helper) {
         RangedAttackScenarios.aPillagerShootsOnceOnItsTurn(helper);
+    }
+
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "rangedWitch", timeoutTicks = 300)
+    public void aWitchThrowsOnePotionOnItsTurn(GameTestHelper helper) {
+        RangedAttackScenarios.aWitchThrowsOnePotionOnItsTurn(helper);
     }
 
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "rangedFlameHit")

@@ -5,30 +5,29 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import studio.modroll.initiative.gametest.ExternalActionScenarios;
 
-/** Fabric registration shim: delegates to the shared {@link ExternalActionScenarios} bodies. */
 public class ExternalActionGameTests implements FabricGameTest {
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "m7ExternalOutOfTurn")
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "externalOutOfTurn")
     public void externalActionIsRejectedOutOfTurn(GameTestHelper helper) {
         ExternalActionScenarios.externalActionIsRejectedOutOfTurn(helper);
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "m7ExternalSpends")
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "externalSpends")
     public void externalActionRunsAndSpendsTheAction(GameTestHelper helper) {
         ExternalActionScenarios.externalActionRunsAndSpendsTheAction(helper);
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "m7ExternalTarget")
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "externalTarget")
     public void externalActionRejectsAFriendlyTarget(GameTestHelper helper) {
         ExternalActionScenarios.externalActionRejectsAFriendlyTarget(helper);
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "m7ExternalDisabled")
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "externalDisabled")
     public void disabledExternalActionIsRejected(GameTestHelper helper) {
         ExternalActionScenarios.disabledExternalActionIsRejected(helper);
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "m7ExternalAnimation")
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "externalAnimation")
     public void externalActionRollAnimatesLikeABuiltin(GameTestHelper helper) {
         ExternalActionScenarios.externalActionRollAnimatesLikeABuiltin(helper);
     }

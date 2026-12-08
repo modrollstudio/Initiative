@@ -11,13 +11,8 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * A config written against an older Initiative must keep loading. Every case here is a file a player
- * could plausibly have on disk after an update, a downgrade or a typo.
- */
 class ConfigMigrationTest {
 
-    /** Every key present, every value deliberately different from the built-in default. */
     private static String customized() {
         return """
                 {
@@ -125,9 +120,8 @@ class ConfigMigrationTest {
         assertEquals(3, InitiativeConfig.rollAnimation().tumbleTicks());
     }
 
-    /** The M9 update: two keys appeared, and every existing file was missing both. */
     @Test
-    void aFileFromBeforeTheM9KeysKeepsEverythingElse(@TempDir Path configDir) throws IOException {
+    void aFileWithoutMobTimeoutOrSharedVisibilityKeepsEverythingElse(@TempDir Path configDir) throws IOException {
         write(
                 configDir,
                 customized()
@@ -139,7 +133,6 @@ class ConfigMigrationTest {
         assertTrue(InitiativeConfig.rollAnimation().sharedVisibility());
     }
 
-    /** The neutral-provocation update: one key appeared, and every existing file is missing it. */
     @Test
     void aFileFromBeforeTheProvokedNeutralKeyKeepsEverythingElse(@TempDir Path configDir) throws IOException {
         write(configDir, customized().replace("\"trigger_on_provoked_neutral\": false,\n", ""));
@@ -148,7 +141,6 @@ class ConfigMigrationTest {
         assertTrue(InitiativeConfig.encounters().triggerOnProvokedNeutral());
     }
 
-    /** The off-turn update: one key appeared, and every existing file is missing exactly it. */
     @Test
     void aFileFromBeforeTheOffTurnKeyKeepsEverythingElse(@TempDir Path configDir) throws IOException {
         write(configDir, customized().replace("\"restrict_players_off_turn\": false,\n", ""));
@@ -194,7 +186,6 @@ class ConfigMigrationTest {
         assertFalse(InitiativeConfig.encounters().enabled());
     }
 
-    /** The audit's overflow guard, now granular: infinity is still refused, the file still loads. */
     @Test
     void anOverflowingNumberDefaultsThatKeyAlone(@TempDir Path configDir) throws IOException {
         write(configDir, customized().replace("\"movement_budget_blocks\": 9.0", "\"movement_budget_blocks\": 1e400"));
@@ -276,7 +267,6 @@ class ConfigMigrationTest {
         ConfigTests.assertReported(source, ConfigIssue.Kind.INVALID, "format_version");
     }
 
-    /** Every file written before the key existed, which is the very file this must not punish. */
     @Test
     void anAbsentFormatVersionIsNotReported() {
         ConfigTests.assertNothingReported(ConfigTests.source("{}"));
@@ -289,7 +279,6 @@ class ConfigMigrationTest {
         ConfigTests.assertNothingReported(source);
     }
 
-    /** The audit found both documented examples stale; a copy-paste of one has to load clean. */
     @Test
     void theDocumentedExampleLoadsWithNothingReported() throws IOException {
         Path example = Path.of("..", "docs", "examples", "initiative.json");

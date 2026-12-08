@@ -24,7 +24,9 @@
     "restrict_players_off_turn": true,
     "no_freeze_types": [],
     "custom_mob_turns": true,
-    "mounts_act_with_riders": true
+    "mounts_act_with_riders": true,
+    "effects_in_rounds": true,
+    "effect_round_ticks": 120
   },
   "actions": {
     "enabled": true,

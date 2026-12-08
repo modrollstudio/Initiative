@@ -30,7 +30,9 @@ class TurnConfigTest {
                     "restrict_players_off_turn": false,
                     "no_freeze_types": %s,
                     "custom_mob_turns": false,
-                    "mounts_act_with_riders": false
+                    "mounts_act_with_riders": false,
+                    "effects_in_rounds": false,
+                    "effect_round_ticks": 60
                 }}""".formatted(timeoutTicks, mobTimeoutTicks, bonusPerSpeed, maxBonus, noFreezeTypes);
     }
 
@@ -49,6 +51,8 @@ class TurnConfigTest {
         assertEquals(Set.of(), config.noFreezeTypes());
         assertFalse(config.customMobTurns());
         assertFalse(config.mountsActWithRiders());
+        assertFalse(config.effectsInRounds());
+        assertEquals(60, config.effectRoundTicks());
         assertNothingReported(source);
     }
 
@@ -106,7 +110,6 @@ class TurnConfigTest {
         assertReported(source, ConfigIssue.Kind.MISSING, "turns");
     }
 
-    /** The M9 update added this key; every file written before it is missing exactly this one. */
     @Test
     void missingMobTimeoutFallsBackToItsDefaultAlone() {
         ConfigSource source = source("""
@@ -127,7 +130,6 @@ class TurnConfigTest {
         assertReported(source, ConfigIssue.Kind.MISSING, "turns.mob_turn_timeout_ticks");
     }
 
-    /** The off-turn update added this key; every file written before it is missing exactly this one. */
     @Test
     void missingOffTurnRestrictionFallsBackToItsDefaultAlone() {
         ConfigSource source = source("""
@@ -184,7 +186,6 @@ class TurnConfigTest {
         assertReported(source, ConfigIssue.Kind.INVALID, "turns.initiative_max_bonus");
     }
 
-    /** A literal too large for a double overflows to infinity, which passes the negative check. */
     @Test
     void overflowingBonusPerSpeedFallsBackToItsDefault() {
         ConfigSource source = source(complete("100", "1e400", "12"));
@@ -219,7 +220,6 @@ class TurnConfigTest {
         assertReported(source, ConfigIssue.Kind.UNKNOWN, "turns.turn_timeout_seconds");
     }
 
-    /** A file from before mob turns lets mods drive their mobs and mounts share their riders' turns. */
     @Test
     void aFileWithoutTheMobTurnKeysTurnsThemOn() {
         ConfigSource source = source(complete("100", "20.0", "12")
@@ -229,5 +229,25 @@ class TurnConfigTest {
         assertTrue(config.mountsActWithRiders());
         assertReported(source, ConfigIssue.Kind.MISSING, "turns.custom_mob_turns");
         assertReported(source, ConfigIssue.Kind.MISSING, "turns.mounts_act_with_riders");
+    }
+
+    @Test
+    void aFileWithoutTheEffectKeysKeepsEffectsToTurnsOfSixSeconds() {
+        ConfigSource source = source(complete("100", "20.0", "12")
+                .replaceAll(",\\s*\"effects_in_rounds\": false,\\s*\"effect_round_ticks\": 60", ""));
+        TurnConfig config = TurnConfig.fromJson(source);
+        assertTrue(config.effectsInRounds());
+        assertEquals(120, config.effectRoundTicks());
+        assertReported(source, ConfigIssue.Kind.MISSING, "turns.effects_in_rounds");
+        assertReported(source, ConfigIssue.Kind.MISSING, "turns.effect_round_ticks");
+    }
+
+    @Test
+    void aRoundOfNoTicksFallsBackToTheDefault() {
+        ConfigSource source = source(
+                complete("100", "20.0", "12").replace("\"effect_round_ticks\": 60", "\"effect_round_ticks\": 0"));
+        TurnConfig config = TurnConfig.fromJson(source);
+        assertEquals(120, config.effectRoundTicks());
+        assertReported(source, ConfigIssue.Kind.INVALID, "turns.effect_round_ticks");
     }
 }

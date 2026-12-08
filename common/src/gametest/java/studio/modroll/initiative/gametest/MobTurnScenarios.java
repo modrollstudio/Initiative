@@ -37,12 +37,6 @@ import studio.modroll.initiative.encounter.EncounterManager;
 import studio.modroll.initiative.roll.RollAnimation;
 import studio.modroll.initiative.roll.RollAnimationSync;
 
-/**
- * A mob's turn beyond Initiative's one attack: several attacks, a mod's own turn handler taking its
- * own actions and an action as a bonus action, a reaction out of turn, and a throw. The husk stands
- * in the player's reach with no AI; a handler moves it by hand where a mod's goals would walk it.
- * Every die after the initiative rolls is a natural 1, so attacks miss and nobody dies.
- */
 public final class MobTurnScenarios {
 
     private static final ResourceLocation STRIKE = ResourceLocation.fromNamespaceAndPath("initiativetest", "strike");
@@ -50,19 +44,42 @@ public final class MobTurnScenarios {
     private static final ResourceLocation FLING = ResourceLocation.fromNamespaceAndPath("initiativetest", "fling");
     private static final Vec3 FLING_MOTION = new Vec3(0.0, 0.1, 0.4);
 
-    private static final EncounterConfig TIGHT_BUBBLE =
-            new EncounterConfig(true, true, true, false, true, true, true, false, 1.0, 30.0, true);
-    private static final TurnConfig TURNS =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, false, Set.of(), true, true);
-    private static final TurnConfig SHORT_MOB_TURNS =
-            new TurnConfig(true, 1000, 30, 20.0, 12, false, false, false, Set.of(), true, true);
-    private static final TurnConfig HANDLERS_OFF =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, false, Set.of(), false, true);
-    private static final TurnConfig HOLDING_PLAYERS =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, true, Set.of(), true, true);
-    private static final ActionConfig ACTIONS = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, false, true, true, true, true, true, true, true, 3.0, 0, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
+    private static final EncounterConfig TIGHT_BUBBLE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("end_when_all_hidden", false)
+            .with("trigger_radius", 1.0)
+            .with("leave_radius", 30.0)
+            .build();
+    private static final TurnConfig TURNS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 1000)
+            .with("freeze_enabled", false)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .build();
+    private static final TurnConfig SHORT_MOB_TURNS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 30)
+            .with("freeze_enabled", false)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .build();
+    private static final TurnConfig HANDLERS_OFF = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 1000)
+            .with("freeze_enabled", false)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .with("custom_mob_turns", false)
+            .build();
+    private static final TurnConfig HOLDING_PLAYERS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 1000)
+            .with("freeze_enabled", false)
+            .with("acting_marker_enabled", false)
+            .build();
+    private static final ActionConfig ACTIONS =
+            TestConfigs.actions().with("movement_budget_blocks", 6.0).build();
     private static final List<Integer> PLAYER_FIRST = List.of(20, 1);
     private static final List<Integer> HUSK_FIRST = List.of(1, 20);
 
@@ -151,10 +168,6 @@ public final class MobTurnScenarios {
                 .thenSucceed();
     }
 
-    /**
-     * The handler strikes, takes Disengage as its bonus action and walks out of the player's reach.
-     * Each step goes through the gate, so spending what it already spent is refused.
-     */
     public static void aHandlerTakesItsOwnActionsThroughTheGate(GameTestHelper helper) {
         prepare(helper, TURNS);
         Player player = ScenarioSupport.spawnPlayer(helper, 2.0, 2.5);
@@ -201,7 +214,7 @@ public final class MobTurnScenarios {
                     if (!MobTurns.enabled()) {
                         helper.fail("MobTurns.enabled() must be true while a handler takes the turn");
                     }
-                    if (!encounter.flags().hasReaction(player.getUUID())) {
+                    if (!encounter.flags().reactionAvailable(player.getUUID())) {
                         helper.fail("a mob that disengaged must provoke no opportunity attack as it walks off");
                     }
                 })
@@ -287,7 +300,6 @@ public final class MobTurnScenarios {
                 .thenSucceed();
     }
 
-    /** A mob's reaction, taken on the player's turn the way a mod's own tick would take it. */
     public static void aReactionOutOfTurnSpendsTheMobsReactionOnly(GameTestHelper helper) {
         prepare(helper, TURNS);
         Player player = ScenarioSupport.spawnPlayer(helper, 2.0, 2.5);
@@ -301,7 +313,7 @@ public final class MobTurnScenarios {
         if (first != ActionStatus.PERFORMED || second != ActionStatus.NO_REACTION) {
             helper.fail("a reaction off turn must be taken once a round: got " + first + " then " + second);
         }
-        if (encounter.flags().hasReaction(husk.getUUID())) {
+        if (encounter.flags().reactionAvailable(husk.getUUID())) {
             helper.fail("the reaction must spend the mob's reaction");
         }
         if (!player.getUUID().equals(encounter.turnOrder().currentTurn().orElse(null))
@@ -311,12 +323,6 @@ public final class MobTurnScenarios {
         helper.succeed();
     }
 
-    /**
-     * The husk throws the player on its own turn and holds the turn while the player flies and lands.
-     * Lifted out of the floor layer, the player stands on NeoForge's plot floor and drops to the ground
-     * on Fabric's, which has none; the throw waits until it stands, and is low enough to stay under
-     * NeoForge's plot ceiling.
-     */
     public static void aLaunchedPlayerFliesAndIsHeldWhereItLands(GameTestHelper helper) {
         prepare(helper, HOLDING_PLAYERS);
         Player player = ScenarioSupport.spawnPlayer(helper, 2.0, 2.5);
@@ -381,10 +387,6 @@ public final class MobTurnScenarios {
                 .thenSucceed();
     }
 
-    /**
-     * In the player's reach, and kept there between its attacks: the hit that forms the fight knocks
-     * nothing back, and a husk with no AI stood in the floor layer would sink out of reach.
-     */
     private static Husk standingHusk(GameTestHelper helper) {
         Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1);
         husk.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0);
@@ -400,7 +402,6 @@ public final class MobTurnScenarios {
         return result.status();
     }
 
-    /** The game tick of every attack roll this attacker shows. */
     private static List<Long> attacksBy(GameTestHelper helper, LivingEntity attacker) {
         String name = attacker.getDisplayName().getString();
         List<Long> ticks = new ArrayList<>();

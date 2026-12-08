@@ -31,24 +31,28 @@ import studio.modroll.initiative.config.TurnConfig;
 import studio.modroll.initiative.encounter.Encounter;
 import studio.modroll.initiative.encounter.EncounterManager;
 
-/**
- * M1 encounter-bubble scenarios. Each runs in its own GameTest batch: encounters scan a radius of
- * real world space, so concurrent tests in one batch could pull each other's mobs into a bubble.
- * Turns are disabled here — bubble mechanics must hold on their own (see TurnOrderScenarios).
- */
 public final class EncounterScenarios {
 
-    private static final EncounterConfig TEST_CONFIG =
-            new EncounterConfig(true, true, true, false, true, true, true, true, 3.0, 5.0, true);
-    private static final EncounterConfig SIGHT_NOT_REQUIRED =
-            new EncounterConfig(true, true, true, false, true, true, false, true, 3.0, 5.0, true);
-    private static final TurnConfig TURNS_DISABLED =
-            new TurnConfig(false, 100, 100, 20.0, 12, false, false, false, Set.of(), true, true);
+    private static final EncounterConfig TEST_CONFIG = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("trigger_radius", 3.0)
+            .with("leave_radius", 5.0)
+            .build();
+    private static final EncounterConfig SIGHT_NOT_REQUIRED = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("require_line_of_sight", false)
+            .with("trigger_radius", 3.0)
+            .with("leave_radius", 5.0)
+            .build();
+    private static final TurnConfig TURNS_DISABLED = TestConfigs.turns()
+            .with("enabled", false)
+            .with("turn_timeout_ticks", 100)
+            .with("mob_turn_timeout_ticks", 100)
+            .with("freeze_enabled", false)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .build();
 
-    /**
-     * The sight scenarios: the player at (1, 1) hits a husk at (2, 2), and a stone wall along z = 3,
-     * at eye height, cuts off the back row z = 4 — still inside the trigger radius of the fight.
-     */
     private static final int WALL_Z = 3;
 
     private static final int WALL_MIN_X = 0;
@@ -144,11 +148,6 @@ public final class EncounterScenarios {
                 .thenSucceed();
     }
 
-    /**
-     * The trigger listens to Critfall's CombatInteractionEvent, which fires before all of
-     * Critfall's own gating — so a swing Critfall would resolve as a miss or fumble (forced here
-     * via minimum dice) must still start an encounter.
-     */
     public static void whiffedAttackStillFormsEncounter(GameTestHelper helper) {
         prepare(helper, TEST_CONFIG);
         Player player = spawnPlayer(helper, 1, 1);
@@ -171,7 +170,14 @@ public final class EncounterScenarios {
     }
 
     public static void disabledFlagFormsNoEncounter(GameTestHelper helper) {
-        prepare(helper, new EncounterConfig(false, true, true, false, true, true, true, true, 3.0, 5.0, true));
+        prepare(
+                helper,
+                TestConfigs.encounters()
+                        .with("enabled", false)
+                        .with("trigger_on_provoked_neutral", false)
+                        .with("trigger_radius", 3.0)
+                        .with("leave_radius", 5.0)
+                        .build());
         Player player = spawnPlayer(helper, 1, 1);
         Husk husk = spawnHusk(helper, 2, 2);
         ScenarioSupport.cleanUpWhenDone(helper, () -> discardAll(player, husk));
@@ -228,11 +234,6 @@ public final class EncounterScenarios {
         helper.succeed();
     }
 
-    /**
-     * Both back-row husks start behind the wall, a divider between them so neither can see the other.
-     * Opening the wall in front of one lets it see the player; the other must stay out even once its
-     * neighbour has joined.
-     */
     public static void gainingSightMidFightJoins(GameTestHelper helper) {
         prepare(helper, TEST_CONFIG);
         buildWall(helper);
@@ -266,10 +267,6 @@ public final class EncounterScenarios {
                 .thenSucceed();
     }
 
-    /**
-     * pull_nearby_players sweeps players in by the same sight rule as hostiles: a friend on the far
-     * side of the wall stays out, and joins on the tick an opening lets them see the husk.
-     */
     public static void playerBehindAWallJoinsOnceTheyCanSee(GameTestHelper helper) {
         prepare(helper, TEST_CONFIG);
         buildWall(helper);
@@ -296,11 +293,6 @@ public final class EncounterScenarios {
                 .thenSucceed();
     }
 
-    /**
-     * The shipped tag is empty, so the illusioner — a hostile no other scenario spawns — is bound
-     * into it for this test alone. It stands in plain view and attacks a participant, so every join
-     * path is offered to it; the cleanup restores the bindings whether the test passes or fails.
-     */
     public static void taggedMobNeverJoins(GameTestHelper helper) {
         prepare(helper, TEST_CONFIG);
         Map<TagKey<EntityType<?>>, List<Holder<EntityType<?>>>> original = entityTypeTags();
@@ -358,7 +350,6 @@ public final class EncounterScenarios {
         }
     }
 
-    /** Walls reach above the small template, which the framework does not clear between tests. */
     private static void clearWall(GameTestHelper helper) {
         for (int x = WALL_MIN_X; x <= WALL_MAX_X; x++) {
             placeColumn(helper, x, WALL_Z, Blocks.AIR);
@@ -378,7 +369,6 @@ public final class EncounterScenarios {
                         Pair::getFirst, pair -> pair.getSecond().stream().toList()));
     }
 
-    /** The 1.21.1 reload path itself: every tag rebound, with one type added to never_joins. */
     private static void tagNeverJoins(
             Map<TagKey<EntityType<?>>, List<Holder<EntityType<?>>>> original, EntityType<?> type) {
         Map<TagKey<EntityType<?>>, List<Holder<EntityType<?>>>> tagged = new HashMap<>(original);
@@ -397,7 +387,6 @@ public final class EncounterScenarios {
         ScenarioSupport.discardLeftoverHostilesNearby(helper);
     }
 
-    /** Every bounded draw returns 0, so every die shows its lowest face (a d20 rolls 1). */
     private static RandomGenerator minimumDice() {
         return new RandomGenerator() {
             @Override

@@ -3,7 +3,6 @@ package studio.modroll.initiative.gametest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -34,27 +33,30 @@ import studio.modroll.initiative.ui.ActionUiSnapshot;
 import studio.modroll.initiative.ui.ActionUiSnapshots;
 import studio.modroll.initiative.ui.ActionUiSync;
 
-/**
- * M8: the data behind the buttons. Pixels are manual-verify; what is asserted here is that the
- * snapshot the client renders is exactly the registry seen through the gate, and that a click takes
- * the same path a command does.
- */
 public final class ActionUiScenarios {
 
     private static final ResourceLocation PROBE = ResourceLocation.fromNamespaceAndPath("initiativetest", "ui_probe");
 
-    /** A lone player hides here to watch the bar, so the fight must not end on everyone hiding. */
-    private static final EncounterConfig TIGHT_BUBBLE =
-            new EncounterConfig(true, true, true, false, true, true, true, false, 1.0, 30.0, true);
+    private static final EncounterConfig TIGHT_BUBBLE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("end_when_all_hidden", false)
+            .with("trigger_radius", 1.0)
+            .with("leave_radius", 30.0)
+            .build();
 
-    private static final TurnConfig TURNS =
-            new TurnConfig(true, 200, 200, 20.0, 12, false, false, false, Set.of(), true, true);
-    private static final ActionConfig ACTIONS = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, false, true, true, true, true, true, true, true, 3.0, 0, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
-    private static final ActionConfig DASH_OFF = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, false, true, false, true, true, true, true, true, 3.0, 0, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
+    private static final TurnConfig TURNS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 200)
+            .with("mob_turn_timeout_ticks", 200)
+            .with("freeze_enabled", false)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .build();
+    private static final ActionConfig ACTIONS =
+            TestConfigs.actions().with("movement_budget_blocks", 6.0).build();
+    private static final ActionConfig DASH_OFF = TestConfigs.actions()
+            .with("movement_budget_blocks", 6.0)
+            .with("dash", false)
+            .build();
 
     private static final List<Integer> PLAYER_FIRST = List.of(20, 1);
     private static final List<Integer> PLAYER_FIRST_TWO_HOSTILES = List.of(20, 5, 1);
@@ -96,7 +98,6 @@ public final class ActionUiScenarios {
         }
     }
 
-    /** The bar is the registry: everything registered, nothing else, whoever registered it. */
     public static void barMirrorsTheRegistryForTheActingPlayer(GameTestHelper helper) {
         CapturingSender sender = prepare(helper, ACTIONS, new ActionUiConfig(true));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -120,7 +121,6 @@ public final class ActionUiScenarios {
                 .thenSucceed();
     }
 
-    /** Every button the spent resource pays for greys together, with the gate's own reason. */
     public static void spendingTheActionGreysTheActionsItPaysFor(GameTestHelper helper) {
         CapturingSender sender = prepare(helper, ACTIONS, new ActionUiConfig(true));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -142,7 +142,6 @@ public final class ActionUiScenarios {
         helper.succeed();
     }
 
-    /** A disabled action does not exist in this world, so it is absent rather than greyed. */
     public static void disabledActionLeavesTheBarEntirely(GameTestHelper helper) {
         CapturingSender sender = prepare(helper, DASH_OFF, new ActionUiConfig(true));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -157,7 +156,6 @@ public final class ActionUiScenarios {
         helper.succeed();
     }
 
-    /** Reach is the action's own declaration, so the offered targets differ per action. */
     public static void reachDecidesWhichTargetsAButtonOffers(GameTestHelper helper) {
         CapturingSender sender = prepare(helper, ACTIONS, new ActionUiConfig(true));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -172,7 +170,6 @@ public final class ActionUiScenarios {
         helper.succeed();
     }
 
-    /** No one in reach is the same refusal the gate would give, said before the click. */
     public static void anActionWithNoTargetInReachIsGreyed(GameTestHelper helper) {
         CapturingSender sender = prepare(helper, ACTIONS, new ActionUiConfig(true));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -187,7 +184,6 @@ public final class ActionUiScenarios {
         helper.succeed();
     }
 
-    /** The platform proof reaches the UI: a mod's action is clicked like any built-in. */
     public static void externalActionRunsThroughTheClickPath(GameTestHelper helper) {
         CapturingSender sender = prepare(helper, ACTIONS, new ActionUiConfig(true));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -207,7 +203,6 @@ public final class ActionUiScenarios {
         helper.succeed();
     }
 
-    /** One gate, two front ends: a click and a command answer alike on the same turn state. */
     public static void clickAndCommandShareTheGate(GameTestHelper helper) {
         CapturingSender sender = prepare(helper, ACTIONS, new ActionUiConfig(true));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -226,7 +221,6 @@ public final class ActionUiScenarios {
         helper.succeed();
     }
 
-    /** The button that fixes the immersion problem: the turn ends when the player says so. */
     public static void endTurnButtonEndsTheTurn(GameTestHelper helper) {
         CapturingSender sender = prepare(helper, ACTIONS, new ActionUiConfig(true));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -241,7 +235,6 @@ public final class ActionUiScenarios {
         helper.succeed();
     }
 
-    /** A spent action no longer ends the turn: the player hides, sees the bar, and ends when ready. */
     public static void aSpentActionNoLongerEndsThePlayersTurn(GameTestHelper helper) {
         CapturingSender sender = prepare(helper, ACTIONS, new ActionUiConfig(true));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -268,7 +261,6 @@ public final class ActionUiScenarios {
                 .thenSucceed();
     }
 
-    /** The readout is live: what the player spends is what the bar shows. */
     public static void budgetAndClockTrackTheTurn(GameTestHelper helper) {
         CapturingSender sender = prepare(helper, ACTIONS, new ActionUiConfig(true));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -303,7 +295,6 @@ public final class ActionUiScenarios {
                 .thenSucceed();
     }
 
-    /** Only the acting player gets a bar; everyone else's clears. That is the multiplayer shape. */
     public static void aWaitingPlayerGetsNoBar(GameTestHelper helper) {
         CapturingSender sender = prepare(helper, ACTIONS, new ActionUiConfig(true));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -326,7 +317,6 @@ public final class ActionUiScenarios {
                 .thenSucceed();
     }
 
-    /** Off is command-only, exactly as before M8: nothing sent, no click accepted. */
     public static void disabledUiSendsNothingAndRefusesClicks(GameTestHelper helper) {
         CapturingSender sender = prepare(helper, ACTIONS, new ActionUiConfig(false));
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -365,7 +355,8 @@ public final class ActionUiScenarios {
     private static List<ResourceLocation> expectedIds(Player player) {
         List<ResourceLocation> ids = new ArrayList<>();
         for (Action action : ActionRegistry.all()) {
-            if (action.cost() != ActionCost.REACTION && action.enabled() && action.availableTo(player)) {
+            boolean triggeredByTheGame = action.cost() == ActionCost.REACTION;
+            if (!triggeredByTheGame && action.listed() && action.enabled() && action.availableTo(player)) {
                 ids.add(action.id());
             }
         }

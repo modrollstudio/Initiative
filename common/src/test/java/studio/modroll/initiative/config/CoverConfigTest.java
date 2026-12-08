@@ -78,7 +78,6 @@ class CoverConfigTest {
         assertReported(source, ConfigIssue.Kind.INVALID, "cover.three_quarter_cover_threshold");
     }
 
-    /** Neither threshold is usable once they cross: only the built-in pair is known to agree. */
     @Test
     void halfThresholdAboveThreeQuarterRevertsBoth() {
         ConfigSource source =
@@ -99,7 +98,6 @@ class CoverConfigTest {
         assertReported(source, ConfigIssue.Kind.INVALID, "cover.block_placement_movement_cost");
     }
 
-    /** A literal too large for a double overflows to infinity, which passes the negative check. */
     @Test
     void overflowingBlockPlacementCostFallsBackToItsDefault() {
         ConfigSource source = source(complete()

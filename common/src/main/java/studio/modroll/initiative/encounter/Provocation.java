@@ -13,29 +13,12 @@ import net.minecraft.world.entity.player.Player;
 import studio.modroll.initiative.config.EncounterConfig;
 import studio.modroll.initiative.config.InitiativeConfig;
 
-/**
- * "This mob will now attack that player" — the signal that pulls a provoked neutral into an
- * encounter. Vanilla says it two ways: mobs that only acquire an attack target (panda, llama, an
- * iron golem defending its village) and {@link NeutralMob}s whose anger outlives the target field
- * (wolf, bee, polar bear). Both go through {@code Mob.setTarget}, which is what the loaders report
- * to {@link #mobTargeted}; anger is read too, so a goal re-picking its target for one tick cannot
- * drop an angry mob out of the fight it started.
- *
- * <p>Reporting only queues the mob: the encounter forms on the next tick rather than inside the
- * goal that was assigning the target. {@link Enemy} mobs are ignored here — they already trigger on
- * the combat interaction, and that path is untouched.
- */
 public final class Provocation {
 
-    /**
-     * Concurrent because {@link #mobTargeted} is written from any mob's AI step server-wide while
-     * the encounter tick drains, the same reason {@code AiFreeze} guards its set.
-     */
     private static final Map<ServerLevel, Set<UUID>> PENDING = new ConcurrentHashMap<>();
 
     private Provocation() {}
 
-    /** The loaders' mob-target hook. A null target, a non-player target and PvP all report nothing. */
     public static void mobTargeted(Mob mob, LivingEntity target) {
         if (!(target instanceof Player) || !isNeutral(mob) || !(mob.level() instanceof ServerLevel level)) {
             return;
@@ -60,17 +43,10 @@ public final class Provocation {
         PENDING.clear();
     }
 
-    /** Not an always-hostile mob, so its hostility has to be read rather than assumed. */
     static boolean isNeutral(Mob mob) {
         return !(mob instanceof Enemy);
     }
 
-    /**
-     * A neutral mob no encounter owns — the one thing an in-encounter swing has to be allowed to
-     * reach, because the swing is what makes it hostile. An always-hostile mob never needs this:
-     * it is pulled into the bubble on sight, so it is already a target by the time you can hit it.
-     * Livestock answers yes here too, stays hittable, and simply never turns hostile.
-     */
     public static boolean isUnclaimedNeutral(ServerLevel level, LivingEntity entity) {
         return entity instanceof Mob mob
                 && isNeutral(mob)

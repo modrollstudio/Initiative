@@ -5,30 +5,29 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import studio.modroll.initiative.gametest.EncounterScenarios;
 
-/** Fabric registration shim: delegates to the shared {@link EncounterScenarios} bodies. */
 public class EncounterGameTests implements FabricGameTest {
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "m1Formation")
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "formation")
     public void attackFormsEncounterSuppressingBoth(GameTestHelper helper) {
         EncounterScenarios.attackFormsEncounterSuppressingBoth(helper);
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "m1ExitPaths")
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "exitPaths")
     public void everyExitPathClearsSuppression(GameTestHelper helper) {
         EncounterScenarios.everyExitPathClearsSuppression(helper);
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "m1Outside")
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "outside")
     public void entityOutsideRadiusIsUntouched(GameTestHelper helper) {
         EncounterScenarios.entityOutsideRadiusIsUntouched(helper);
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "m1Toggle")
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "encounterToggle")
     public void disabledFlagFormsNoEncounter(GameTestHelper helper) {
         EncounterScenarios.disabledFlagFormsNoEncounter(helper);
     }
 
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "m1Whiff")
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "whiff")
     public void whiffedAttackStillFormsEncounter(GameTestHelper helper) {
         EncounterScenarios.whiffedAttackStillFormsEncounter(helper);
     }

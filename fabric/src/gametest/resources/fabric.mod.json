@@ -15,6 +15,7 @@
       "studio.modroll.initiative.fabric.gametest.TurnHoldGameTests",
       "studio.modroll.initiative.fabric.gametest.SpellSupportGameTests",
       "studio.modroll.initiative.fabric.gametest.FreezeGameTests",
+      "studio.modroll.initiative.fabric.gametest.EffectRoundGameTests",
       "studio.modroll.initiative.fabric.gametest.HudGameTests",
       "studio.modroll.initiative.fabric.gametest.ActionGameTests",
       "studio.modroll.initiative.fabric.gametest.StandardActionGameTests",

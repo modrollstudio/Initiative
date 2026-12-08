@@ -2,15 +2,18 @@ package studio.modroll.initiative.turn;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.util.Set;
 import org.junit.jupiter.api.Test;
 import studio.modroll.critfall.api.dice.DiceExpression;
+import studio.modroll.initiative.config.TestConfigs;
 import studio.modroll.initiative.config.TurnConfig;
 
 class InitiativeDerivationTest {
 
-    private static final TurnConfig CONFIG =
-            new TurnConfig(true, 100, 100, 20.0, 12, true, true, false, Set.of(), true, true);
+    private static final TurnConfig CONFIG = TestConfigs.turns()
+            .with("turn_timeout_ticks", 100)
+            .with("mob_turn_timeout_ticks", 100)
+            .with("restrict_players_off_turn", false)
+            .build();
 
     @Test
     void scalesMovementSpeedAndFloors() {

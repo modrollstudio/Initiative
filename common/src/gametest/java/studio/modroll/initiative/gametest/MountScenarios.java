@@ -1,7 +1,6 @@
 package studio.modroll.initiative.gametest;
 
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -29,23 +28,30 @@ import studio.modroll.initiative.roll.RollAnimation;
 import studio.modroll.initiative.roll.RollAnimationSync;
 import studio.modroll.initiative.turn.AiFreeze;
 
-/**
- * A skeleton riding a spider, five blocks from the player. The rider steers through its mount's
- * navigation, which ticks only while the mount is awake, so the pair can only move while both are.
- * Every die after the initiative rolls is a natural 1, so the attacks miss and nobody dies.
- */
 public final class MountScenarios {
 
-    private static final EncounterConfig TIGHT_BUBBLE =
-            new EncounterConfig(true, true, true, false, true, true, true, false, 1.0, 20.0, true);
-    private static final TurnConfig TURNS =
-            new TurnConfig(true, 1000, 60, 20.0, 12, true, false, false, Set.of(), true, true);
-    private static final TurnConfig SEPARATE_TURNS =
-            new TurnConfig(true, 1000, 60, 20.0, 12, true, false, false, Set.of(), true, false);
-    private static final ActionConfig ACTIONS = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, false, true, true, true, true, true, true, false, 3.0, 0, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
-    /** The player first, then the skeleton, then the spider, whose roll beats the skeleton's. */
+    private static final EncounterConfig TIGHT_BUBBLE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("end_when_all_hidden", false)
+            .with("trigger_radius", 1.0)
+            .build();
+    private static final TurnConfig TURNS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 60)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .build();
+    private static final TurnConfig SEPARATE_TURNS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 60)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .with("mounts_act_with_riders", false)
+            .build();
+    private static final ActionConfig ACTIONS = TestConfigs.actions()
+            .with("movement_budget_blocks", 6.0)
+            .with("opportunity_attack", false)
+            .build();
     private static final List<Integer> INITIATIVE = List.of(20, 5, 10);
     /** Vanilla checks a melee goal at most this often, and the rider's first check fails while the pair falls. */
     private static final int MELEE_GOAL_RECHECK_TICKS = 20;
@@ -144,10 +150,6 @@ public final class MountScenarios {
         }
     }
 
-    /**
-     * A skeleton with no bow, so its own melee goal walks it at the player through its mount's
-     * navigation, and a helmet, so the sun can't burn it.
-     */
     private static Skeleton rider(GameTestHelper helper, Spider spider, LivingEntity target) {
         Skeleton skeleton = helper.spawn(EntityType.SKELETON, new BlockPos(1, 1, 3));
         skeleton.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));

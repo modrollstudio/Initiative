@@ -1,7 +1,6 @@
 package studio.modroll.initiative.gametest;
 
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.LivingEntity;
@@ -24,30 +23,41 @@ import studio.modroll.initiative.encounter.Encounter;
 import studio.modroll.initiative.encounter.EncounterManager;
 import studio.modroll.initiative.turn.AiFreeze;
 
-/**
- * M4b reactions: opportunity attacks fire when a participant leaves a hostile's reach, resolve
- * through Critfall's {@code performAttack} for the reactor alone, and never touch the turn state
- * machine (current actor, round, order) or the actor's own budget.
- */
 public final class ReactionScenarios {
 
-    private static final EncounterConfig TIGHT_BUBBLE =
-            new EncounterConfig(true, true, true, false, true, true, true, true, 1.0, 30.0, true);
-    private static final TurnConfig TURNS =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, false, Set.of(), true, true);
-    private static final ActionConfig ACTIONS = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, true, true, true, true, true, true, true, true, 3.0, 10, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
-    private static final ActionConfig OA_OFF = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, true, true, true, true, true, true, true, false, 3.0, 10, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
-    private static final ActionConfig HIDE_OFF = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, true, true, true, true, true, true, false, true, 3.0, 10, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
-    /** Hide contest with flat 0/0 bonuses so the scripted faces map straight to win/tie/loss. */
-    private static final ActionConfig HIDE_CONTEST = new ActionConfig(
-            true, 6.0, true, true, true, 4.0, true, true, true, true, true, true, true, true, 3.0, 0, 0, true, true,
-            3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
+    private static final EncounterConfig TIGHT_BUBBLE = TestConfigs.encounters()
+            .with("trigger_on_provoked_neutral", false)
+            .with("trigger_radius", 1.0)
+            .with("leave_radius", 30.0)
+            .build();
+    private static final TurnConfig TURNS = TestConfigs.turns()
+            .with("turn_timeout_ticks", 1000)
+            .with("mob_turn_timeout_ticks", 1000)
+            .with("freeze_enabled", false)
+            .with("acting_marker_enabled", false)
+            .with("restrict_players_off_turn", false)
+            .build();
+    private static final ActionConfig ACTIONS = TestConfigs.actions()
+            .with("movement_budget_blocks", 6.0)
+            .with("end_turn_when_spent", true)
+            .with("hide_observer_perception_bonus", 10)
+            .build();
+    private static final ActionConfig OA_OFF = TestConfigs.actions()
+            .with("movement_budget_blocks", 6.0)
+            .with("end_turn_when_spent", true)
+            .with("opportunity_attack", false)
+            .with("hide_observer_perception_bonus", 10)
+            .build();
+    private static final ActionConfig HIDE_OFF = TestConfigs.actions()
+            .with("movement_budget_blocks", 6.0)
+            .with("end_turn_when_spent", true)
+            .with("hide", false)
+            .with("hide_observer_perception_bonus", 10)
+            .build();
+    private static final ActionConfig HIDE_CONTEST = TestConfigs.actions()
+            .with("movement_budget_blocks", 6.0)
+            .with("end_turn_when_spent", true)
+            .build();
 
     private static final List<Integer> PLAYER_FIRST = List.of(20, 1);
     private static final List<Integer> HUSK_FIRST = List.of(1, 20);
@@ -58,19 +68,19 @@ public final class ReactionScenarios {
     public static void movingOutOfReachProvokesAnOpportunityAttack(GameTestHelper helper) {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
-        Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1); // ~1 block away: in reach
+        Husk husk = ScenarioSupport.spawnHusk(helper, 2, 1);
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         Vec3 from = player.position();
-        Vec3 to = from.add(6, 0, 0); // moved well outside 3-block reach
+        Vec3 to = from.add(6, 0, 0);
         ScenarioSupport.ScriptedDice dice = ScenarioSupport.forceD20Faces(15);
         try {
             Reactions.onMovedWithinTurn(helper.getLevel(), encounter, player, from, to);
             if (dice.d20Draws != 1) {
                 helper.fail("the opportunity attack must roll one d20 but drew " + dice.d20Draws);
             }
-            if (encounter.flags().hasReaction(husk.getUUID())) {
+            if (encounter.flags().reactionAvailable(husk.getUUID())) {
                 helper.fail("the opportunity attack must consume the husk's reaction");
             }
         } finally {
@@ -118,16 +128,13 @@ public final class ReactionScenarios {
         Encounter encounter = encounterOf(helper, player);
         encounter.flags().setDisengaged(player.getUUID());
         Vec3 from = player.position();
-        // No dice are scripted here: the real oracle is the assertion below — a disengaged mover
-        // must provoke nothing, so the husk's reaction must stay intact.
         Reactions.onMovedWithinTurn(helper.getLevel(), encounter, player, from, from.add(6, 0, 0));
-        if (!encounter.flags().hasReaction(husk.getUUID())) {
+        if (!encounter.flags().reactionAvailable(husk.getUUID())) {
             helper.fail("a disengaged mover must not provoke, so the reaction must be intact");
         }
         helper.succeed();
     }
 
-    /** The other half of the spider bug: a hider walking off is not seen leaving anyone's reach. */
     public static void aHiddenMoverProvokesNoOpportunityAttack(GameTestHelper helper) {
         prepare(helper, ACTIONS);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
@@ -137,9 +144,8 @@ public final class ReactionScenarios {
         Encounter encounter = encounterOf(helper, player);
         encounter.flags().setHidden(player.getUUID());
         Vec3 from = player.position();
-        // No dice are scripted: a hidden mover must provoke nothing, so the reaction must stay intact.
         Reactions.onMovedWithinTurn(helper.getLevel(), encounter, player, from, from.add(6, 0, 0));
-        if (!encounter.flags().hasReaction(husk.getUUID())) {
+        if (!encounter.flags().reactionAvailable(husk.getUUID())) {
             helper.fail("a hidden mover must not provoke, so the reaction must be intact");
         }
         if (!encounter.flags().isHidden(player.getUUID())) {
@@ -156,9 +162,8 @@ public final class ReactionScenarios {
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
         Vec3 from = player.position();
-        // No dice are scripted here: opportunity_attack is off, so leaving reach must draw nothing.
         Reactions.onMovedWithinTurn(helper.getLevel(), encounter, player, from, from.add(6, 0, 0));
-        if (!encounter.flags().hasReaction(husk.getUUID())) {
+        if (!encounter.flags().reactionAvailable(husk.getUUID())) {
             helper.fail("opportunity attacks off must leave the husk's reaction intact");
         }
         helper.succeed();
@@ -175,7 +180,6 @@ public final class ReactionScenarios {
         ScenarioSupport.ScriptedDice dice = ScenarioSupport.forceD20Faces(15);
         try {
             Reactions.onMovedWithinTurn(helper.getLevel(), encounter, player, from, from.add(6, 0, 0));
-            // Second provocation the same round: no reaction left, so no roll — a scripted draw here would throw.
             Reactions.onMovedWithinTurn(helper.getLevel(), encounter, player, from, from.add(6, 0, 0));
             if (dice.d20Draws != 1) {
                 helper.fail("only the first provocation may fire this round but drew " + dice.d20Draws);
@@ -183,12 +187,11 @@ public final class ReactionScenarios {
         } finally {
             RollService.resetRoller();
         }
-        // Advance to the husk's own turn: its reaction refreshes.
         if (!ActionEconomy.endTurn(helper.getLevel(), player)) {
             helper.fail("the player must be able to end its turn");
         }
         ActionEconomy.budgetOf(encounter, husk);
-        if (!encounter.flags().hasReaction(husk.getUUID())) {
+        if (!encounter.flags().reactionAvailable(husk.getUUID())) {
             helper.fail("the reaction must refresh at the reactor's own turn start");
         }
         helper.succeed();
@@ -204,7 +207,7 @@ public final class ReactionScenarios {
         });
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
-        AiFreeze.freeze(husk.getUUID()); // it is not the husk's turn, so it is frozen
+        AiFreeze.freeze(husk.getUUID());
         Vec3 from = player.position();
         ScenarioSupport.ScriptedDice dice = ScenarioSupport.forceD20Faces(15);
         try {
@@ -228,10 +231,10 @@ public final class ReactionScenarios {
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
-        player.invulnerableTime = 20; // simulate i-frames from other damage this instant
+        player.invulnerableTime = 20;
         float before = player.getHealth();
         Vec3 from = player.position();
-        ScenarioSupport.ScriptedDice dice = ScenarioSupport.forceD20Faces(20); // guaranteed hit
+        ScenarioSupport.ScriptedDice dice = ScenarioSupport.forceD20Faces(20);
         try {
             Reactions.onMovedWithinTurn(helper.getLevel(), encounter, player, from, from.add(6, 0, 0));
         } finally {
@@ -251,7 +254,7 @@ public final class ReactionScenarios {
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
-        ScenarioSupport.forceD20Faces(20, 1); // Hide contest: hider nat 20 beats the observer's nat 1
+        ScenarioSupport.forceD20Faces(20, 1);
         try {
             ActionEconomy.HideAttempt hidden = ActionEconomy.hide(helper.getLevel(), player);
             if (hidden.status() != ActionOutcome.PERFORMED || !hidden.hidden()) {
@@ -266,15 +269,13 @@ public final class ReactionScenarios {
         if (!encounter.flags().isHidden(player.getUUID())) {
             helper.fail("a successful Hide must set the hidden flag");
         }
-        // Hide spends the action, so the attack happens on a later turn: end the player's turn,
-        // end the husk's turn, and let the player's next turn begin.
         if (!ActionEconomy.endTurn(helper.getLevel(), player)) {
             helper.fail("the player must be able to end its turn");
         }
         if (!ActionEconomy.endTurn(helper.getLevel(), husk)) {
             helper.fail("the husk must be able to end its turn to wrap the round");
         }
-        ActionEconomy.tick(helper.getLevel(), encounter); // the player's next turn begins
+        ActionEconomy.tick(helper.getLevel(), encounter);
         if (!encounter.flags().isHidden(player.getUUID())) {
             helper.fail("hidden must persist across the hider's own turn start, unlike dodge/disengage");
         }
@@ -306,7 +307,7 @@ public final class ReactionScenarios {
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
-        ScenarioSupport.forceD20Faces(10, 10); // equal totals: the tie goes to the observer
+        ScenarioSupport.forceD20Faces(10, 10);
         try {
             ActionEconomy.HideAttempt attempt = ActionEconomy.hide(helper.getLevel(), player);
             if (attempt.status() != ActionOutcome.PERFORMED || attempt.hidden()) {
@@ -331,7 +332,7 @@ public final class ReactionScenarios {
         ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
         ScenarioSupport.formEncounter(helper, player, PLAYER_FIRST, husk);
         Encounter encounter = encounterOf(helper, player);
-        ScenarioSupport.forceD20Faces(5, 15); // hider loses the contest
+        ScenarioSupport.forceD20Faces(5, 15);
         try {
             ActionEconomy.HideAttempt attempt = ActionEconomy.hide(helper.getLevel(), player);
             if (attempt.status() != ActionOutcome.PERFORMED || attempt.hidden()) {
@@ -444,8 +445,6 @@ public final class ReactionScenarios {
             helper.fail("the husk must lead the round for this scenario");
         }
         encounter.flags().setHidden(player.getUUID());
-        // The target is hidden, so the mob's attack rolls with disadvantage — two d20 faces, both a
-        // guaranteed hit — and the landed hit then breaks the hidden state.
         ScenarioSupport.forceD20Faces(20, 20);
         try {
             AttackAttempt attempt = ActionEconomy.attack(helper.getLevel(), husk, player);
@@ -475,9 +474,6 @@ public final class ReactionScenarios {
             helper.fail("the husk must lead the round for this scenario");
         }
         encounter.flags().setHidden(player.getUUID());
-        // Forces every die to its minimum, not a fixed d20 queue: a nat-1 miss can trigger Critfall's
-        // own fumble-confirmation roll (an extra d20 draw), which forceD20Faces would reject as
-        // "exhausted" once its single scripted face is spent.
         ScenarioSupport.forceCountedDice(false);
         try {
             AttackAttempt attempt = ActionEconomy.attack(helper.getLevel(), husk, player);
@@ -512,12 +508,12 @@ public final class ReactionScenarios {
         flags.grantHelpAdvantage(player.getUUID(), husk.getUUID());
         flags.setHidden(player.getUUID());
         flags.useReaction(player.getUUID());
-        encounter.remove(player.getUUID());
+        EncounterManager.playerDisconnected(helper.getLevel(), player.getUUID());
         if (flags.isDodging(player.getUUID())
                 || flags.isDisengaged(player.getUUID())
                 || flags.hasHelpAdvantage(player.getUUID())
                 || flags.isHidden(player.getUUID())
-                || !flags.hasReaction(player.getUUID())) {
+                || !flags.reactionAvailable(player.getUUID())) {
             helper.fail("removing a participant must clear all of its flags and restore its reaction");
         }
         helper.succeed();

@@ -8,58 +8,38 @@ import java.util.function.Supplier;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 
-/**
- * One thing a participant can do on (or, for reactions, off) its turn. Register through
- * {@link ActionRegistry}; the invocation pipeline gates, targets, runs and charges every action the
- * same way, so a mod's action is indistinguishable from a built-in.
- */
 public interface Action {
 
     ResourceLocation id();
 
-    /** Queried per invocation, so a config toggle can change what an action costs. */
     ActionCost cost();
 
     ActionTargeting targeting();
 
-    /** Queried per invocation: false makes the action unavailable without disturbing the rest. */
     boolean enabled();
 
-    /**
-     * Whether this actor may take the action at all right now — a condition, not a resource. False
-     * hides it from that actor's UI and refuses the invocation, the way Escape exists only for a
-     * grappled participant.
-     */
     default boolean availableTo(LivingEntity actor) {
         return true;
     }
 
     ActionResult perform(ActionContext context);
 
-    /** Blocks of movement charged when {@link #cost()} is {@link ActionCost#MOVEMENT}. */
     default double movementCost() {
         return 0.0;
     }
 
-    /** Translation key for a performed action whose effect landed; null falls back to a generic line. */
     default String successKey() {
         return null;
     }
 
-    /** Translation key for a performed action whose effect missed; null falls back to {@link #successKey()}. */
     default String failureKey() {
         return null;
     }
 
-    /** Command literal override; null derives it from the id. */
     default String commandLiteral() {
         return null;
     }
 
-    /**
-     * Whether the action has a bar button and a command. An unlisted one is taken only through {@link
-     * ActionRegistry#invoke}, such as a spell cast that another mod's own controls start. Since 0.3.3.
-     */
     default boolean listed() {
         return true;
     }
@@ -90,7 +70,6 @@ public interface Action {
             return cost(() -> cost);
         }
 
-        /** For an action whose cost is a config decision, like Attack under {@code single_attack_per_turn}. */
         public Builder cost(Supplier<ActionCost> cost) {
             this.cost = cost;
             return this;
@@ -122,13 +101,11 @@ public interface Action {
             return this;
         }
 
-        /** False leaves the action off the bar and the commands. Since 0.3.3. */
         public Builder listed(boolean listed) {
             this.listed = listed;
             return this;
         }
 
-        /** For an action only some actors ever have, like escaping a grapple. */
         public Builder availableTo(Predicate<LivingEntity> availableTo) {
             this.availableTo = availableTo;
             return this;

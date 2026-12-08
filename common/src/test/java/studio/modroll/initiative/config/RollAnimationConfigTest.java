@@ -51,7 +51,6 @@ class RollAnimationConfigTest {
         assertReported(source, ConfigIssue.Kind.MISSING, "roll_animation");
     }
 
-    /** The M9 update added this key; every file written before it is missing exactly this one. */
     @Test
     void missingSharedVisibilityFallsBackToItsDefaultAlone() {
         ConfigSource source = source(complete("10", "2").replace(",\n    \"shared_visibility\": true", ""));

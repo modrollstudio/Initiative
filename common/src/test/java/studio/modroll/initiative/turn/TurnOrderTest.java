@@ -152,7 +152,6 @@ class TurnOrderTest {
         assertEquals(A, order.currentTurn().orElseThrow());
     }
 
-    /** Every client counts the same clock down, so it is read off the turn rather than per player. */
     @Test
     void theCountdownRoundsUpAndStopsAtZero() {
         TurnOrder order = orderOf(new InitiativeEntry(A, 20, 0), new InitiativeEntry(B, 10, 0));
@@ -166,7 +165,6 @@ class TurnOrderTest {
         assertEquals(0, order.secondsRemaining(0));
     }
 
-    /** A timed-out turn passes on and the clock starts again for whoever holds it. */
     @Test
     void theCountdownRestartsWhenTheTimeoutEndsTheTurn() {
         TurnOrder order = orderOf(new InitiativeEntry(A, 20, 0), new InitiativeEntry(B, 10, 0));
@@ -177,10 +175,6 @@ class TurnOrderTest {
         assertEquals(2, order.secondsRemaining(40));
     }
 
-    /**
-     * An attack from outside is the attacker's turn for this round: a slot still ahead of the
-     * acting participant is passed over once, and the round after it acts as usual.
-     */
     @Test
     void aJoinerWhoAlreadyActedIsSkippedLaterThisRound() {
         TurnOrder order = orderOf(new InitiativeEntry(A, 20, 0), new InitiativeEntry(B, 5, 0));
@@ -201,7 +195,6 @@ class TurnOrderTest {
         assertEquals(List.of(), order.drainSkippedTurns());
     }
 
-    /** A joiner whose slot this round has already passed simply acts next round; nothing is skipped. */
     @Test
     void aJoinerWhoseSlotHasPassedActsNextRound() {
         TurnOrder order = orderOf(new InitiativeEntry(A, 20, 0), new InitiativeEntry(B, 5, 0));
@@ -216,7 +209,6 @@ class TurnOrderTest {
         assertEquals(List.of(), order.drainSkippedTurns());
     }
 
-    /** Removing the acting participant lands on the joiner's slot: it is skipped there too. */
     @Test
     void removingTheActorOntoAJoinerWhoActedSkipsIt() {
         TurnOrder order = orderOf(new InitiativeEntry(A, 20, 0), new InitiativeEntry(B, 5, 0));
@@ -227,7 +219,6 @@ class TurnOrderTest {
         assertEquals(List.of(C), order.drainSkippedTurns());
     }
 
-    /** Last in the order, the joiner's skip wraps the round, and its next turn is its own. */
     @Test
     void aSkipAtTheEndOfTheOrderWrapsIntoTheNextRound() {
         TurnOrder order = orderOf(new InitiativeEntry(A, 20, 0), new InitiativeEntry(B, 10, 0));
@@ -243,7 +234,6 @@ class TurnOrderTest {
         assertEquals(C, order.currentTurn().orElseThrow());
     }
 
-    /** The mount B rolled higher than its rider D, yet acts with it, and its own slot says nothing. */
     @Test
     void aMountMovesToJustAfterItsRiderAndIsPassedOverQuietly() {
         TurnOrder order = orderOf(

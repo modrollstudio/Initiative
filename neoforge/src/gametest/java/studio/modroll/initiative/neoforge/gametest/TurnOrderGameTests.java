@@ -7,44 +7,43 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import studio.modroll.initiative.Initiative;
 import studio.modroll.initiative.gametest.TurnOrderScenarios;
 
-/** NeoForge registration shim: delegates to the shared {@link TurnOrderScenarios} bodies. */
 @GameTestHolder(Initiative.MOD_ID)
 @PrefixGameTestTemplate(false)
 public class TurnOrderGameTests {
 
     private static final String TEMPLATE = "empty";
 
-    @GameTest(template = TEMPLATE, batch = "m2aOrder")
+    @GameTest(template = TEMPLATE, batch = "order")
     public void forcedRollsProduceExactTurnOrder(GameTestHelper helper) {
         TurnOrderScenarios.forcedRollsProduceExactTurnOrder(helper);
     }
 
-    @GameTest(template = TEMPLATE, batch = "m2aRounds")
+    @GameTest(template = TEMPLATE, batch = "rounds")
     public void endTurnWalksOrderAndRounds(GameTestHelper helper) {
         TurnOrderScenarios.endTurnWalksOrderAndRounds(helper);
     }
 
-    @GameTest(template = TEMPLATE, batch = "m2aTimeout")
+    @GameTest(template = TEMPLATE, batch = "timeout")
     public void turnTimeoutAdvancesWithoutEndTurn(GameTestHelper helper) {
         TurnOrderScenarios.turnTimeoutAdvancesWithoutEndTurn(helper);
     }
 
-    @GameTest(template = TEMPLATE, batch = "m2aLateJoin")
+    @GameTest(template = TEMPLATE, batch = "turnOrderLateJoin")
     public void lateJoinerInsertsWithoutStealingTheTurn(GameTestHelper helper) {
         TurnOrderScenarios.lateJoinerInsertsWithoutStealingTheTurn(helper);
     }
 
-    @GameTest(template = TEMPLATE, batch = "m2aRemoval")
+    @GameTest(template = TEMPLATE, batch = "removal")
     public void removalUpdatesOrderAndCurrentTurn(GameTestHelper helper) {
         TurnOrderScenarios.removalUpdatesOrderAndCurrentTurn(helper);
     }
 
-    @GameTest(template = TEMPLATE, batch = "m2aTieBreak")
+    @GameTest(template = TEMPLATE, batch = "tieBreak")
     public void equalRollsBreakTiesByJoinOrder(GameTestHelper helper) {
         TurnOrderScenarios.equalRollsBreakTiesByJoinOrder(helper);
     }
 
-    @GameTest(template = TEMPLATE, batch = "m2aMobTimeout")
+    @GameTest(template = TEMPLATE, batch = "mobTimeout")
     public void aMobsTurnTimesOutFasterThanAPlayers(GameTestHelper helper) {
         TurnOrderScenarios.aMobsTurnTimesOutFasterThanAPlayers(helper);
     }

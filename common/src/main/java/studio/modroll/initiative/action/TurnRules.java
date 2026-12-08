@@ -9,7 +9,6 @@ import java.util.function.Predicate;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 
-/** What other mods change in a participant's turns, through {@code Turns.extraAction} and {@code Turns.slowed}. */
 public final class TurnRules {
 
     private static final List<Function<LivingEntity, Set<ResourceLocation>>> EXTRA = new CopyOnWriteArrayList<>();
@@ -25,7 +24,6 @@ public final class TurnRules {
         SLOWED.add(slowed);
     }
 
-    /** The actions the extra action this turn allows; empty for none. */
     public static Set<ResourceLocation> extraAction(LivingEntity participant) {
         Set<ResourceLocation> actions = new HashSet<>();
         EXTRA.forEach(rule -> actions.addAll(rule.apply(participant)));

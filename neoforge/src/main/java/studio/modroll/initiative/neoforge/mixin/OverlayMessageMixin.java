@@ -10,12 +10,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import studio.modroll.initiative.config.InitiativeConfig;
 import studio.modroll.initiative.roll.RollReadoutHold;
 
-/**
- * Holds an action-bar readout that lands while a roll is still tumbling, so the text cannot spell
- * out the result before the die settles; the held line is re-shown from the client HUD hook. There
- * is no event for "an overlay message was set" on either loader, and Critfall sends its readout in
- * the same tick the roll resolves, so this vanilla-side mixin is the only coordination point.
- */
 @Mixin(Gui.class)
 public abstract class OverlayMessageMixin {
 

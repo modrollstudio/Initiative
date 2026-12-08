@@ -12,6 +12,7 @@ import studio.modroll.critfall.api.combat.ContestResult;
 import studio.modroll.critfall.api.dice.RollDetail;
 import studio.modroll.critfall.api.dice.RollMode;
 import studio.modroll.initiative.config.RollAnimationConfig;
+import studio.modroll.initiative.config.TestConfigs;
 import studio.modroll.initiative.roll.RollAnimation.Emphasis;
 import studio.modroll.initiative.roll.RollFrame.Die;
 import studio.modroll.initiative.roll.RollFrame.Side;
@@ -20,7 +21,8 @@ class RollFrameTest {
 
     private static final String ROLLER = "NightsHigh";
     private static final String OPPONENT = "Husk";
-    private static final RollAnimationConfig CONFIG = new RollAnimationConfig(true, 10, 10, 2, true, true);
+    private static final RollAnimationConfig CONFIG =
+            TestConfigs.rollAnimation().build();
 
     private static RollAnimation advantage() {
         return RollAnimation.initiative(new RollDetail(RollMode.ADVANTAGE, 17, OptionalInt.of(4)), ROLLER);

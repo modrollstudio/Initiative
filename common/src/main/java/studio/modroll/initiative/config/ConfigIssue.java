@@ -1,6 +1,5 @@
 package studio.modroll.initiative.config;
 
-/** Something the loader had to work around to make a config file usable, and why. */
 record ConfigIssue(Kind kind, String key, String message) {
 
     enum Kind {
