@@ -16,6 +16,7 @@ import net.minecraft.world.entity.monster.CrossbowAttackMob;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
@@ -101,13 +102,15 @@ public final class RangedAttacks {
 
     /**
      * The spawn hooks' question: false refuses the projectile. A participant's arrow or trident is a
-     * ranged attack, so the first one of a volley must be fired on the shooter's turn with an attack
+     * ranged attack, and so is anything a participant mob launches, such as a witch's potion or a
+     * blaze's fireball. The first one of a volley must be fired on the shooter's turn with an attack
      * left, and spends it; the rest of that volley, loosed in the same tick, rides on the same shot.
      */
     public static boolean admits(ServerLevel level, Entity entity) {
         if (!active()
-                || !(entity instanceof AbstractArrow arrow)
-                || !(arrow.getOwner() instanceof LivingEntity shooter)) {
+                || !(entity instanceof Projectile projectile)
+                || !(projectile.getOwner() instanceof LivingEntity shooter)
+                || !(projectile instanceof AbstractArrow || shooter instanceof Mob)) {
             return true;
         }
         Encounter encounter =
@@ -127,8 +130,8 @@ public final class RangedAttacks {
             }
             shot = fire(level, encounter, shooter, now);
         }
-        encounter.recordShot(arrow.getUUID(), shot);
-        if (loosed != null) {
+        encounter.recordShot(projectile.getUUID(), shot);
+        if (loosed != null && projectile instanceof AbstractArrow arrow) {
             loosed.add(arrow);
         }
         return true;

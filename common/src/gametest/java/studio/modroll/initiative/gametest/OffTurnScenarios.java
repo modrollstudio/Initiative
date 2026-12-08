@@ -40,9 +40,9 @@ public final class OffTurnScenarios {
     private static final EncounterConfig TIGHT_BUBBLE =
             new EncounterConfig(true, true, true, false, true, true, true, true, 1.0, 8.0, true);
     private static final TurnConfig RESTRICT_ON =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, true, Set.of(), true, true);
+            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, true, Set.of(), true, true, true, 120);
     private static final TurnConfig RESTRICT_OFF =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, false, Set.of(), true, true);
+            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, false, Set.of(), true, true, true, 120);
     /**
      * A movement budget far larger than any step taken here: these scenarios walk the acting player
      * repeatedly, and an exhausted budget would revert it for reasons that have nothing to do with

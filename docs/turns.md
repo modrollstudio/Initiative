@@ -94,9 +94,12 @@ before 0.3.0.
 While `freeze_enabled` is on, every mob participant that is not the acting one is **frozen**: its
 AI step (`Mob.serverAiStep` — goal selectors, brains, navigation, move/look/jump controls) is
 cancelled and its movement inputs cleared, so it makes no decisions and does not move under its
-own power. Everything else in its tick runs normally — gravity, status effects, age and despawn
-timers, damage. A frozen mob is fully targetable and damageable; it just doesn't act (and won't
-retaliate until its turn).
+own power. It uses no item either: a witch drinks nothing, and a potion or crossbow a mob was
+already using waits, unfinished, for its turn. A creeper's fuse stops where it is and burns on from
+there on the creeper's turn. Everything else in its tick runs normally — gravity,
+age and despawn timers, damage, and status effects, which keep to the turns while
+[effects in rounds](#effects-in-rounds) is on. A frozen mob is fully targetable and damageable; it
+just doesn't act (and won't retaliate until its turn).
 
 When the turn state makes it an entity's turn, it thaws (with its mount, for a
 [mounted pair](#rider-and-mount)) — and what that turn allows is governed by the
@@ -126,6 +129,20 @@ frozen — it keeps acting in real time on everyone else's turns.
 `acting_marker_enabled` shows a small green particle above whichever entity's turn it is, so
 freeze/thaw can be eyeballed in playtests. It is deliberately cheap and debug-grade; the
 turn-order HUD below is the real presentation.
+
+## Effects in rounds
+
+While `effects_in_rounds` is on, a participant's status effects keep to the turns instead of the
+clock. Between its turns they stand still: a poison does not hurt it, and no time comes off any
+effect. As each of its turns starts, its effects pass one round at once. Every effect lands once,
+however often it would in real time, so a poison deals its damage once a round and regeneration
+heals once. Then `effect_round_ticks` (default 120, six seconds) come off each duration, and an
+effect with less than that left ends there. A mount that acts on its rider's turn passes its round
+with the rider.
+
+Vanilla's stronger poison, wither and regeneration differ only in landing more often, so in a fight
+every level lands the same. Outside a fight, and for anyone not in it, effects run in real time as
+always, and a participant that leaves the fight goes back to real time with what it had left.
 
 ## Holding players off-turn
 

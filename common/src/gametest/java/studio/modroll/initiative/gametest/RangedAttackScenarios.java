@@ -1,8 +1,10 @@
 package studio.modroll.initiative.gametest;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -16,8 +18,10 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.CrossbowAttackMob;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.monster.RangedAttackMob;
+import net.minecraft.world.entity.monster.Witch;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.ThrownPotion;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -62,9 +66,9 @@ public final class RangedAttackScenarios {
             new EncounterConfig(false, true, true, false, true, true, true, true, 1.0, 30.0, true);
 
     private static final TurnConfig TURNS =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, false, Set.of(), true, true);
+            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, false, Set.of(), true, true, true, 120);
     private static final TurnConfig TURNS_HOLDING_PLAYERS =
-            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, true, Set.of(), true, true);
+            new TurnConfig(true, 1000, 1000, 20.0, 12, false, false, true, Set.of(), true, true, true, 120);
 
     private static final double REACH = 1.5;
     private static final double NORMAL_RANGE = 2.5;
@@ -99,6 +103,8 @@ public final class RangedAttackScenarios {
     private static final int BURN_TICKS = 40;
     /** A server player that just joined ignores every hurt for its first 60 ticks. */
     private static final int SPAWN_PROTECTION_TICKS = 61;
+    /** A witch throws every 60 ticks once its target is in sight: time for its first throw and a second. */
+    private static final int TWO_THROWS_TICKS = 160;
 
     private static final boolean WITHOUT_CHECKS = Boolean.getBoolean("initiative.gametest.withoutChecks");
 
@@ -493,6 +499,43 @@ public final class RangedAttackScenarios {
                     }
                     if (rolled.result().isHit() && player.getHealth() >= before) {
                         helper.fail("the mob's hit must land Critfall's damage");
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /** Its AI throws every 60 ticks and the turn stays its own, so only the spent attack stops a second throw. */
+    public static void aWitchThrowsOnePotionOnItsTurn(GameTestHelper helper) {
+        prepare(helper, RANGED, COVER_OFF, TURNS);
+        Player player = ScenarioSupport.spawnPlayer(helper, LANE_X + 0.5, SHOOTER_Z);
+        standOnTheFloor(helper, player);
+        player.setNoGravity(true);
+        Witch witch = helper.spawn(EntityType.WITCH, new BlockPos(LANE_X, 1, IN_RANGE_Z));
+        ScenarioSupport.cleanUpWhenDone(helper, () -> {
+            helper.getLevel()
+                    .getEntitiesOfClass(ThrownPotion.class, sweep(helper))
+                    .forEach(ThrownPotion::discard);
+            finish(helper, null, witch, player);
+        });
+        standOnTheFloor(helper, witch);
+        ScenarioSupport.formEncounter(helper, player, MOB_FIRST, witch);
+        witch.setHealth(witch.getMaxHealth());
+        witch.setTarget(player);
+        Set<UUID> thrown = new HashSet<>();
+        helper.startSequence()
+                .thenExecuteFor(TWO_THROWS_TICKS, () -> helper.getLevel()
+                        .getEntitiesOfClass(ThrownPotion.class, sweep(helper), potion -> potion.getOwner() == witch)
+                        .forEach(potion -> thrown.add(potion.getUUID())))
+                .thenExecute(() -> {
+                    if (thrown.size() != 1) {
+                        helper.fail("a witch must throw one potion on its turn but threw " + thrown.size());
+                    }
+                    if (!witch.getUUID()
+                            .equals(encounterOf(helper, player)
+                                    .turnOrder()
+                                    .currentTurn()
+                                    .orElse(null))) {
+                        helper.fail("the scenario must still be on the witch's turn");
                     }
                 })
                 .thenSucceed();

@@ -43,7 +43,7 @@ public final class EncounterScenarios {
     private static final EncounterConfig SIGHT_NOT_REQUIRED =
             new EncounterConfig(true, true, true, false, true, true, false, true, 3.0, 5.0, true);
     private static final TurnConfig TURNS_DISABLED =
-            new TurnConfig(false, 100, 100, 20.0, 12, false, false, false, Set.of(), true, true);
+            new TurnConfig(false, 100, 100, 20.0, 12, false, false, false, Set.of(), true, true, true, 120);
 
     /**
      * The sight scenarios: the player at (1, 1) hits a husk at (2, 2), and a stone wall along z = 3,

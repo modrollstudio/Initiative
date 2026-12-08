@@ -74,6 +74,11 @@ public class RangedAttackGameTests {
         RangedAttackScenarios.aPillagerShootsOnceOnItsTurn(helper);
     }
 
+    @GameTest(template = TEMPLATE, batch = "rangedWitch", timeoutTicks = 300)
+    public void aWitchThrowsOnePotionOnItsTurn(GameTestHelper helper) {
+        RangedAttackScenarios.aWitchThrowsOnePotionOnItsTurn(helper);
+    }
+
     @GameTest(template = TEMPLATE, batch = "rangedFlameHit")
     public void aFlamingArrowThatHitsSetsTheTargetAlight(GameTestHelper helper) {
         RangedAttackScenarios.aFlamingArrowThatHitsSetsTheTargetAlight(helper);

@@ -10,7 +10,7 @@ import studio.modroll.initiative.config.TurnConfig;
 class InitiativeDerivationTest {
 
     private static final TurnConfig CONFIG =
-            new TurnConfig(true, 100, 100, 20.0, 12, true, true, false, Set.of(), true, true);
+            new TurnConfig(true, 100, 100, 20.0, 12, true, true, false, Set.of(), true, true, true, 120);
 
     @Test
     void scalesMovementSpeedAndFloors() {

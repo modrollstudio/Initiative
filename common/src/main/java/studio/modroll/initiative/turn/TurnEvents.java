@@ -36,6 +36,7 @@ public final class TurnEvents {
         over(level, encounter);
         encounter.startTurn(current, round);
         if (current != null && level.getEntity(current) instanceof LivingEntity entity) {
+            EffectRounds.startTurn(level, encounter, entity);
             tell(STARTS, entity);
         }
     }

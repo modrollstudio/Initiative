@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+- A witch throws one potion a turn. Anything a mob launches, such as a potion, a fireball or a shulker's bullet,
+  is its ranged attack: it spends the attack, and it is refused off the mob's turn or once the attack is spent.
+- A frozen mob uses no item: a witch no longer drinks on other creatures' turns, and a mob finishes an item it
+  was using only on its own turn.
+- A frozen creeper's fuse pauses until its own turn, so it no longer explodes on someone else's.
+- Effects in a fight keep to the turns: each lands once a round, as its creature's turn starts, and durations
+  count in rounds. Outside a fight nothing changes. Toggled by `turns.effects_in_rounds` (default on);
+  `turns.effect_round_ticks` (default 120) is how much of a duration one round takes. See `docs/turns.md`.
+
 ## [0.3.5] - 2026-12-04
 
 - Conditions from other mods: a mob effect in the new tag `#initiative:incapacitating` takes its holder's

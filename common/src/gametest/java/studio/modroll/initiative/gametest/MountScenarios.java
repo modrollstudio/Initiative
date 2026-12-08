@@ -39,9 +39,9 @@ public final class MountScenarios {
     private static final EncounterConfig TIGHT_BUBBLE =
             new EncounterConfig(true, true, true, false, true, true, true, false, 1.0, 20.0, true);
     private static final TurnConfig TURNS =
-            new TurnConfig(true, 1000, 60, 20.0, 12, true, false, false, Set.of(), true, true);
+            new TurnConfig(true, 1000, 60, 20.0, 12, true, false, false, Set.of(), true, true, true, 120);
     private static final TurnConfig SEPARATE_TURNS =
-            new TurnConfig(true, 1000, 60, 20.0, 12, true, false, false, Set.of(), true, false);
+            new TurnConfig(true, 1000, 60, 20.0, 12, true, false, false, Set.of(), true, false, true, 120);
     private static final ActionConfig ACTIONS = new ActionConfig(
             true, 6.0, true, true, true, 4.0, false, true, true, true, true, true, true, false, 3.0, 0, 0, true, true,
             3.0, 1.0, 0, 0, true, 8.0, true, 1.0, 0, 0, true, 24.0, 64.0, 20);
