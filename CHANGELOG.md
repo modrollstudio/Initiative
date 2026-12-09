@@ -10,6 +10,7 @@
 - Effects in a fight keep to the turns: each lands once a round, as its creature's turn starts, and durations
   count in rounds. Outside a fight nothing changes. Toggled by `turns.effects_in_rounds` (default on);
   `turns.effect_round_ticks` (default 120) is how much of a duration one round takes. See `docs/turns.md`.
+- New hand drawn mod icon.
 
 ## [0.3.5] - 2026-12-04
 
