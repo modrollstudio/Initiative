@@ -15,6 +15,7 @@ authors = "${mod_authors}"
 credits = "© 2026 Modroll Studio — maintained by NightsHigh"
 displayURL = "https://modroll.studio"
 logoFile = "logo.png"
+logoBlur = false
 
 [[dependencies.${mod_id}]]
 modId = "critfall"

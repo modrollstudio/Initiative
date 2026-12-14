@@ -1,13 +1,13 @@
 # Action economy
 
-Server-side only. All values come from [config](config.md); the whole system is behind the
-`actions.enabled` flag (and requires `turns.enabled`) — off restores the M2 behavior exactly: no
+All values come from [config](config.md); the whole system is behind the
+`actions.enabled` flag (and requires `turns.enabled`) — off means no
 budgets, no attack interception, no damage cancellation, and the acting participant's turn is a
 plain real-time window.
 
 ## Everything is a registered action
 
-Since M7 every action listed on this page — Attack, Dash, Disengage, Dodge, Help, Hide, Shove,
+Every action listed on this page — Attack, Dash, Disengage, Dodge, Help, Hide, Shove,
 Blink, Reel, Grapple, Escape, End Turn and the opportunity attack — is an ordinary entry in a public registry,
 declared through exactly the API a third-party mod uses ([api.md](api.md)). There is no privileged
 path: the registry and its invocation pipeline cannot tell a built-in from a mod's action, and the
@@ -42,8 +42,8 @@ the creature: Initiative's own [off-turn root](turns.md#holding-players-off-turn
 a player in the tick its turn begins, and vanilla's sprint boost. Dash and a won Escape grant the
 same scaled amount.
 
-The bonus action and reaction are tracked but nothing consumes them yet — bonus-action uses and
-opportunity attacks arrive in M4. The budget lives on the encounter, one for each participant
+The reaction pays for [opportunity attacks](#opportunity-attacks). No action Initiative adds costs the bonus
+action; a mod's action can ([api.md](api.md)). The budget lives on the encounter, one for each participant
 acting on the turn (a [mounted pair](turns.md#rider-and-mount) has two), and resets lazily the
 moment the turn changes — there is no window where a new actor inherits stale budget.
 
@@ -141,7 +141,7 @@ out-of-turn, action-less, disabled or (for Help) bad-target attempts are rejecte
 | Action | Effect |
 |---|---|
 | **Dash** | Grants extra movement equal to your full movement budget on top of what is left (a full 10-block turn effectively becomes 20). The movement clamp still enforces the extended total — a move past it is reverted at the edge. |
-| **Disengage** | Raises a per-turn `disengaged` flag meaning "does not provoke opportunity attacks this turn." **Inert in M4a** — nothing reads it yet; the opportunity-attack system that consumes it is M4b. |
+| **Disengage** | Raises a per-turn `disengaged` flag meaning "does not provoke opportunity attacks this turn." |
 | **Dodge** | Raises a per-turn `dodging` flag: attacks against this participant roll with **disadvantage**. The disadvantage is applied through Critfall's roll mode (`AttackContext.withMode(DISADVANTAGE)`), not a reimplemented roll. Since 0.3.5 it also gives advantage on DEX saves, through Critfall's `HazardRollEvent`. An incapacitated or immobilized participant (see `docs/api.md`) loses its Dodge. |
 | **Help** | Targets a living ally in the encounter and grants that ally **advantage on its next attack** (applied via `AttackContext.withMode(ADVANTAGE)`). The grant is consumed by the ally's next driven attack, or expires at the helper's next turn. |
 
@@ -183,7 +183,7 @@ turn start. Reactions are individually toggleable via `actions.opportunity_attac
 
 ### Opportunity attacks are plain attacks
 
-D&D 5e opportunity attacks are not rolls — they are plain attacks just like any other, so M4b drives
+D&D 5e opportunity attacks are not rolls — they are plain attacks just like any other, so Initiative drives
 them through the same attack system as Turn actions. (The **Hide** contest below is a different case;
 it uses Critfall's `RollService.contest`, added in 0.2.4.)
 
@@ -214,8 +214,8 @@ ends only when you attack or when you are hit by any attack (or if you leave the
 
 If you **fail**, the action is still spent; you are not hidden and gain neither effect.
 
-**No sneak attack bonus in M4b**: the "advantage on the next attack" mechanic is implemented, but
-the bonus damage from landing a hidden attack is a M5+ feature.
+**No sneak attack bonus**: the "advantage on the next attack" mechanic is implemented, but landing
+a hidden attack deals no bonus damage.
 
 ### Hidden also hides you from mob AI
 
@@ -297,8 +297,8 @@ The fishing-rod pull. Requires a rod in either hand and resolves as a contested 
 is spent. With no rod the attempt is rejected (`MISSING_ITEM`) and the rod is untouched. A rod
 reaches across the encounter, so Reel has no reach gate.
 
-This was called `initiative:grapple` before M8; it is a Minecraft-native improvised action, not the
-5e Grapple, and the name now belongs to the real one below.
+It is a Minecraft-native improvised action, not the 5e Grapple; the name `initiative:grapple` belongs
+to the real one below.
 
 Knockback and pull strengths are vanilla knockback impulses (not exact block distances); vanilla
 physics carries the target from there. These, and the contest bonuses, are placeholder tunables.
@@ -384,8 +384,8 @@ bonuses.
 Cover is **positional, not an action**: every driven attack — the Attack action, mob turns, and
 opportunity attacks — recomputes it from the live geometry between attacker and target. Standing
 behind a pillar genuinely makes you harder to hit from that angle, and stepping out drops the bonus
-on the next attack (nothing is cached). It is gated by `cover.enabled`; off restores the exact
-pre-M5b attack.
+on the next attack (nothing is cached). It is gated by `cover.enabled`; off leaves every attack
+exactly as it is without cover.
 
 **Sampling.** Eight rays are cast from the attacker's eye to the eight corners of the target's
 hitbox, pulled inward slightly so a target flush against a wall is sampled by its body rather than
@@ -394,7 +394,7 @@ stops it before the corner — the same physical predicate vanilla uses for line
 projectile travel. So **any block with a collision shape counts** (full blocks, fences, glass,
 closed doors, leaves), while shapeless blocks (tall grass, torches) and fluids do not; there is no
 hand-maintained block list. Transparent-but-solid blocks like glass grant cover because an attack
-still cannot pass through them. Entities never grant cover in M5b (no "shooting past your ally" —
+still cannot pass through them. Entities never grant cover (no "shooting past your ally" —
 deferred).
 
 **Tiers.** The obstructed fraction maps to a tier, each config-tunable:
@@ -480,12 +480,12 @@ bonus actions and reactions through the same gate as a player's; see
 A turn ends when any of these fires:
 
 - **Explicitly**: the acting player clicks End Turn in the [turn UI](ui.md), or runs
-  `/initiative endturn`. Since M8 this is the normal way a turn ends.
+  `/initiative endturn`. This is the normal way a turn ends.
 - **Spent**: a mob's turn ends once its action and its attacks are spent
   (`mob_end_turn_when_spent`, default on — a mob has no UI to click). A mob on a mod's turn handler
   ends its turn when the handler says so. A player's turn does the same only with `end_turn_when_spent` on, which
-  defaults **off** since M8: a spent turn stays yours until you end it.
-- **Timeout**: the M2a `turn_timeout_ticks` safety net, shown as a countdown in the UI.
+  defaults **off**: a spent turn stays yours until you end it.
+- **Timeout**: the `turn_timeout_ticks` safety net, shown as a countdown in the UI.
 
 ## Initiative is the sole combat driver
 
@@ -553,7 +553,7 @@ result's `RollDetail`. Initiative emits no hint line of its own.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `enabled` | boolean | Feature toggle for the whole action economy. Off = M2 real-time turn windows. |
+| `enabled` | boolean | Feature toggle for the whole action economy. Off = turns are plain real-time windows. |
 | `movement_budget_blocks` | number ≥ 0 | Blocks of movement per turn at normal walking speed (default 10). 0 = no movement on your turn. |
 | `movement_scales_with_speed` | boolean | Scales the budget by movement speed (Swiftness more, Slowness fewer). Off = the flat budget for everyone. |
 | `teleports_cost_movement` | boolean | A teleport on your turn is movement: refused past what is left, charged otherwise. Off = not checked. |
@@ -566,19 +566,19 @@ result's `RollDetail`. Initiative emits no hint line of its own.
 | `disengage` | boolean | Toggle for the Disengage action. Off = Disengage unavailable. |
 | `dodge` | boolean | Toggle for the Dodge action. Off = Dodge unavailable and no attack rolls with dodge disadvantage. |
 | `help` | boolean | Toggle for the Help action. Off = Help unavailable and no attack rolls with help advantage. |
-| `hide` | boolean | Toggle for the Hide action (M4b). Off = Hide unavailable. |
-| `opportunity_attack` | boolean | Toggle for opportunity attacks (M4b). Off = opportunity attacks are unavailable. |
+| `hide` | boolean | Toggle for the Hide action. Off = Hide unavailable. |
+| `opportunity_attack` | boolean | Toggle for opportunity attacks. Off = opportunity attacks are unavailable. |
 | `opportunity_attack_reach_blocks` | number ≥ 0 | Horizontal distance (blocks) at which a hostile provokes opportunity attacks. Default 3 ≈ 15 ft. |
 | `hide_observer_perception_bonus` | integer | Flat bonus added to the nearest hostile observer's Perception roll in the Hide contest (`d20 + bonus`). Unused while Checks drives Hide. Default 0. |
 | `hide_stealth_bonus` | integer | Bonus added to your Stealth contest roll (`d20 + hide_stealth_bonus`). Unused while Checks drives Hide. Default 0. |
-| `shove` | boolean | Toggle for the Shove action (M5a). Off = Shove unavailable. |
+| `shove` | boolean | Toggle for the Shove action. Off = Shove unavailable. |
 | `shove_reach_blocks` | number ≥ 0 | Horizontal distance at which you can shove a target (default 3). |
 | `shove_knockback_strength` | number ≥ 0 | Vanilla knockback impulse applied on a won shove (default 1.0). |
 | `shove_attacker_bonus` | integer | Flat bonus on your Shove contest roll. Unused while Checks drives Shove (default 0). |
 | `shove_defender_bonus` | integer | Flat bonus on the target's Shove contest roll. Unused while Checks drives Shove (default 0). |
-| `ender_pearl_blink` | boolean | Toggle for the ender-pearl blink (M5a). Off = unavailable. |
+| `ender_pearl_blink` | boolean | Toggle for the ender-pearl blink. Off = unavailable. |
 | `blink_max_blocks` | number ≥ 0 | Max horizontal teleport distance for the blink (default 8). |
-| `fishing_rod_reel` | boolean | Toggle for the Reel action (M5a, renamed from `fishing_rod_grapple` in M8). Off = unavailable. |
+| `fishing_rod_reel` | boolean | Toggle for the Reel action. Off = unavailable. |
 | `reel_pull_strength` | number ≥ 0 | Vanilla knockback impulse pulling the target toward you on a won reel (default 1.0). |
 | `reel_attacker_bonus` | integer | Flat bonus on your Reel contest roll. Placeholder (default 0). |
 | `reel_defender_bonus` | integer | Flat bonus on the target's Reel contest roll. Placeholder (default 0). |

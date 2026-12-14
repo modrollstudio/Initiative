@@ -1,8 +1,7 @@
 # Initiative & turn order
 
-Server-side only; clients receive nothing but particles yet. All values come from
-[config](config.md); the whole system is behind the `turns.enabled` flag — off restores plain M1
-encounter bubbles.
+All values come from [config](config.md); the whole system is behind the `turns.enabled` flag — off leaves
+plain encounter bubbles.
 
 ## Initiative roll
 
@@ -48,7 +47,7 @@ Each encounter runs one state machine: round 1 starts with the highest initiativ
 advances to the next participant, and a full pass over the order starts the next round. Turns also
 end on their own after a timeout, and **the timeout depends on who is acting**:
 
-- a **player** gets `turn_timeout_ticks` (default 600 = 30 seconds). Since M8 the turn ends by
+- a **player** gets `turn_timeout_ticks` (default 600 = 30 seconds). The turn ends by
   clicking End Turn, so the clock only ever catches somebody who is not deciding at all: a decisive
   player never sees it run out, and an indecisive one gets room to think;
 - a **mob** gets `mob_turn_timeout_ticks` (default 120 = 6 seconds). A mob that has an action to take
@@ -61,7 +60,7 @@ the clock stops and the turn can't end, so the hit lands on the turn that made i
 [the API](api.md#holding-the-fight-for-a-hit).
 
 The countdown the clients display is read off the same rule, so the timer that fires and the timer
-on screen are always the same number. Removing a participant (death, fleeing, unload — the M1 exit
+on screen are always the same number. Removing a participant (death, fleeing, unload — the encounter's exit
 paths):
 
 - before the acting participant: the order shrinks, the turn is unaffected;
@@ -72,7 +71,7 @@ paths):
 A **player who disconnects** is removed by the same path, immediately rather than a tick later, so
 their turn passes on and nothing of theirs is left behind — see [multiplayer](multiplayer.md).
 
-Encounter end (M1 rules) tears the turn state down with the encounter.
+Encounter end tears the turn state down with the encounter.
 
 ## Rider and mount
 
@@ -155,7 +154,7 @@ lowered, so it can't be released off turn. A player thrown by a mob's action
 (`ActionContext.launch`, see the [API](api.md#actioncontext)) flies where it was thrown and is held
 where it lands. A refused use resends your inventory, so your client does
 not keep showing a crossbow as fired or loaded when the server refused it. Attacking was already refused by the action economy.
-This is what the action UI has shown since M8 — the bar greys out off-turn — made true of the world
+This is what the action UI already shows — the bar greys out off-turn — made true of the world
 as well. On the player's own turn everything works normally, movement inside the budget included.
 
 A player is not an AI to switch off, so the hold is two halves:
@@ -197,7 +196,7 @@ relative order and the highlight follows the turn. A mob hidden from the players
 [joined hidden or sprang an ambush](api.md#hidden-mobs-joinshidden-ambush-hidden)) is left off the
 bar until it is found, and on its turn nobody is highlighted. Its acting marker isn't shown either.
 
-Since M9 the acting participant's cell also carries the **turn countdown**, so a player waiting for
+The acting participant's cell also carries the **turn countdown**, so a player waiting for
 their slot reads both whose turn it is and how long is left.
 
 The bar is a read-only reflection of server state. Snapshots are built and diffed at the same

@@ -163,12 +163,12 @@ See [turns](turns.md) for the mechanics.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `enabled` | boolean | Feature toggle for initiative and turn order. Off = plain M1 encounter bubbles. |
+| `enabled` | boolean | Feature toggle for initiative and turn order. Off = plain encounter bubbles, with no initiative or turns. |
 | `turn_timeout_ticks` | integer > 0 | Server ticks after which a **player's** turn ends on its own (default 600 = 30 seconds). It is a stall-breaker, not the way a turn is meant to end: a decisive player clicks End Turn long before it, so the generosity only costs the table when somebody has walked away. |
 | `mob_turn_timeout_ticks` | integer > 0 | The same for a **mob's** turn (default 120 = 6 seconds). A mob acts instantly through its AI and ends its turn on the spot, so this is only the wait for one that cannot act at all. |
 | `initiative_bonus_per_speed` | number ≥ 0 | Initiative bonus per point of movement-speed attribute. Unused while [Checks](#checks) supplies Dexterity. |
 | `initiative_max_bonus` | integer ≥ 0 | Upper clamp for the derived initiative bonus. |
-| `freeze_enabled` | boolean | Feature toggle for the AI freeze. Off = turn order still runs but mobs act in real time (M2a behavior). Turning it off mid-game thaws everything within a tick. |
+| `freeze_enabled` | boolean | Feature toggle for the AI freeze. Off = turn order still runs but mobs act in real time. Turning it off mid-game thaws everything within a tick. |
 | `acting_marker_enabled` | boolean | Debug-grade particle marker above the entity whose turn it is, for playtest verification. Not the turn HUD. |
 | `restrict_players_off_turn` | boolean | Feature toggle for the off-turn hold on players (see [turns](turns.md#holding-players-off-turn)). Off = a participant player moves, builds and interacts freely while somebody else acts. Turning it off mid-fight releases every held player within a tick. |
 | `no_freeze_types` | array of entity type ids | Entity types never frozen (see [turns](turns.md#excluding-entity-types)). Same escape hatch as the `#initiative:no_freeze` tag, without needing a datapack. |
@@ -183,33 +183,33 @@ See [actions](actions.md) for the mechanics.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `enabled` | boolean | Feature toggle for the M3 action economy. Off = M2 behavior: turns are plain real-time windows, no budgets, no attack interception. |
+| `enabled` | boolean | Feature toggle for the action economy. Off = turns are plain real-time windows, no budgets, no attack interception. |
 | `movement_budget_blocks` | number ≥ 0 | Blocks of movement per turn at normal walking speed (default 10). |
 | `movement_scales_with_speed` | boolean | Scales each participant's movement budget by its movement speed against its own walking speed, so Swiftness gives more blocks and Slowness fewer. Off: every participant gets `movement_budget_blocks`. See [actions](actions.md#the-per-turn-budget). |
 | `teleports_cost_movement` | boolean | A teleport on your own turn (ender pearl, chorus fruit, a command, another mod's) counts as movement: refused past the movement left, charged by its horizontal distance otherwise. Off: teleports on your turn are not checked when they happen. Off-turn teleports are refused by `turns.restrict_players_off_turn` either way. See [actions](actions.md#teleports). |
 | `single_attack_per_turn` | boolean | Attacking consumes the turn's one action. Off = attacks bypass the action. |
 | `attack_reach_blocks` | number ≥ 0 | How far an attack reaches (horizontal centre-to-centre, default 4 ≈ a melee swing). Beyond it the attack is `OUT_OF_REACH` and the [turn UI](ui.md) offers no such target. |
-| `end_turn_when_spent` | boolean | A player's turn auto-ends once its action is used and its movement is exhausted. Default off since M8: the player ends the turn with the UI's End Turn button. |
+| `end_turn_when_spent` | boolean | A player's turn auto-ends once its action is used and its movement is exhausted. Default off: the player ends the turn with the UI's End Turn button. |
 | `mob_end_turn_when_spent` | boolean | A mob's turn auto-ends once its action and its attacks are used. Default on — a mob has no [turn UI](ui.md) to end its turn with. Only governs Initiative's own mob turn: a mod's [turn handler](api.md#mob-turns) ends its own. |
 | `mob_attack_spacing_ticks` | integer ≥ 0 | Ticks between a mob's attacks on Initiative's own turn when it makes more than one (default 20, the length of the default roll animation), so each roll shows. |
-| `dash` | boolean | Feature toggle for the Dash action (M4a). Off = Dash is unavailable; the other actions are unaffected. |
-| `disengage` | boolean | Feature toggle for the Disengage action (M4a). Off = Disengage is unavailable. |
-| `dodge` | boolean | Feature toggle for the Dodge action (M4a). Off = Dodge is unavailable and no attack is rolled with dodge disadvantage. |
-| `help` | boolean | Feature toggle for the Help action (M4a). Off = Help is unavailable and no attack is rolled with help advantage. |
-| `hide` | boolean | Feature toggle for the Hide action (M4b). Off = Hide is unavailable. |
-| `opportunity_attack` | boolean | Feature toggle for opportunity attacks (M4b). Off = opportunity attacks are unavailable. |
+| `dash` | boolean | Feature toggle for the Dash action. Off = Dash is unavailable; the other actions are unaffected. |
+| `disengage` | boolean | Feature toggle for the Disengage action. Off = Disengage is unavailable. |
+| `dodge` | boolean | Feature toggle for the Dodge action. Off = Dodge is unavailable and no attack is rolled with dodge disadvantage. |
+| `help` | boolean | Feature toggle for the Help action. Off = Help is unavailable and no attack is rolled with help advantage. |
+| `hide` | boolean | Feature toggle for the Hide action. Off = Hide is unavailable. |
+| `opportunity_attack` | boolean | Feature toggle for opportunity attacks. Off = opportunity attacks are unavailable. |
 | `opportunity_attack_reach_blocks` | number ≥ 0 | Horizontal distance (blocks) at which a hostile provokes opportunity attacks (default 3 ≈ 15 ft). |
 | `hide_observer_perception_bonus` | integer | Flat bonus added to the nearest hostile observer's roll in the Hide contest (default 0). Unused while [Checks](#checks) drives Hide. |
 | `hide_stealth_bonus` | integer | Bonus added to your Stealth check roll (`d20 + hide_stealth_bonus`, default 0). |
 | `hide_suppresses_targeting` | boolean | Whether being hidden also hides you from mob AI (default on). Off = Hide keeps its roll effects only, and mobs see, path to and target a hidden participant exactly as before. |
-| `shove` | boolean | Feature toggle for the Shove action (M5a). Off = Shove is unavailable. |
+| `shove` | boolean | Feature toggle for the Shove action. Off = Shove is unavailable. |
 | `shove_reach_blocks` | number ≥ 0 | Horizontal distance at which you can shove a target (default 3). |
 | `shove_knockback_strength` | number ≥ 0 | Vanilla knockback impulse applied on a won shove (default 1.0). |
 | `shove_attacker_bonus` | integer | Flat bonus on your Shove contest roll (default 0). Unused while [Checks](#checks) drives Shove. |
 | `shove_defender_bonus` | integer | Flat bonus on the target's Shove contest roll (default 0). Unused while Checks drives Shove. |
-| `ender_pearl_blink` | boolean | Feature toggle for the ender-pearl blink (M5a). Off = unavailable. |
+| `ender_pearl_blink` | boolean | Feature toggle for the ender-pearl blink. Off = unavailable. |
 | `blink_max_blocks` | number ≥ 0 | Max horizontal teleport distance for the blink (default 8). |
-| `fishing_rod_reel` | boolean | Feature toggle for the Reel action, the fishing-rod pull (M5a; called `fishing_rod_grapple` before M8). Off = unavailable. |
+| `fishing_rod_reel` | boolean | Feature toggle for the Reel action, the fishing-rod pull. Off = unavailable. |
 | `reel_pull_strength` | number ≥ 0 | Vanilla knockback impulse pulling the target toward you on a won reel (default 1.0). |
 | `reel_attacker_bonus` | integer | Flat bonus on your Reel contest roll (default 0). Placeholder. |
 | `reel_defender_bonus` | integer | Flat bonus on the target's Reel contest roll (default 0). Placeholder. |
@@ -219,23 +219,23 @@ See [actions](actions.md) for the mechanics.
 
 ## `cover`
 
-Line-of-sight cover and the build economy that feeds it (M5b). See
+Line-of-sight cover and the build economy that feeds it. See
 [actions](actions.md#cover) for the raycast, tiers and total-cover rule.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `enabled` | boolean | Feature toggle for positional cover. Off = driven attacks behave exactly as pre-M5b (no rays, no bonus). |
+| `enabled` | boolean | Feature toggle for positional cover. Off = driven attacks behave exactly as without cover (no rays, no bonus). |
 | `half_cover_ac_bonus` | integer ≥ 0 | Defender AC bonus for half cover (default 2). |
 | `three_quarter_cover_ac_bonus` | integer ≥ 0 | Defender AC bonus for three-quarters cover, and the bonus total cover degrades to when it does not block (default 5). |
 | `half_cover_threshold` | number in [0, 1] | Obstructed-ray fraction at or above which cover is at least half (default 0.5). Must not exceed `three_quarter_cover_threshold`. |
 | `three_quarter_cover_threshold` | number in [0, 1] | Obstructed-ray fraction at or above which cover is three-quarters (default 0.75). |
 | `total_cover_blocks_attack` | boolean | On (default): a fully-obstructed attack is rejected (`TOTAL_COVER`) and spends nothing. Off: total cover degrades to the three-quarter bonus and the attack proceeds. |
-| `block_placement_costs_movement` | boolean | On (default): placing a block on your turn spends movement. Off: placement is free (pre-M5b). |
+| `block_placement_costs_movement` | boolean | On (default): placing a block on your turn spends movement. Off: placement is free. |
 | `block_placement_movement_cost` | number ≥ 0 | Movement spent per block placed on your turn (default 1.0). |
 
 ## `grapple`
 
-The unarmed grapple and the escape from it (M8). See [actions](actions.md#grapple-and-escape).
+The unarmed grapple and the escape from it. See [actions](actions.md#grapple-and-escape).
 
 ```json
 "grapple": {
@@ -267,7 +267,7 @@ See [turns](turns.md#turn-order-hud) for what the HUD shows.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `enabled` | boolean | Feature toggle for the turn-order HUD sync. Off = no snapshots are sent and clients render nothing, restoring M2b behavior. Display only — turn state is unaffected either way. |
+| `enabled` | boolean | Feature toggle for the turn-order HUD sync. Off = no snapshots are sent and clients render nothing. Display only — turn state is unaffected either way. |
 
 ## `action_ui`
 
@@ -275,7 +275,7 @@ See [the turn UI](ui.md) for the bar, targeting and End Turn.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `enabled` | boolean | Feature toggle for the in-combat action UI (M8). Off = no snapshots are sent, clicks are refused server-side, and `/initiative <action>` is the only front end. |
+| `enabled` | boolean | Feature toggle for the in-combat action UI. Off = no snapshots are sent, clicks are refused server-side, and `/initiative <action>` is the only front end. |
 
 ## `roll_animation`
 
@@ -283,12 +283,12 @@ See [rolls](rolls.md) for what animates and who sees it.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `enabled` | boolean | Feature toggle for the d20 roll animation (M6). Off = nothing is sent and nothing is drawn; rolls resolve identically. |
+| `enabled` | boolean | Feature toggle for the d20 roll animation. Off = nothing is sent and nothing is drawn; rolls resolve identically. |
 | `tumble_ticks` | integer ≥ 0 | Ticks the dice cycle faces before settling on the real result (default 10). |
 | `hold_ticks` | integer ≥ 0 | Ticks the settled result stays on screen (default 10). |
 | `face_change_ticks` | integer ≥ 1 | Ticks between face changes while tumbling (default 2). |
 | `hold_readout` | boolean | On (default): an action-bar readout landing mid-tumble is held client-side until the dice settle, so the text cannot spoil the roll. Off = readout shows immediately. |
-| `shared_visibility` | boolean | On (default, M9): every player in the encounter watches every roll, each side of the animation naming its roller. Off = the M6 audience, the one player at the exchange. |
+| `shared_visibility` | boolean | On (default): every player in the encounter watches every roll, each side of the animation naming its roller. Off = only the one player at the exchange. |
 
 ## `checks`
 
