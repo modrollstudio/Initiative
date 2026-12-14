@@ -5,7 +5,7 @@ your turn above it and an End Turn button in it. The bar is built from the
 [action registry](api.md): whatever is registered and enabled appears, whoever registered it, and a
 mod's action is clicked exactly like Attack is.
 
-Behind the flag `action_ui.enabled` (default on). Off restores the M7 flow exactly: no bar, no
+Behind the flag `action_ui.enabled` (default on). Off leaves only the commands: no bar, no
 clicks accepted, `/initiative <action>` only.
 
 ## What is on screen
@@ -99,7 +99,7 @@ strip. The rest of the multiplayer rules (shared rolls, disconnects, sides) are 
 
 | Field | Type | Meaning |
 |---|---|---|
-| `enabled` | boolean | Feature toggle for the turn UI. Off = no snapshots are sent, clicks are refused, and `/initiative <action>` is the only front end (the pre-M8 behaviour). |
+| `enabled` | boolean | Feature toggle for the turn UI. Off = no snapshots are sent, clicks are refused, and `/initiative <action>` is the only front end. |
 
 The UI also stands down whenever `turns.enabled` or `actions.enabled` is off — there is no turn to
 show actions for.

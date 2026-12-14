@@ -1,12 +1,12 @@
 # Encounters
 
-Server-side only; clients receive nothing yet. All values come from [config](config.md).
+All values come from [config](config.md).
 
 ## Lifecycle
 
 - **Trigger** — a player attacks a hostile (`Enemy`) or a hostile attacks a player (each
   direction is a config flag). The encounter's center is fixed at the victim's position at
-  trigger time. PvP does not trigger an encounter in M1.
+  trigger time. PvP does not trigger an encounter.
   Detection subscribes to Critfall's `CritfallEvents.onCombatInteraction`, which fires before
   all of Critfall's own gating — a swing Critfall resolves as a miss, fumble, or cancelled hit
   still starts an encounter. It never fires for `RollService.performAttack` damage, so attacks
@@ -161,7 +161,7 @@ untouched exits.
 Both ends of the attack have to be in the same fight: a shot into somebody else's encounter, or one
 the one-encounter guard turned away, marks nobody. An arrow with no living shooter behind it — a
 dispenser's, or one whose owner died in flight — has no attacker for Critfall to report and so
-changes nothing. PvP is excluded here as everywhere else in M1: a player's arrow into another
+changes nothing. PvP is excluded here as everywhere else: a player's arrow into another
 player forms no hostile participant.
 
 Once in, a shooter is an ordinary participant: initiative roll, freeze off-turn, suppression,
@@ -178,5 +178,7 @@ entity object is already gone — no leaked flags.
 
 ## Combat behavior inside the bubble
 
-Attacks between suppressed entities resolve as plain vanilla damage: Critfall stands down and
-Initiative does not yet drive rolls. Turn-taking and API-driven attacks arrive in M2/M3.
+Critfall stands down for suppressed entities. With the [action economy](actions.md) on, attacks
+happen on turns and Initiative drives their rolls through Critfall; vanilla damage between
+participants is canceled. With `turns.enabled` or `actions.enabled` off, attacks between them
+resolve as plain vanilla damage.
