@@ -61,12 +61,12 @@ line goes to chat, separately from the readout; it has its own toggle in Critfal
 
 ## Who sees it
 
-**Everyone in the encounter** (M9) — the communal tabletop moment. Players outside the encounter are
+**Everyone in the encounter** — the communal tabletop moment. Players outside the encounter are
 sent nothing, and a roll that belongs to no encounter renders only for the player at the exchange.
 
 Because the audience is wider than the exchange, each side of the animation carries its roller's
 name, drawn under that side's dice: a mob's opportunity attack against one player still reads to the
-other. Turning `shared_visibility` off narrows the audience back to M6's — the roller, or, when a mob
+other. Turning `shared_visibility` off narrows the audience to the roller, or, when a mob
 rolled, the player it rolled against. See [multiplayer](multiplayer.md).
 
 ## Data flow
@@ -96,7 +96,7 @@ when the animation ends; a new roll restarts the animation.
 | `hold_ticks` | integer ≥ 0 | How long the settled result stays on screen (default 10). |
 | `face_change_ticks` | integer ≥ 1 | Ticks between face changes while tumbling (default 2). Higher is slower. |
 | `hold_readout` | boolean | On (default): an action-bar readout arriving mid-tumble is held until the dice settle. Off: the text shows immediately and can spoil the roll. |
-| `shared_visibility` | boolean | On (default): every player in the encounter watches every roll. Off: only the player at the exchange, as in M6. |
+| `shared_visibility` | boolean | On (default): every player in the encounter watches every roll. Off: only the player at the exchange. |
 
 `tumble_ticks + hold_ticks` is the whole animation — one second on the defaults. The server decides
 whether a roll is sent; the timings are read on the client, so each player can pace their own dice.

@@ -14,6 +14,8 @@ save, crit, and fumble is resolved by Critfall through its public API; Initiativ
 Grapple, Escape and Hide roll the participants' skills instead of flat bonuses; see
 [actions](docs/actions.md#with-checks-installed).
 
+New to Initiative? Read the [player guide](docs/player-guide.md).
+
 ## Install
 
 - Minecraft 1.21.1 with NeoForge 21.1+, or Fabric Loader 0.16.9+ with Fabric API

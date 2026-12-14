@@ -14,8 +14,8 @@ opportunity attack against one player still reads to the other. A contest names 
 loser's name is drawn dimmer, matching the die.
 
 Nothing about this is blocking: the roll is resolved and applied before a single packet is sent, so
-the guarantee from M6 still holds — with `roll_animation.enabled` off, combat resolves identically.
-`roll_animation.shared_visibility` off returns to the M6 audience: the roller, or, when a mob rolled,
+the guarantee still holds — with `roll_animation.enabled` off, combat resolves identically.
+`roll_animation.shared_visibility` off narrows the audience to the roller, or, when a mob rolled,
 the one player it rolled against.
 
 ## The turn timer
@@ -67,7 +67,7 @@ someone attacking it. It stays where it is.
 Sides are decided on join and are simply *player or not*: every player is `PLAYER`, every other
 participant is `HOSTILE`. Two players in one encounter are therefore always **allies**.
 
-PvP inside an encounter stays excluded, as it has been since M1, and this is what enforces it:
+PvP inside an encounter stays excluded, as it always has been, and this is what enforces it:
 
 - ally-targeted actions (Help) reach another player;
 - enemy-targeted actions (Attack, Shove, Grapple, Reel) refuse an ally as `INVALID_TARGET`;
@@ -104,4 +104,4 @@ never frozen. Two players taking turns in the same encounter leave the mobs froz
 
 | Field | Type | Meaning |
 |---|---|---|
-| `shared_visibility` | boolean | On (default): every player in the encounter watches every roll. Off: the M6 audience — the roller, or the one player a mob rolled against. |
+| `shared_visibility` | boolean | On (default): every player in the encounter watches every roll. Off: only the roller, or the one player a mob rolled against. |
