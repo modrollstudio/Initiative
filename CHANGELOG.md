@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.3.6] - 2026-12-14
 
 - A player guide for new players, in `docs/player-guide.md` and on modroll.studio.
 - A witch throws one potion a turn. Anything a mob launches, such as a potion, a fireball or a shulker's bullet,
