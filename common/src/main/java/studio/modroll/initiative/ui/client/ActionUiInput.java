@@ -3,6 +3,7 @@ package studio.modroll.initiative.ui.client;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -15,6 +16,9 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import studio.modroll.initiative.action.BuiltinActions;
+import studio.modroll.initiative.client.VanillaHud;
+import studio.modroll.initiative.config.InitiativeConfig;
+import studio.modroll.initiative.roll.RollAnimationClientCache;
 import studio.modroll.initiative.ui.ActionInvokePayload;
 import studio.modroll.initiative.ui.ActionUiClientCache;
 import studio.modroll.initiative.ui.ActionUiSnapshot;
@@ -31,6 +35,7 @@ public final class ActionUiInput {
     private static ResourceLocation pendingAction;
     private static ActionUiSnapshot.TargetKind pendingKind;
     private static List<Integer> pendingTargets = List.of();
+    private static Component shownPrompt;
 
     private ActionUiInput() {}
 
@@ -69,7 +74,7 @@ public final class ActionUiInput {
                 });
     }
 
-    public static boolean isTargeting() {
+    private static boolean isTargeting() {
         return pendingAction != null;
     }
 
@@ -77,6 +82,14 @@ public final class ActionUiInput {
         pendingAction = null;
         pendingKind = null;
         pendingTargets = List.of();
+        if (shownPrompt != null) {
+            if (VanillaHud.overlayMessage()
+                    .filter(message -> message == shownPrompt)
+                    .isPresent()) {
+                VanillaHud.clearOverlayMessage();
+            }
+            shownPrompt = null;
+        }
     }
 
     public static void tick(Minecraft minecraft) {
@@ -94,6 +107,21 @@ public final class ActionUiInput {
         } else if (usePressed) {
             cancel();
         }
+        if (isTargeting()) {
+            showPrompt(minecraft);
+        }
+    }
+
+    // While the dice tumble, the readout hold would take the prompt in place of the readout.
+    private static void showPrompt(Minecraft minecraft) {
+        boolean slotTaken = VanillaHud.overlayMessage()
+                .filter(message -> message != shownPrompt)
+                .isPresent();
+        if (slotTaken || RollAnimationClientCache.tumbling(Util.getMillis(), InitiativeConfig.rollAnimation())) {
+            return;
+        }
+        shownPrompt = targetingHint();
+        minecraft.gui.setOverlayMessage(shownPrompt, false);
     }
 
     private static boolean consumePresses(KeyMapping key) {
@@ -104,7 +132,7 @@ public final class ActionUiInput {
         return pressed;
     }
 
-    public static Component targetingHint() {
+    private static Component targetingHint() {
         Minecraft minecraft = Minecraft.getInstance();
         if (pendingKind == ActionUiSnapshot.TargetKind.POSITION) {
             return Component.translatable("initiative.ui.pick_position", ActionBarRenderer.label(pendingAction));

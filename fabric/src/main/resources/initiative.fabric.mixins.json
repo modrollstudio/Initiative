@@ -5,7 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "refmap": "initiative.refmap.json",
   "mixins": ["AbstractArrowMixin", "BlockPlacementMixin", "CreeperMixin", "LivingEntityMixin", "MobAiStepMixin", "MobEffectInstanceMixin", "MobTargetMixin", "PlayerTeleportMixin", "ProjectileSpawnMixin", "WitchMixin"],
-  "client": ["FieldOfViewMixin", "OverlayMessageMixin"],
+  "client": ["BossHealthOverlayAccessor", "FieldOfViewMixin", "GuiAccessor", "OverlayMessageMixin"],
   "injectors": {
     "defaultRequire": 1
   }

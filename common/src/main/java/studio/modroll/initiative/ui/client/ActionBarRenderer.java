@@ -1,29 +1,30 @@
 package studio.modroll.initiative.ui.client;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import java.util.OptionalInt;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import studio.modroll.initiative.action.ActionFeedback;
 import studio.modroll.initiative.action.BuiltinActions;
 import studio.modroll.initiative.api.ActionCost;
+import studio.modroll.initiative.client.TextFit;
+import studio.modroll.initiative.client.VanillaHud;
+import studio.modroll.initiative.hud.HudLayout;
+import studio.modroll.initiative.hud.client.TurnOrderHudRenderer;
 import studio.modroll.initiative.ui.ActionBarLayout;
 import studio.modroll.initiative.ui.ActionUiClientCache;
 import studio.modroll.initiative.ui.ActionUiSnapshot;
 
 public final class ActionBarRenderer {
 
-    private static final int BOTTOM_MARGIN = 48;
-    private static final int CELL_PADDING = 5;
-    private static final int MIN_CELL_WIDTH = 34;
-    private static final int LINE_GAP = 3;
+    private static final int CELL_PADDING = 2;
     private static final int BACKGROUND = 0xC0101010;
     private static final int END_TURN_BACKGROUND = 0xC0402A10;
     private static final int UNAVAILABLE_BACKGROUND = 0x90101010;
@@ -38,30 +39,38 @@ public final class ActionBarRenderer {
     private ActionBarRenderer() {}
 
     public static void renderHud(GuiGraphics graphics) {
-        if (Minecraft.getInstance().screen instanceof ActionPanelScreen) {
+        if (VanillaHud.coveredByScreen()) {
             return;
         }
-        ActionUiClientCache.current().ifPresent(snapshot -> render(graphics, snapshot, OptionalInt.empty()));
+        ActionUiClientCache.current().ifPresent(snapshot -> {
+            drawBudget(graphics, snapshot, TurnOrderHudRenderer.top(graphics).budget());
+            if (!(Minecraft.getInstance().screen instanceof ActionPanelScreen)) {
+                renderButtons(graphics, snapshot, OptionalInt.empty());
+            }
+        });
     }
 
-    public static void render(GuiGraphics graphics, ActionUiSnapshot snapshot, OptionalInt hovered) {
+    public static void renderButtons(GuiGraphics graphics, ActionUiSnapshot snapshot, OptionalInt hovered) {
         Font font = Minecraft.getInstance().font;
-        ActionBarLayout layout = layout(graphics.guiWidth(), graphics.guiHeight(), snapshot);
+        List<Component> labels = fittedLabels(font, graphics.guiWidth(), snapshot);
+        ActionBarLayout layout = layout(font, graphics.guiWidth(), graphics.guiHeight(), labels);
         for (ActionBarLayout.Slot slot : layout.slots()) {
             boolean underMouse = hovered.equals(OptionalInt.of(slot.index()));
-            drawCell(graphics, font, snapshot.entries().get(slot.index()), slot, underMouse);
+            drawCell(graphics, font, snapshot.entries().get(slot.index()), labels.get(slot.index()), slot, underMouse);
         }
-        drawStatusLine(graphics, font, snapshot, layout.top() - font.lineHeight - LINE_GAP);
-        drawHint(graphics, font, snapshot, hovered, layout.top() - (font.lineHeight + LINE_GAP) * 2);
     }
 
     public static ActionBarLayout layout(int screenWidth, int screenHeight, ActionUiSnapshot snapshot) {
         Font font = Minecraft.getInstance().font;
-        List<Integer> widths = new ArrayList<>();
-        for (ActionUiSnapshot.Entry entry : snapshot.entries()) {
-            widths.add(Math.max(MIN_CELL_WIDTH, font.width(label(entry.id())) + CELL_PADDING * 2));
-        }
-        return ActionBarLayout.pack(widths, screenWidth, screenHeight - BOTTOM_MARGIN);
+        return layout(font, screenWidth, screenHeight, fittedLabels(font, screenWidth, snapshot));
+    }
+
+    public static List<Component> tooltip(ActionUiSnapshot.Entry entry) {
+        Component hint = entry.unavailable()
+                .<Component>map(status -> Component.translatable(ActionFeedback.rejectionKey(status))
+                        .withColor(REASON))
+                .orElseGet(() -> cost(entry.cost()).withStyle(ChatFormatting.GRAY));
+        return List.of(label(entry.id()), hint);
     }
 
     public static Component label(ResourceLocation id) {
@@ -69,14 +78,38 @@ public final class ActionBarRenderer {
                 "action." + id.getNamespace() + "." + id.getPath(), id.getPath().replace('_', ' '));
     }
 
+    private static ActionBarLayout layout(Font font, int screenWidth, int screenHeight, List<Component> labels) {
+        List<Integer> widths = labels.stream()
+                .map(label -> font.width(label) + CELL_PADDING * 2)
+                .toList();
+        return ActionBarLayout.pack(widths, screenWidth, HudLayout.buttonsBottom(screenHeight));
+    }
+
+    private static List<Component> fittedLabels(Font font, int screenWidth, ActionUiSnapshot snapshot) {
+        List<Component> labels =
+                snapshot.entries().stream().map(entry -> label(entry.id())).toList();
+        OptionalInt limit =
+                ActionBarLayout.labelLimit(labels.stream().map(font::width).toList(), CELL_PADDING, screenWidth);
+        if (limit.isEmpty()) {
+            return labels;
+        }
+        return labels.stream()
+                .<Component>map(label -> Component.literal(TextFit.shorten(font, label.getString(), limit.getAsInt())))
+                .toList();
+    }
+
     private static void drawCell(
-            GuiGraphics graphics, Font font, ActionUiSnapshot.Entry entry, ActionBarLayout.Slot slot, boolean hovered) {
+            GuiGraphics graphics,
+            Font font,
+            ActionUiSnapshot.Entry entry,
+            Component label,
+            ActionBarLayout.Slot slot,
+            boolean hovered) {
         int bottom = slot.y() + ActionBarLayout.CELL_HEIGHT;
         graphics.fill(slot.x(), slot.y(), slot.x() + slot.width(), bottom, background(entry));
         if (hovered) {
             graphics.renderOutline(slot.x(), slot.y(), slot.width(), ActionBarLayout.CELL_HEIGHT, HOVER_BORDER);
         }
-        Component label = label(entry.id());
         int x = slot.x() + (slot.width() - font.width(label)) / 2;
         int y = slot.y() + (ActionBarLayout.CELL_HEIGHT - font.lineHeight) / 2 + 1;
         graphics.drawString(font, label, x, y, entry.isAvailable() ? LABEL : LABEL_UNAVAILABLE);
@@ -89,7 +122,8 @@ public final class ActionBarRenderer {
         return entry.id().equals(BuiltinActions.END_TURN) ? END_TURN_BACKGROUND : BACKGROUND;
     }
 
-    private static void drawStatusLine(GuiGraphics graphics, Font font, ActionUiSnapshot snapshot, int y) {
+    private static void drawBudget(GuiGraphics graphics, ActionUiSnapshot snapshot, int y) {
+        Font font = Minecraft.getInstance().font;
         ActionUiSnapshot.Budget budget = snapshot.budget();
         Component line = Component.empty()
                 .append(pip(budget.action(), "initiative.ui.action"))
@@ -109,27 +143,7 @@ public final class ActionBarRenderer {
         graphics.drawString(font, line, (graphics.guiWidth() - font.width(line)) / 2, y, LABEL);
     }
 
-    private static void drawHint(
-            GuiGraphics graphics, Font font, ActionUiSnapshot snapshot, OptionalInt hovered, int y) {
-        hint(snapshot, hovered)
-                .ifPresent(hint ->
-                        graphics.drawString(font, hint, (graphics.guiWidth() - font.width(hint)) / 2, y, REASON));
-    }
-
-    private static Optional<Component> hint(ActionUiSnapshot snapshot, OptionalInt hovered) {
-        if (ActionUiInput.isTargeting()) {
-            return Optional.of(ActionUiInput.targetingHint());
-        }
-        if (hovered.isEmpty() || hovered.getAsInt() >= snapshot.entries().size()) {
-            return Optional.empty();
-        }
-        ActionUiSnapshot.Entry entry = snapshot.entries().get(hovered.getAsInt());
-        return Optional.of(entry.unavailable()
-                .<Component>map(status -> Component.translatable(ActionFeedback.rejectionKey(status)))
-                .orElseGet(() -> cost(entry.cost())));
-    }
-
-    private static Component cost(ActionCost cost) {
+    private static MutableComponent cost(ActionCost cost) {
         return Component.translatable("initiative.ui.cost." + cost.name().toLowerCase(Locale.ROOT));
     }
 

@@ -3,6 +3,11 @@
 ## [Unreleased]
 
 - Updated hand drawn mod icon.
+- The HUD no longer overlaps Critfall, Checks or Spells. The buttons fit one row above the action bar line,
+  and the budget line and dice sit at the top under the turn order strip, which moves below boss bars.
+- A button's cost or the reason it's greyed shows as a tooltip while the action panel is open.
+- The targeting prompt shows in the action bar line and gives way to a roll readout.
+- Initiative's HUD hides while another screen, such as the inventory, is open.
 
 ## [0.3.6] - 2026-12-14
 

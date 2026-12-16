@@ -55,8 +55,9 @@ so each message replaces the last and chat stays empty. Every line is one short 
 says nothing at all when an attack resolves: that line is Critfall's, and since 0.2.6 it already
 carries the roll mode and the cover AC split.
 
-The dice are drawn well above that line — vanilla puts the action bar at `guiHeight - 68`, so they
-sit clear of it and of its backdrop, and text never lands on a die. (Critfall's optional *flavor*
+The dice are drawn at the top of the screen, under the turn order strip and the budget line, far from
+the action bar line above the hotbar, so text never lands on a die. They hide while another screen,
+such as the inventory, is open. (Critfall's optional *flavor*
 line goes to chat, separately from the readout; it has its own toggle in Critfall's client config.)
 
 ## Who sees it

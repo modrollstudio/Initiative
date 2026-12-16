@@ -1,7 +1,7 @@
 # The turn UI
 
-On your turn Initiative shows a bar of buttons — one per action you can take — with what is left of
-your turn above it and an End Turn button in it. The bar is built from the
+On your turn Initiative shows a row of buttons above the hotbar, one per action you can take, with an
+End Turn button in it. What is left of your turn shows at the top of the screen. The bar is built from the
 [action registry](api.md): whatever is registered and enabled appears, whoever registered it, and a
 mod's action is clicked exactly like Attack is.
 
@@ -10,18 +10,20 @@ clicks accepted, `/initiative <action>` only.
 
 ## What is on screen
 
-- **The buttons.** One per registered action that exists in this world, in registration order.
-  Reactions are never shown — they are triggered, not clicked.
-- **Greyed buttons.** A button is greyed with the reason the server would refuse it: your action is
-  spent, nothing is in reach, the item is missing. The greyed reason is literally the status
+- **The buttons.** One row, one per registered action that exists in this world, in registration order.
+  Reactions are never shown — they are triggered, not clicked. If the row is too wide for the screen,
+  the longest labels are cut short.
+- **Tooltips.** Hover a button with the panel open to see its full name and what it costs.
+- **Greyed buttons.** A greyed button's tooltip gives, in red, the reason the server would refuse it: your
+  action is spent, nothing is in reach, the item is missing. The greyed reason is literally the status
   `ActionRegistry.invoke` would return, so what the bar says and what a click does can never
   disagree.
 - **Absent buttons.** An action turned off in config or by a datapack is not greyed, it is gone: it
   does not exist in this world. So is one that does not apply to you at all — Escape is only ever on
   the bar of a participant that is actually grappled, because the action declares that with
   `availableTo`.
-- **The budget line.** Action / Bonus / Reaction in green while unspent, grey once spent, plus
-  movement left over the turn's budget.
+- **The budget line.** Under the turn order strip at the top of the screen. Action / Bonus / Reaction in
+  green while unspent, grey once spent, plus movement left over the turn's budget.
 - **The clock.** The `turns.turn_timeout_ticks` timeout counting down in seconds. It is a safety net
   so an away player cannot stall the table — not how a turn is meant to end.
 - **End Turn.** `initiative:end_turn` is an ordinary registered action, so it sits in the bar like
@@ -45,10 +47,27 @@ A mob hidden from the players (see [mob turns](api.md#hidden-mobs-joinshidden-am
 never offered; you can still swing at where it stands, with disadvantage.
 
 While targeting, the attack and use clicks belong to the UI and never swing or place a block. The
-prompt above the bar names the target you are on, in green, or tells you to keep looking.
+prompt in the action bar line, where Critfall's roll readout goes, names the target you are on, in green,
+or tells you to keep looking. A roll readout or any other message there goes first, and the prompt
+comes back once it fades.
 
 Every click goes to the server as an invocation request and runs through the same
 `ActionRegistry.invoke` the command does. The client decides nothing: it can only ask.
+
+## Where it sits
+
+Each mod keeps to its own part of the screen, so nothing overlaps at any GUI scale:
+
+- **Top, centred:** boss bars, then the turn order strip, then your budget line, then the dice.
+- **Above the hotbar:** vanilla's health and hunger, the held item's name, the action bar line
+  (Critfall's readout, Checks' roll lines, the targeting prompt), then the buttons.
+- **Right of the hotbar:** left free for other mods.
+
+All of Initiative's HUD hides while another screen, such as the inventory, is open. Chat and the action
+panel leave it up.
+
+At 426x240, the GUI size auto scale picks on 1440p, 4K and 720p, a boss bar plus a second row of the
+turn order strip push the dice down onto the crosshair.
 
 ## Turn end and auto-end
 

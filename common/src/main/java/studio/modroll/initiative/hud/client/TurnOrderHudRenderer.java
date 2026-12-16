@@ -12,16 +12,18 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
 import studio.modroll.initiative.client.TextFit;
+import studio.modroll.initiative.client.VanillaHud;
+import studio.modroll.initiative.hud.HudLayout;
+import studio.modroll.initiative.hud.TurnOrderClientCache;
 import studio.modroll.initiative.hud.TurnOrderLayout;
 import studio.modroll.initiative.hud.TurnOrderSnapshot;
+import studio.modroll.initiative.ui.ActionUiClientCache;
 
 public final class TurnOrderHudRenderer {
 
-    private static final int TOP_MARGIN = 4;
     private static final int SIDE_MARGIN = 4;
     private static final int CELL_PADDING = 3;
     private static final int CELL_GAP = 2;
-    private static final int ROW_GAP = 2;
     private static final int ICON_SIZE = 16;
     private static final int ICON_TEXT_GAP = 3;
     private static final int MAX_NAME_WIDTH = 54;
@@ -33,31 +35,63 @@ public final class TurnOrderHudRenderer {
     private TurnOrderHudRenderer() {}
 
     public static void render(GuiGraphics graphics, TurnOrderSnapshot snapshot) {
-        if (snapshot.isEmpty()) {
+        if (snapshot.isEmpty() || VanillaHud.coveredByScreen()) {
             return;
         }
         Font font = Minecraft.getInstance().font;
-        List<String> names = new ArrayList<>();
-        List<Integer> widths = new ArrayList<>();
-        for (TurnOrderSnapshot.Entry entry : snapshot.entries()) {
-            String name = label(font, entry, snapshot);
-            names.add(name);
-            widths.add(cellWidth(font, name));
-        }
-        int cellHeight = ICON_SIZE + CELL_PADDING * 2;
-        int maxRowWidth = graphics.guiWidth() - SIDE_MARGIN * 2;
-        int y = TOP_MARGIN;
-        for (TurnOrderLayout.Row row :
-                TurnOrderLayout.pack(widths, maxRowWidth, CELL_GAP).rows()) {
+        List<String> names = names(font, snapshot);
+        List<Integer> widths = widths(font, names);
+        int y = top(graphics).strip();
+        for (TurnOrderLayout.Row row : rows(graphics, widths)) {
             int x = (graphics.guiWidth() - row.width()) / 2;
             for (int index = row.firstIndex(); index < row.firstIndex() + row.count(); index++) {
                 TurnOrderSnapshot.Entry entry = snapshot.entries().get(index);
                 boolean acting = entry.entityId() == snapshot.currentActorId();
-                drawCell(graphics, font, entry, names.get(index), x, y, widths.get(index), cellHeight, acting);
+                drawCell(
+                        graphics,
+                        font,
+                        entry,
+                        names.get(index),
+                        x,
+                        y,
+                        widths.get(index),
+                        HudLayout.STRIP_ROW_HEIGHT,
+                        acting);
                 x += widths.get(index) + CELL_GAP;
             }
-            y += cellHeight + ROW_GAP;
+            y += HudLayout.STRIP_ROW_HEIGHT + HudLayout.STRIP_ROW_GAP;
         }
+    }
+
+    public static HudLayout.Top top(GuiGraphics graphics) {
+        Font font = Minecraft.getInstance().font;
+        int rows = TurnOrderClientCache.current()
+                .filter(snapshot -> !snapshot.isEmpty())
+                .map(snapshot ->
+                        rows(graphics, widths(font, names(font, snapshot))).size())
+                .orElse(0);
+        return HudLayout.top(
+                VanillaHud.bossBars(),
+                graphics.guiHeight(),
+                rows,
+                ActionUiClientCache.current().isPresent());
+    }
+
+    private static List<TurnOrderLayout.Row> rows(GuiGraphics graphics, List<Integer> widths) {
+        return TurnOrderLayout.pack(widths, graphics.guiWidth() - SIDE_MARGIN * 2, CELL_GAP)
+                .rows();
+    }
+
+    private static List<String> names(Font font, TurnOrderSnapshot snapshot) {
+        List<String> names = new ArrayList<>();
+        for (TurnOrderSnapshot.Entry entry : snapshot.entries()) {
+            names.add(label(font, entry, snapshot));
+        }
+        return names;
+    }
+
+    private static List<Integer> widths(Font font, List<String> names) {
+        return names.stream().map(name -> cellWidth(font, name)).toList();
     }
 
     private static String label(Font font, TurnOrderSnapshot.Entry entry, TurnOrderSnapshot snapshot) {
