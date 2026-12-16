@@ -188,7 +188,7 @@ state heals within one tick if anything slips, including the toggle being switch
 ## Turn-order HUD
 
 While `hud.enabled` is on, every player participant sees an initiative bar at the top of the
-screen: one cell per participant (type icon + name) in turn order, with the current actor
+screen, under any boss bars: one cell per participant (type icon + name) in turn order, with the current actor
 highlighted. A big encounter wraps onto further rows rather than running off the screen edges, and
 a name too long for its cell is cut short — the bar stays readable and centered at any party size. Players show their skin face, mobs their spawn-egg icon, and anything unresolved
 falls back to name only. Dead or fled participants disappear from the bar; survivors keep their
@@ -198,6 +198,8 @@ bar until it is found, and on its turn nobody is highlighted. Its acting marker 
 
 The acting participant's cell also carries the **turn countdown**, so a player waiting for
 their slot reads both whose turn it is and how long is left.
+
+The bar hides while another screen, such as the inventory, is open. See [where the HUD sits](ui.md#where-it-sits).
 
 The bar is a read-only reflection of server state. Snapshots are built and diffed at the same
 per-tick reconcile point that drives the freeze, and are only sent when something changed —

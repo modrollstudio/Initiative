@@ -11,6 +11,12 @@ sourceSets {
         runtimeClasspath += sourceSets.main.runtimeClasspath
         runtimeClasspath += sourceSets.main.output
     }
+    uishots {
+        compileClasspath += sourceSets.main.compileClasspath
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+        runtimeClasspath += sourceSets.main.output
+    }
 }
 
 dependencies {
@@ -65,6 +71,15 @@ loom {
                 property 'initiative.gametest.withoutChecks', 'true'
             }
             ideConfigGenerated = true
+        }
+        // Under build/, so nothing it writes is ever committed.
+        uiShots {
+            client()
+            name = 'UI Shots'
+            runDir = 'build/run-uishots'
+            source sourceSets.uishots
+            programArgs '--username', 'Dev1'
+            property 'initiative.uishots.dir', file("${project.buildDir}/uishots").absolutePath
         }
     }
 }

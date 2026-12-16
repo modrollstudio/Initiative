@@ -22,12 +22,19 @@ class ActionBarLayoutTest {
     }
 
     @Test
-    void tooManyButtonsWrapUpwards() {
-        ActionBarLayout layout = ActionBarLayout.pack(List.of(60, 60, 60), 140, 180);
-        assertEquals(3, layout.slots().size());
-        assertTrue(layout.slots().get(2).y() > layout.slots().get(0).y(), "the third button starts a second row");
-        assertEquals(layout.top(), layout.slots().get(0).y());
-        assertTrue(layout.top() < 180 - ActionBarLayout.CELL_HEIGHT, "a wrapped bar reaches further up the screen");
+    void labelsThatFitAreNotShortened() {
+        assertEquals(OptionalInt.empty(), ActionBarLayout.labelLimit(List.of(30, 40), 2, 200));
+    }
+
+    @Test
+    void aRowTooWideForTheScreenShortensOnlyTheLongestLabels() {
+        List<Integer> labels = List.of(20, 60, 60);
+        OptionalInt limit = ActionBarLayout.labelLimit(labels, 2, 140);
+        assertEquals(OptionalInt.of(48), limit);
+        int cells = labels.stream()
+                .mapToInt(width -> Math.min(width, limit.getAsInt()) + 4)
+                .sum();
+        assertTrue(cells + 4 <= 140 - 8, "the shortened row fits between the side margins");
     }
 
     @Test

@@ -37,7 +37,12 @@ public final class ActionPanelScreen extends Screen {
             return;
         }
         super.render(graphics, mouseX, mouseY, partialTick);
-        ActionBarRenderer.render(graphics, snapshot.get(), hovered(snapshot.get(), mouseX, mouseY));
+        OptionalInt hovered = hovered(snapshot.get(), mouseX, mouseY);
+        ActionBarRenderer.renderButtons(graphics, snapshot.get(), hovered);
+        if (hovered.isPresent()) {
+            graphics.renderComponentTooltip(
+                    font, ActionBarRenderer.tooltip(snapshot.get().entries().get(hovered.getAsInt())), mouseX, mouseY);
+        }
     }
 
     @Override
