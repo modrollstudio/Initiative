@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Updated hand drawn mod icon.
+
 ## [0.3.6] - 2026-12-14
 
 - A player guide for new players, in `docs/player-guide.md` and on modroll.studio.
