@@ -8,6 +8,9 @@
 - A button's cost or the reason it's greyed shows as a tooltip while the action panel is open.
 - The targeting prompt shows in the action bar line and gives way to a roll readout.
 - Initiative's HUD hides while another screen, such as the inventory, is open.
+- A fight started by a shot or spell from beyond `leave_radius` no longer ends the moment it starts. The shooter
+  stays in while a hostile in the fight is within `actions.ranged_long_range_blocks`, and the mob it hit stays in
+  while it is still after a player in the fight. With Critfall 0.2.27 that mob comes after the shooter too.
 
 ## [0.3.6] - 2026-12-14
 

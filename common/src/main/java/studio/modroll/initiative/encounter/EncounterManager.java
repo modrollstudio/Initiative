@@ -110,7 +110,21 @@ public final class EncounterManager {
         join(level, encounter, attacker);
         join(level, encounter, victim);
         noteAggression(encounter, attacker, victim, delivery, false);
+        if (!encounter.isWithin(attacker.position(), config.leaveRadius())) {
+            noteFormedFromAfar(encounter, attacker, victim);
+        }
         pullInRadius(level, encounter, config.triggerRadius());
+    }
+
+    /**
+     * Left to the leave radius, the far attacker of a fight's opening attack would be swept out the next tick, and the
+     * mob coming at it partway there. Both are held as attackers who fought their way in.
+     */
+    private static void noteFormedFromAfar(Encounter encounter, LivingEntity attacker, LivingEntity victim) {
+        if (encounter.contains(attacker.getUUID()) && encounter.contains(victim.getUUID())) {
+            encounter.markAggressor(attacker.getUUID());
+            encounter.markAggressor(victim.getUUID());
+        }
     }
 
     private static void noteAggression(

@@ -153,7 +153,9 @@ from the distance leave path while it is still in the fight: a mob while it is s
 player in the encounter, read exactly the way the
 [neutral leave path](#when-a-neutral-mob-counts-as-hostile) reads it, concealment stand-down
 included; a player while a hostile participant is within `actions.ranged_long_range_blocks` of them.
-A hostile that shoots in from outside the bubble is marked the same way. Losing its target (or, for a
+A hostile that shoots in from outside the bubble is marked the same way, and so are both ends of an attack that
+starts a fight from past `leave_radius`: the fight is centred on the victim, so a player who shot from thirty
+blocks would be swept out the tick it formed, and the mob it hit partway through coming at them. Losing its target (or, for a
 player, every hostile moving out of range) hands it straight back to the leave radius, as does turning
 `hold_ranged_attackers` off, within a tick either way. Death, unloading and dimension change are
 untouched exits.
