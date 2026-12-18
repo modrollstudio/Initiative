@@ -224,6 +224,40 @@ public final class JoinScenarios {
                 .thenSucceed();
     }
 
+    public static void aFightStartedFromPastTheLeaveRadiusHoldsBothEnds(GameTestHelper helper) {
+        prepare(helper, NEAR_EDGE);
+        Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
+        Husk husk = spawnHostile(helper, EntityType.HUSK, 1, 6, player);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> cleanUp(player, husk));
+        ScenarioSupport.forceNaturals(helper, PLAYER_FIRST, () -> shoot(helper, player, husk));
+        Encounter encounter = encounterOf(helper, player);
+        if (encounter.isWithin(player.position(), 3.0)) {
+            helper.fail("the scenario needs the shooter past the leave radius");
+        }
+        helper.startSequence()
+                .thenExecuteAfter(3, () -> requireBothIn(helper, encounter, player, husk, "the shot formed it"))
+                .thenExecute(() -> {
+                    Vec3 towardTheShooter = helper.absoluteVec(new Vec3(1.5, 1, 2.5));
+                    husk.teleportTo(towardTheShooter.x, towardTheShooter.y, towardTheShooter.z);
+                    if (encounter.isWithin(husk.position(), 3.0)) {
+                        helper.fail("the scenario needs the husk past the leave radius on its way to the shooter");
+                    }
+                })
+                .thenExecuteAfter(
+                        3, () -> requireBothIn(helper, encounter, player, husk, "the husk came at the shooter"))
+                .thenSucceed();
+    }
+
+    private static void requireBothIn(
+            GameTestHelper helper, Encounter encounter, Player player, Husk husk, String after) {
+        if (!encounter.contains(player.getUUID())) {
+            helper.fail("a shooter who started the fight from afar must stay in it after " + after);
+        }
+        if (!encounter.contains(husk.getUUID())) {
+            helper.fail("a mob still after the far shooter must stay in the fight after " + after);
+        }
+    }
+
     public static void aZombiesOpeningSwingRollsAndCanMiss(GameTestHelper helper) {
         prepare(helper, BUBBLE);
         Player player = ScenarioSupport.spawnPlayer(helper, 1, 1);
