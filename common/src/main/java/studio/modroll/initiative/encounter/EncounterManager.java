@@ -290,7 +290,37 @@ public final class EncounterManager {
     }
 
     private static void join(ServerLevel level, Encounter encounter, LivingEntity entity, Optional<Mob> ambusher) {
-        admit(level, encounter, entity, ambusher).ifPresent(encounter.turnOrder()::insert);
+        Optional<UUID> owner = Allies.ownerIn(encounter, entity);
+        if (owner.isPresent()) {
+            joinAsAlly(level, encounter, entity, owner.get());
+        } else {
+            admit(level, encounter, entity, ambusher).ifPresent(encounter.turnOrder()::insert);
+        }
+    }
+
+    private static void joinAsAlly(ServerLevel level, Encounter encounter, LivingEntity ally, UUID owner) {
+        if (encounterContaining(level, ally.getUUID()).isPresent()) {
+            return;
+        }
+        encounter.addAlly(ally.getUUID(), owner, level.getGameTime());
+        RollService.suppress(ally);
+        if (InitiativeConfig.turns().enabled()) {
+            encounter.turnOrder().insertAfter(ally.getUUID(), owner);
+        }
+    }
+
+    /** An ally that strikes into its owner's fight before it has joined joins instead, and the hit waits for its turn. */
+    public static boolean allyJoinsInstead(ServerLevel level, LivingEntity attacker, LivingEntity target) {
+        Encounter encounter = encounterContaining(level, target.getUUID()).orElse(null);
+        if (encounter == null
+                || !encounter.isHostile(target.getUUID())
+                || neverJoins(attacker)
+                || encounterContaining(level, attacker.getUUID()).isPresent()) {
+            return false;
+        }
+        Optional<UUID> owner = Allies.ownerIn(encounter, attacker);
+        owner.ifPresent(id -> joinAsAlly(level, encounter, attacker, id));
+        return owner.isPresent();
     }
 
     private static void joinHavingActed(ServerLevel level, Encounter encounter, LivingEntity attacker) {
@@ -436,6 +466,9 @@ public final class EncounterManager {
                     && !player.isCreative()
                     && seesTheFight(level, encounter, player);
         }
+        if (Allies.ownerIn(encounter, entity).isPresent()) {
+            return Allies.joins(encounter, entity);
+        }
         boolean hostileThatSeesIt = entity instanceof Enemy && seesTheFight(level, encounter, entity);
         boolean provokedNeutral = InitiativeConfig.encounters().triggerOnProvokedNeutral()
                 && entity instanceof Mob mob
@@ -478,6 +511,10 @@ public final class EncounterManager {
     private static boolean stillBelongs(ServerLevel level, Encounter encounter, Entity entity, double leaveRadius) {
         if (entity == null || !entity.isAlive()) {
             return false;
+        }
+        if (encounter.isAlly(entity.getUUID())) {
+            return encounter.isWithin(entity.position(), leaveRadius)
+                    && Allies.ownerIn(encounter, (LivingEntity) entity).isPresent();
         }
         boolean inTheFight =
                 encounter.isWithin(entity.position(), leaveRadius) || stillAttackingTheFight(level, encounter, entity);

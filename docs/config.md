@@ -37,6 +37,7 @@ Example (see [examples/initiative.json](examples/initiative.json)):
     "trigger_on_provoked_neutral": true,
     "hold_ranged_attackers": true,
     "pull_nearby_players": true,
+    "allies_join": true,
     "require_line_of_sight": true,
     "end_when_all_hidden": true,
     "surprise": true,
@@ -151,6 +152,7 @@ Example (see [examples/initiative.json](examples/initiative.json)):
 | `trigger_on_provoked_neutral` | boolean | A neutral mob that turns hostile toward a player starts or joins an encounter, and leaves again when it calms down. Off restores `Enemy`-only triggering. See [encounters](encounters.md#when-a-neutral-mob-counts-as-hostile). |
 | `hold_ranged_attackers` | boolean | A participant that attacked its way into the fight — melee or ranged, mob or player — is not measured against `leave_radius` while it still has someone in the fight in its sights. Off restores the plain distance rule, which drops an attacker that stands outside the leave radius on the tick its hit joined it. See [encounters](encounters.md#attacking-into-a-fight-from-outside). |
 | `pull_nearby_players` | boolean | Players within `trigger_radius` join the encounter when it forms, and players who walk in later join mid-encounter, rolling initiative either way. Spectator and creative players are never pulled in. Off: a player joins only by attacking or being attacked. See [encounters](encounters.md#lifecycle). |
+| `allies_join` | boolean | A tamed animal, or a creature another mod names an owner for, joins its owner's fight on their side once it is after a hostile there, and acts right after them. Off: it fights on in real time. See [encounters](encounters.md#allies). |
 | `require_line_of_sight` | boolean | A hostile or (with `pull_nearby_players`) a player inside `trigger_radius` is pulled in only while it can see a participant, by vanilla's own mob line-of-sight check — so a dungeon fight no longer drags in the next room through the wall. A mob that attacks a participant, a neutral that turns hostile toward one, and a player who attacks or is attacked join regardless. Off restores the radius-only pull. See [encounters](encounters.md#who-gets-pulled-in). |
 | `end_when_all_hidden` | boolean | An encounter in which every player is hidden ends, and its mobs lose track of the hiders: they stay out of mob targeting until they attack something, a mob hurts them, they join another fight or they walk out past `leave_radius` from where the fight stood. Needs `actions.hide` and `actions.hide_suppresses_targeting`. Off: hiding never ends a fight. See [encounters](encounters.md#lifecycle). |
 | `surprise` | boolean | On (default): when a mob springs an ambush through [`MobTurns.ambush`](api.md#mob-turns), everyone on the other side who joins as the fight forms is surprised and rolls initiative with disadvantage (both dice shown). With Checks, one whose passive Perception meets the ambusher's Stealth total isn't surprised. Off: everyone rolls one d20. See [turns](turns.md#surprise). |

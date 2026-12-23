@@ -17,6 +17,7 @@ public final class TurnOrder {
     private final Set<UUID> actedThisRound = new HashSet<>();
     private final List<UUID> skippedTurns = new ArrayList<>();
     private final Map<UUID, UUID> riders = new HashMap<>();
+    private final Set<UUID> allies = new HashSet<>();
     private final Set<UUID> passedOverThisRound = new HashSet<>();
     private int currentIndex = 0;
     private int round = 1;
@@ -26,6 +27,24 @@ public final class TurnOrder {
     public void insert(InitiativeEntry entry) {
         int position = insertionPoint(entry);
         entries.add(position, entry);
+        if (started && position <= currentIndex) {
+            currentIndex++;
+        }
+    }
+
+    /** Gives {@code ally} the turn after {@code owner}'s and those of the allies the owner has already. */
+    public void insertAfter(UUID ally, UUID owner) {
+        int position = indexOf(owner);
+        if (position < 0) {
+            return;
+        }
+        InitiativeEntry ownerEntry = entries.get(position);
+        do {
+            position++;
+        } while (position < entries.size()
+                && allies.contains(entries.get(position).participant()));
+        entries.add(position, new InitiativeEntry(ally, ownerEntry.total(), ownerEntry.bonus()));
+        allies.add(ally);
         if (started && position <= currentIndex) {
             currentIndex++;
         }
@@ -89,6 +108,7 @@ public final class TurnOrder {
             return;
         }
         riders.remove(participant);
+        allies.remove(participant);
         passedOverThisRound.remove(participant);
         mountOf(participant).ifPresent(this::stopFollowing);
         entries.remove(index);

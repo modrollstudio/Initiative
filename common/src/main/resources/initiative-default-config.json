@@ -7,6 +7,7 @@
     "trigger_on_provoked_neutral": true,
     "hold_ranged_attackers": true,
     "pull_nearby_players": true,
+    "allies_join": true,
     "require_line_of_sight": true,
     "end_when_all_hidden": true,
     "surprise": true,

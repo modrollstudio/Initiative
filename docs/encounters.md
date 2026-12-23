@@ -48,6 +48,18 @@ All values come from [config](config.md).
   (`end_when_all_hidden`): its mobs lose track of the hiders. Level unload and server stop end all
   affected encounters immediately.
 
+## Allies
+
+A tamed animal, such as a wolf, fights on its owner's side. Once it is after a hostile in its owner's fight and inside
+`trigger_radius`, it joins without a roll: its turn comes right after its owner's, several allies one after the other.
+Like any mob it is frozen off its turn, and a hit it lands before it has joined is dropped and brings it in. On its
+turn it goes for its target, or the nearest hostile it can see. An animal that is after nobody, such as a cat or a
+sitting wolf, stays out.
+
+An ally leaves when it dies or is gone, when it is past `leave_radius`, or when its owner leaves. It never keeps a
+fight going: with no player left the fight ends. Creatures vanilla can't tame join the same way once
+[a mod names their owner](api.md#since-037). `allies_join` turns all of it off.
+
 ## Who gets pulled in
 
 Standing inside `trigger_radius` is not enough on its own: a hostile mob, or a player

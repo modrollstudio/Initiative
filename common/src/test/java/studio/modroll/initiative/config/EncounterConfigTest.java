@@ -20,6 +20,7 @@ class EncounterConfigTest {
                     "trigger_on_provoked_neutral": true,
                     "hold_ranged_attackers": false,
                     "pull_nearby_players": false,
+                    "allies_join": false,
                     "require_line_of_sight": false,
                     "end_when_all_hidden": false,
                     "surprise": false,
@@ -38,6 +39,7 @@ class EncounterConfigTest {
         assertTrue(config.triggerOnProvokedNeutral());
         assertFalse(config.holdRangedAttackers());
         assertFalse(config.pullNearbyPlayers());
+        assertFalse(config.alliesJoin());
         assertFalse(config.requireLineOfSight());
         assertFalse(config.endWhenAllHidden());
         assertFalse(config.surprise());
