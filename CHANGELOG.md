@@ -10,6 +10,8 @@
 - Initiative's HUD hides while another screen, such as the inventory, is open.
 - Tamed animals take turns: a wolf in its owner's fight acts right after them and waits otherwise, instead of biting all
   the time. It leaves when it dies or its owner leaves. Toggled by `encounters.allies_join` (default on).
+- A mob with no AI that is also invulnerable, such as one posed in a scene, no longer joins a fight that can then never
+  end.
 - `Encounters.allies`: another mod can name the owner of a creature that can't be tamed. For Critfall: Treasury's
   summoned animals. See `docs/api.md`.
 - A fight started by a shot or spell from beyond `leave_radius` no longer ends the moment it starts. The shooter

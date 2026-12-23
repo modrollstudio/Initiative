@@ -57,6 +57,11 @@ public class EncounterGameTests implements FabricGameTest {
         EncounterScenarios.taggedMobNeverJoins(helper);
     }
 
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "posingMob")
+    public void posingMobNeverJoins(GameTestHelper helper) {
+        EncounterScenarios.posingMobNeverJoins(helper);
+    }
+
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "sightToggle")
     public void sightNotRequiredPullsThroughWalls(GameTestHelper helper) {
         EncounterScenarios.sightNotRequiredPullsThroughWalls(helper);

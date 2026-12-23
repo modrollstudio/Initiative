@@ -63,6 +63,11 @@ public class EncounterGameTests {
         EncounterScenarios.taggedMobNeverJoins(helper);
     }
 
+    @GameTest(template = TEMPLATE, batch = "posingMob")
+    public void posingMobNeverJoins(GameTestHelper helper) {
+        EncounterScenarios.posingMobNeverJoins(helper);
+    }
+
     @GameTest(template = TEMPLATE, batch = "sightToggle")
     public void sightNotRequiredPullsThroughWalls(GameTestHelper helper) {
         EncounterScenarios.sightNotRequiredPullsThroughWalls(helper);

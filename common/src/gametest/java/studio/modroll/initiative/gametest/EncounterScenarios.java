@@ -316,6 +316,33 @@ public final class EncounterScenarios {
                 .thenSucceed();
     }
 
+    public static void posingMobNeverJoins(GameTestHelper helper) {
+        prepare(helper, TEST_CONFIG);
+        Player player = spawnPlayer(helper, 1, 1);
+        Husk target = spawnHusk(helper, 2, 2);
+        Husk posing = spawnHusk(helper, 0, 2);
+        posing.setNoAi(true);
+        posing.setInvulnerable(true);
+        ScenarioSupport.cleanUpWhenDone(helper, () -> discardAll(player, target, posing));
+        target.hurt(helper.getLevel().damageSources().playerAttack(player), 1.0f);
+        helper.startSequence()
+                .thenExecuteAfter(2, () -> {
+                    if (!isInAnEncounter(helper, target)) {
+                        helper.fail("the fight didn't start");
+                    }
+                    if (isInAnEncounter(helper, posing)) {
+                        helper.fail("a mob that can't act or be hurt must never join an encounter");
+                    }
+                })
+                .thenExecute(() -> posing.setInvulnerable(false))
+                .thenWaitUntil(() -> {
+                    if (!isInAnEncounter(helper, posing)) {
+                        helper.fail("a mob that stops posing must join");
+                    }
+                })
+                .thenSucceed();
+    }
+
     public static void sightNotRequiredPullsThroughWalls(GameTestHelper helper) {
         prepare(helper, SIGHT_NOT_REQUIRED);
         buildWall(helper);
