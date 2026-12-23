@@ -80,6 +80,10 @@ from anywhere, as before.
 
 Set `require_line_of_sight` to `false` to go back to the radius-only pull, walls and all.
 
+### Keeping a mob out of encounters
+
+A mob that has no AI and is invulnerable, such as one another mod poses in a scene, never joins. It can once either ends.
+
 ### Keeping an entity type out of encounters
 
 Entity types in the `#initiative:never_joins` tag never join an encounter by any path — not by

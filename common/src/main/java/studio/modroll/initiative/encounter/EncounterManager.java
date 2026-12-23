@@ -156,8 +156,10 @@ public final class EncounterManager {
         return hostile instanceof Enemy || provokedNeutral;
     }
 
+    /** A mob that can neither act nor be hurt, as one posing in another mod's scene, would keep a fight going for good. */
     private static boolean neverJoins(LivingEntity entity) {
-        return entity.getType().is(NEVER_JOINS);
+        boolean isPosing = entity instanceof Mob mob && mob.isNoAi() && mob.isInvulnerable();
+        return isPosing || entity.getType().is(NEVER_JOINS);
     }
 
     public static boolean ambush(Mob mob, Player target) {
