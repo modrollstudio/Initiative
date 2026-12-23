@@ -14,7 +14,6 @@ public final class RollAnimationRenderer {
     private static final int DIE_SIZE = 24;
     private static final int DIE_GAP = 4;
     private static final int SIDE_GAP = 14;
-    private static final int MARGIN_ABOVE_ACTION_BAR = 96;
 
     private static final int SHAKE_PIXELS = 1;
 
@@ -38,10 +37,9 @@ public final class RollAnimationRenderer {
 
     private RollAnimationRenderer() {}
 
-    public static void render(GuiGraphics graphics, RollFrame frame) {
+    public static void render(GuiGraphics graphics, RollFrame frame, int y) {
         Font font = Minecraft.getInstance().font;
         int x = (graphics.guiWidth() - totalWidth(frame)) / 2;
-        int y = graphics.guiHeight() - MARGIN_ABOVE_ACTION_BAR - DIE_SIZE;
         List<List<RollFrame.Die>> sides = sidesInOrder(frame.dice());
         int nameLeftLimit = NO_LEFT_LIMIT;
         for (int index = 0; index < sides.size(); index++) {

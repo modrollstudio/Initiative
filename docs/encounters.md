@@ -48,6 +48,18 @@ All values come from [config](config.md).
   (`end_when_all_hidden`): its mobs lose track of the hiders. Level unload and server stop end all
   affected encounters immediately.
 
+## Allies
+
+A tamed animal, such as a wolf, fights on its owner's side. Once it is after a hostile in its owner's fight and inside
+`trigger_radius`, it joins without a roll: its turn comes right after its owner's, several allies one after the other.
+Like any mob it is frozen off its turn, and a hit it lands before it has joined is dropped and brings it in. On its
+turn it goes for its target, or the nearest hostile it can see. An animal that is after nobody, such as a cat or a
+sitting wolf, stays out.
+
+An ally leaves when it dies or is gone, when it is past `leave_radius`, or when its owner leaves. It never keeps a
+fight going: with no player left the fight ends. Creatures vanilla can't tame join the same way once
+[a mod names their owner](api.md#since-037). `allies_join` turns all of it off.
+
 ## Who gets pulled in
 
 Standing inside `trigger_radius` is not enough on its own: a hostile mob, or a player
@@ -67,6 +79,10 @@ walks into the bubble already angry. A player who attacks or is attacked by a pa
 from anywhere, as before.
 
 Set `require_line_of_sight` to `false` to go back to the radius-only pull, walls and all.
+
+### Keeping a mob out of encounters
+
+A mob that has no AI and is invulnerable, such as one another mod poses in a scene, never joins. It can once either ends.
 
 ### Keeping an entity type out of encounters
 
@@ -153,7 +169,9 @@ from the distance leave path while it is still in the fight: a mob while it is s
 player in the encounter, read exactly the way the
 [neutral leave path](#when-a-neutral-mob-counts-as-hostile) reads it, concealment stand-down
 included; a player while a hostile participant is within `actions.ranged_long_range_blocks` of them.
-A hostile that shoots in from outside the bubble is marked the same way. Losing its target (or, for a
+A hostile that shoots in from outside the bubble is marked the same way, and so are both ends of an attack that
+starts a fight from past `leave_radius`: the fight is centred on the victim, so a player who shot from thirty
+blocks would be swept out the tick it formed, and the mob it hit partway through coming at them. Losing its target (or, for a
 player, every hostile moving out of range) hands it straight back to the leave radius, as does turning
 `hold_ranged_attackers` off, within a tick either way. Death, unloading and dimension change are
 untouched exits.

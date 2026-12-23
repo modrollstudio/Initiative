@@ -35,6 +35,7 @@
       "studio.modroll.initiative.fabric.gametest.ChecksGameTests",
       "studio.modroll.initiative.fabric.gametest.TeleportGameTests",
       "studio.modroll.initiative.fabric.gametest.MovementGameTests",
+      "studio.modroll.initiative.fabric.gametest.AllyGameTests",
       "studio.modroll.initiative.fabric.gametest.MountGameTests",
       "studio.modroll.initiative.fabric.gametest.MobTurnGameTests",
       "studio.modroll.initiative.fabric.gametest.HiddenMobGameTests",

@@ -33,6 +33,11 @@ public class JoinGameTests {
         JoinScenarios.anAttackerFromPastTheLeaveRadiusStaysInTheFight(helper);
     }
 
+    @GameTest(template = TEMPLATE, batch = "fightFormedFromAfar")
+    public void aFightStartedFromPastTheLeaveRadiusHoldsBothEnds(GameTestHelper helper) {
+        JoinScenarios.aFightStartedFromPastTheLeaveRadiusHoldsBothEnds(helper);
+    }
+
     @GameTest(template = TEMPLATE, batch = "dimensionTurnPasses")
     public void aPlayerWhoChangesDimensionLeavesAtOnce(GameTestHelper helper) {
         JoinScenarios.aPlayerWhoChangesDimensionLeavesAtOnce(helper);

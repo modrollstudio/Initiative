@@ -45,10 +45,10 @@ Each turn gives you 10 blocks of movement, one action, one bonus action and one 
 
 ## How do I use the action bar and end my turn?
 
-- On your turn a bar of buttons shows every action you can take, with your action, bonus action, reaction and
-  movement left above it. A greyed button tells you why it can't be used. See [the turn UI](ui.md).
-- Press R to free the cursor and click a button. An action that needs a target asks you to look at one: left
-  click to confirm, right click to cancel.
+- On your turn a row of buttons above the hotbar shows every action you can take. Your action, bonus action,
+  reaction and movement left show under the turn order bar at the top. See [the turn UI](ui.md).
+- Press R to free the cursor and click a button. Hover a button to see what it costs, or why it's greyed. An
+  action that needs a target asks you to look at one: left click to confirm, right click to cancel.
 - End your turn with the End Turn button or Enter. A spent turn stays yours until you end it.
 - If you do nothing, your turn ends after 30 seconds.
 

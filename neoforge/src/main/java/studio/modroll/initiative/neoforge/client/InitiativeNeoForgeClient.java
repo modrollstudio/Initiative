@@ -1,8 +1,10 @@
 package studio.modroll.initiative.neoforge.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import java.util.Optional;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -17,8 +19,11 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 import studio.modroll.initiative.Initiative;
+import studio.modroll.initiative.client.VanillaHud;
 import studio.modroll.initiative.hud.TurnOrderClientCache;
 import studio.modroll.initiative.hud.client.TurnOrderHudRenderer;
+import studio.modroll.initiative.neoforge.mixin.BossHealthOverlayAccessor;
+import studio.modroll.initiative.neoforge.mixin.GuiAccessor;
 import studio.modroll.initiative.roll.client.RollHud;
 import studio.modroll.initiative.turn.OffTurnRestriction;
 import studio.modroll.initiative.ui.ActionUiClientCache;
@@ -44,6 +49,7 @@ public final class InitiativeNeoForgeClient {
 
     public InitiativeNeoForgeClient(IEventBus modBus) {
         ActionUiInput.setSender(PacketDistributor::sendToServer);
+        VanillaHud.setAccess(new LoaderVanillaHud());
         modBus.addListener(InitiativeNeoForgeClient::onRegisterGuiLayers);
         modBus.addListener(InitiativeNeoForgeClient::onRegisterKeyMappings);
         NeoForge.EVENT_BUS.addListener(InitiativeNeoForgeClient::onClientTick);
@@ -90,5 +96,28 @@ public final class InitiativeNeoForgeClient {
         ActionUiClientCache.clear();
         ActionUiInput.cancel();
         RollHud.clear();
+    }
+
+    private static final class LoaderVanillaHud implements VanillaHud.Access {
+
+        @Override
+        public int bossBars() {
+            return ((BossHealthOverlayAccessor) Minecraft.getInstance().gui.getBossOverlay())
+                    .initiative$events()
+                    .size();
+        }
+
+        @Override
+        public Optional<Component> overlayMessage() {
+            GuiAccessor gui = (GuiAccessor) Minecraft.getInstance().gui;
+            return gui.initiative$overlayMessageTime() > 0
+                    ? Optional.ofNullable(gui.initiative$overlayMessage())
+                    : Optional.empty();
+        }
+
+        @Override
+        public void clearOverlayMessage() {
+            ((GuiAccessor) Minecraft.getInstance().gui).initiative$setOverlayMessageTime(0);
+        }
     }
 }

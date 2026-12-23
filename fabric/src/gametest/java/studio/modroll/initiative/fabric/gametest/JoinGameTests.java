@@ -27,6 +27,11 @@ public class JoinGameTests implements FabricGameTest {
         JoinScenarios.anAttackerFromPastTheLeaveRadiusStaysInTheFight(helper);
     }
 
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "fightFormedFromAfar")
+    public void aFightStartedFromPastTheLeaveRadiusHoldsBothEnds(GameTestHelper helper) {
+        JoinScenarios.aFightStartedFromPastTheLeaveRadiusHoldsBothEnds(helper);
+    }
+
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "dimensionTurnPasses")
     public void aPlayerWhoChangesDimensionLeavesAtOnce(GameTestHelper helper) {
         JoinScenarios.aPlayerWhoChangesDimensionLeavesAtOnce(helper);

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "initiative_uishots",
+  "version": "1.0.0",
+  "name": "Initiative UI Shots",
+  "description": "The screenshot run for Initiative development; never shipped.",
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["studio.modroll.initiative.fabric.uishots.UiShots"]
+  },
+  "depends": {
+    "initiative": "*"
+  }
+}

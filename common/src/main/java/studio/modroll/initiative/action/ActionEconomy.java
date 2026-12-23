@@ -497,6 +497,11 @@ public final class ActionEconomy {
             return;
         }
         LivingEntity target = nearest.get();
+        if (encounter.isAlly(mob.getUUID())
+                && (mob.getTarget() == null
+                        || !encounter.isHostile(mob.getTarget().getUUID()))) {
+            mob.setTarget(target);
+        }
         boolean attacked = RangedAttacks.shootsOnItsTurn(mob)
                 ? RangedAttacks.shoot(level, encounter, mob, target)
                 : mob.isWithinMeleeAttackRange(target)
@@ -547,6 +552,9 @@ public final class ActionEconomy {
         }
         if (!(source.getEntity() instanceof LivingEntity attacker) || attacker == target) {
             return false;
+        }
+        if (EncounterManager.allyJoinsInstead(level, attacker, target)) {
+            return true;
         }
         if (OpeningAttacks.intercept(level, attacker, target, source)) {
             return true;
