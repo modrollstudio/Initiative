@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.3.7] - 2026-12-23
 
 - Updated hand drawn mod icon.
 - The HUD no longer overlaps Critfall, Checks or Spells. The buttons fit one row above the action bar line,
