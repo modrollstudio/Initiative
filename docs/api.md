@@ -270,6 +270,16 @@ Turns.slowed(participant -> slowed(participant));
   rounds is given 1200 ticks, and one that runs out ends as the turn starts.
 - **Dodge** also gives advantage on DEX saves, through Critfall's `HazardRollEvent`.
 
+### Since 0.3.7
+
+```java
+Encounters.allies(mob -> ownerOfMySummon(mob));
+```
+
+- **`allies`** names the player a mob fights for, as an `Optional<UUID>`: empty for a mob that isn't yours. In that
+  player's fight it is [their ally](encounters.md#allies) and acts right after them. Tamed animals need no call.
+  Register during mod construction.
+
 ## Mob turns
 
 Initiative's own mob turn is simple: the mob walks at the nearest enemy it can see and attacks it, or

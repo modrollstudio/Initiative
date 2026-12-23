@@ -34,6 +34,7 @@ public final class Encounter {
     private final Vec3 center;
     private final Map<UUID, Side> participants = new LinkedHashMap<>();
     private final Map<UUID, Long> joinedAtGameTime = new LinkedHashMap<>();
+    private final Set<UUID> allies = new LinkedHashSet<>();
     private final Set<UUID> aggressors = new LinkedHashSet<>();
     private final Set<UUID> openingAttacks = new LinkedHashSet<>();
     private final Map<UUID, RangedShot> shots = new HashMap<>();
@@ -90,12 +91,27 @@ public final class Encounter {
     public void remove(UUID participant) {
         participants.remove(participant);
         joinedAtGameTime.remove(participant);
+        allies.remove(participant);
         aggressors.remove(participant);
         openingAttacks.remove(participant);
         shots.values().removeIf(shot -> shot.shooter().equals(participant));
         lastActionUiSnapshots.remove(participant);
         turnOrder.remove(participant);
         flags.remove(participant);
+    }
+
+    /** Adds a mob that fights for {@code owner} and acts right after them. */
+    public void addAlly(UUID ally, UUID owner, long gameTime) {
+        add(ally, side(owner), gameTime);
+        allies.add(ally);
+    }
+
+    public boolean isAlly(UUID participant) {
+        return allies.contains(participant);
+    }
+
+    public boolean isHostile(UUID participant) {
+        return side(participant) == Side.HOSTILE;
     }
 
     public void markAggressor(UUID participant) {
@@ -234,7 +250,9 @@ public final class Encounter {
     }
 
     public boolean isOver() {
-        return !participants.containsValue(Side.PLAYER) || !participants.containsValue(Side.HOSTILE);
+        boolean playerLeft =
+                participants.keySet().stream().anyMatch(participant -> !isHostile(participant) && !isAlly(participant));
+        return !playerLeft || !participants.containsValue(Side.HOSTILE);
     }
 
     public boolean isWithin(Vec3 pos, double radius) {

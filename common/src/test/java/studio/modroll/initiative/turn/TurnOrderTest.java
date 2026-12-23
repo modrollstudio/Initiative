@@ -44,6 +44,21 @@ class TurnOrderTest {
     }
 
     @Test
+    void alliesActRightAfterTheirOwner() {
+        TurnOrder order = orderOf(new InitiativeEntry(A, 20, 0), new InitiativeEntry(B, 10, 0));
+        order.endTurn();
+        order.insertAfter(C, A);
+        order.insertAfter(D, A);
+        assertEquals(List.of(A, C, D, B), participants(order));
+        assertEquals(B, order.currentTurn().orElseThrow());
+        order.endTurn();
+        order.endTurn();
+        assertEquals(C, order.currentTurn().orElseThrow());
+        order.remove(C);
+        assertEquals(D, order.currentTurn().orElseThrow());
+    }
+
+    @Test
     void endTurnWalksTheOrderAndWrapsIntoNextRound() {
         TurnOrder order = orderOf(new InitiativeEntry(A, 20, 0), new InitiativeEntry(B, 10, 0));
         assertEquals(A, order.currentTurn().orElseThrow());

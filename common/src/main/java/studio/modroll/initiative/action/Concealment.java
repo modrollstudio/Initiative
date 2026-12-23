@@ -81,7 +81,8 @@ public final class Concealment {
 
     public static boolean everyPlayerHidden(Encounter encounter) {
         List<UUID> players = encounter.participants().stream()
-                .filter(participant -> encounter.side(participant) == Encounter.Side.PLAYER)
+                .filter(participant ->
+                        encounter.side(participant) == Encounter.Side.PLAYER && !encounter.isAlly(participant))
                 .toList();
         return !players.isEmpty() && players.stream().allMatch(player -> hides(encounter, player));
     }
